@@ -80,7 +80,21 @@ class PhysicsWorld {
   [[nodiscard]]
   uint64_t userData(BodyId id) const;
 
+  // --- Constraints ---
+
+  /* Joins two existing bodies, the limits are centered on the pose they have
+   * right now. Returns kInvalidConstraintId on failure. */
+  [[nodiscard]]
+  ConstraintId createConstraint(ConstraintDesc const& desc);
+
+  void destroyConstraint(ConstraintId id);
+
+  [[nodiscard]]
+  uint32_t constraint_count() const;
+
  private:
+  void removeConstraintsOf(BodyId id);
+
   struct Impl;
   std::unique_ptr<Impl> impl_{};
 };

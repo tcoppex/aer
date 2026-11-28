@@ -1,15 +1,23 @@
 #include "aer/physics/physics_world.h"
 
-#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <algorithm>
+#include <map>
 #include <thread>
+#include <type_traits>
+#include <variant>
 
 #include "aer/physics/private/jolt.h"
 #include "aer/physics/private/jolt_layers.h"
 #include "aer/physics/private/jolt_shapes.h"
 #include "aer/physics/private/jolt_debug_renderer.h"
+
+#include <Jolt/Physics/Constraints/FixedConstraint.h>
+#include <Jolt/Physics/Constraints/HingeConstraint.h>
+#include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
+#include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 
 /* -------------------------------------------------------------------------- */
 
@@ -77,6 +85,65 @@ JPH::EMotionType ToJolt(MotionType motion) {
   return JPH::EMotionType::Static;
 }
 
+/* Unit axis and a normal made perpendicular to it. */
+struct JointFrame {
+  JPH::Vec3 axis;
+  JPH::Vec3 normal;
+};
+
+JointFrame MakeJointFrame(vec3 const& axis, vec3 const& normal) {
+  vec3 const a = lina::normalize(axis);
+  vec3 n = normal - lina::dot(normal, a) * a;
+  n = (lina::length(n) > 1e-4f) ? lina::normalize(n) : lina::any_perpendicular(a);
+  return { physics::ToJolt(a), physics::ToJolt(n) };
+}
+
+/* Both bodies get the same world frame, so the joint starts at rest. */
+JPH::TwoBodyConstraint* BuildConstraint(
+  ConstraintDesc const& desc,
+  JPH::Body& body1,
+  JPH::Body& body2
+) {
+  auto const anchor = physics::ToJolt(desc.anchor);
+  auto const frame  = MakeJointFrame(desc.axis, desc.normal);
+
+  return std::visit([&](auto const& joint) -> JPH::TwoBodyConstraint* {
+    using T = std::decay_t<decltype(joint)>;
+
+    if constexpr (std::is_same_v<T, FixedJoint>)
+    {
+      JPH::FixedConstraintSettings s;
+      s.mSpace = JPH::EConstraintSpace::WorldSpace;
+      s.mAutoDetectPoint = false;
+      s.mPoint1 = s.mPoint2 = anchor;
+      return s.Create(body1, body2);
+    }
+    else if constexpr (std::is_same_v<T, HingeJoint>)
+    {
+      JPH::HingeConstraintSettings s;
+      s.mSpace = JPH::EConstraintSpace::WorldSpace;
+      s.mPoint1 = s.mPoint2 = anchor;
+      s.mHingeAxis1  = s.mHingeAxis2  = frame.axis;
+      s.mNormalAxis1 = s.mNormalAxis2 = frame.normal;
+      s.mLimitsMin = std::clamp(joint.min_angle, -JPH::JPH_PI, 0.0f);
+      s.mLimitsMax = std::clamp(joint.max_angle, 0.0f, JPH::JPH_PI);
+      return s.Create(body1, body2);
+    }
+    else
+    {
+      JPH::SwingTwistConstraintSettings s;
+      s.mSpace = JPH::EConstraintSpace::WorldSpace;
+      s.mPosition1 = s.mPosition2 = anchor;
+      s.mTwistAxis1 = s.mTwistAxis2 = frame.axis;
+      s.mPlaneAxis1 = s.mPlaneAxis2 = frame.normal;
+      s.mNormalHalfConeAngle = s.mPlaneHalfConeAngle = std::clamp(joint.max_swing, 0.0f, JPH::JPH_PI);
+      s.mTwistMinAngle = std::clamp(joint.min_twist, -JPH::JPH_PI, 0.0f);
+      s.mTwistMaxAngle = std::clamp(joint.max_twist, 0.0f, JPH::JPH_PI);
+      return s.Create(body1, body2);
+    }
+  }, desc.joint);
+}
+
 } // namespace
 
 /* -------------------------------------------------------------------------- */
@@ -110,7 +177,16 @@ struct PhysicsWorld::Impl {
 
   JPH::TempAllocatorImpl            temp_allocator;
   JPH::JobSystemThreadPool          job_system;
-  JPH::PhysicsSystem               system{};
+  JPH::PhysicsSystem                system{};
+
+  struct ConstraintEntry {
+    JPH::Ref<JPH::TwoBodyConstraint> constraint{};
+    BodyId body1{kInvalidBodyId};
+    BodyId body2{kInvalidBodyId};
+  };
+
+  std::map<ConstraintId, ConstraintEntry> constraints{};
+  ConstraintId                            next_constraint_id{0u};
 
 #ifdef JPH_DEBUG_RENDERER
   // Created on the first drawDebug call.
@@ -315,10 +391,13 @@ BodyId PhysicsWorld::createBody(BodyDesc const& desc) {
   return id.GetIndexAndSequenceNumber();
 }
 
+// ----------------------------------------------------------------------------
+
 void PhysicsWorld::destroyBody(BodyId id) {
   if (!impl_ || id == kInvalidBodyId) {
     return;
   }
+  removeConstraintsOf(id);
   auto& bodies = impl_->bodies();
   auto const body_id = ToJolt(id);
   if (bodies.IsAdded(body_id)) {
@@ -391,6 +470,77 @@ bool PhysicsWorld::isActive(BodyId id) const {
 
 uint64_t PhysicsWorld::userData(BodyId id) const {
   return (impl_ && id != kInvalidBodyId) ? impl_->bodies().GetUserData(ToJolt(id)) : 0u;
+}
+
+// ----------------------------------------------------------------------------
+
+ConstraintId PhysicsWorld::createConstraint(ConstraintDesc const& desc) {
+  if (!impl_) {
+    return kInvalidConstraintId;
+  }
+
+  if (desc.body1 == kInvalidBodyId || desc.body2 == kInvalidBodyId || desc.body1 == desc.body2) {
+    HLOGW("[physics] a constraint needs two distinct bodies.");
+    return kInvalidConstraintId;
+  }
+  if (lina::length(desc.axis) < 1e-4f) {
+    HLOGW("[physics] constraint axis must not be null.");
+    return kInvalidConstraintId;
+  }
+
+  auto& bodies = impl_->bodies();
+  if (!bodies.IsAdded(ToJolt(desc.body1)) || !bodies.IsAdded(ToJolt(desc.body2))) {
+    HLOGW("[physics] a constraint needs two existing bodies.");
+    return kInvalidConstraintId;
+  }
+
+  auto const& locks = impl_->system.GetBodyLockInterfaceNoLock();
+  JPH::Body* body1 = locks.TryGetBody(ToJolt(desc.body1));
+  JPH::Body* body2 = locks.TryGetBody(ToJolt(desc.body2));
+  if (!body1 || !body2) {
+    return kInvalidConstraintId;
+  }
+
+  JPH::Ref<JPH::TwoBodyConstraint> constraint{BuildConstraint(desc, *body1, *body2)};
+  impl_->system.AddConstraint(constraint.GetPtr());
+
+  auto const id = impl_->next_constraint_id++;
+  impl_->constraints.emplace(id, Impl::ConstraintEntry{constraint, desc.body1, desc.body2});
+  return id;
+}
+
+// ----------------------------------------------------------------------------
+
+void PhysicsWorld::destroyConstraint(ConstraintId id) {
+  if (!impl_) {
+    return;
+  }
+  auto const it = impl_->constraints.find(id);
+  if (it == impl_->constraints.end()) {
+    return;
+  }
+  impl_->system.RemoveConstraint(it->second.constraint.GetPtr());
+  impl_->constraints.erase(it);
+}
+
+// ----------------------------------------------------------------------------
+
+uint32_t PhysicsWorld::constraint_count() const {
+  return impl_ ? static_cast<uint32_t>(impl_->constraints.size()) : 0u;
+}
+
+// ----------------------------------------------------------------------------
+
+void PhysicsWorld::removeConstraintsOf(BodyId id) {
+  for (auto it = impl_->constraints.begin(); it != impl_->constraints.end();) {
+    auto const& entry = it->second;
+    if (entry.body1 != id && entry.body2 != id) {
+      ++it;
+      continue;
+    }
+    impl_->system.RemoveConstraint(entry.constraint.GetPtr());
+    it = impl_->constraints.erase(it);
+  }
 }
 
 } // namespace "physics"

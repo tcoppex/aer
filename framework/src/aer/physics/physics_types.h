@@ -91,6 +91,39 @@ struct BodyPose {
   quat rotation{lina::identity};
 };
 
+// ----------------------------------------------------------------------------
+
+/* Opaque constraint handle */
+using ConstraintId = uint32_t;
+inline constexpr ConstraintId kInvalidConstraintId{kInvalidIndexU32};
+
+/* Joint limits are angles in radians, relative to the pose the two bodies
+ * have when the constraint is created. */
+
+struct FixedJoint {};
+
+struct HingeJoint {
+  float min_angle{-0.5f};   // in [-pi, 0]
+  float max_angle{0.5f};    // in [0, pi]
+};
+
+struct SwingTwistJoint {
+  float max_swing{0.5f};    // half cone angle, in [0, pi]
+  float min_twist{-0.3f};   // in [-pi, 0]
+  float max_twist{0.3f};    // in [0, pi]
+};
+
+using JointDesc = std::variant<FixedJoint, HingeJoint, SwingTwistJoint>;
+
+struct ConstraintDesc {
+  BodyId body1{kInvalidBodyId};
+  BodyId body2{kInvalidBodyId};
+  vec3 anchor{};
+  vec3 axis{0.0f, 1.0f, 0.0f};      // hinge axis / twist axis
+  vec3 normal{1.0f, 0.0f, 0.0f};    // hinge reference / swing plane (made perpendicular to `axis`)
+  JointDesc joint{FixedJoint{}};
+};
+
 } // namespace "physics"
 
 /* -------------------------------------------------------------------------- */
