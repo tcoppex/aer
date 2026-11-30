@@ -1,6 +1,7 @@
 #ifndef AER_PHYSICS_PHYSICS_TYPES_H_
 #define AER_PHYSICS_PHYSICS_TYPES_H_
 
+#include <chrono>
 #include <functional>
 #include <variant>
 
@@ -42,6 +43,24 @@ struct DebugOptions {
 
 /* Receives the debug segments of a world, colors are linear RGB. */
 using DebugLineFn = std::function<void(vec3 const& a, vec3 const& b, vec3 const& color)>;
+
+using Clock = std::chrono::steady_clock;
+
+[[nodiscard]] inline
+float ElapsedMs(Clock::time_point t0) noexcept {
+  return std::chrono::duration<float, std::milli>(Clock::now() - t0).count();
+}
+
+/* Per frame measures of the physics (updated by PhysicsSystem and Renderer). */
+struct Stats {
+  float update_ms{0.0f};          // fixed steps of the frame (0 on frames without any)
+  float update_peak_ms{0.0f};     // peak of `update_ms`, decaying
+  float writeback_ms{0.0f};       // transforms written back into the scene
+  float debug_ms{0.0f};           // debug overlay submission
+  uint32_t steps{0u};             // fixed steps run this frame
+  uint32_t active_bodies{0u};
+  uint32_t debug_lines{0u};
+};
 
 // ----------------------------------------------------------------------------
 

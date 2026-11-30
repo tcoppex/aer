@@ -68,6 +68,16 @@ class PhysicsSystem {
     return debug_;
   }
 
+  [[nodiscard]]
+  physics::Stats const& stats() const noexcept {
+    return stats_;
+  }
+
+  void set_debug_stats(float milliseconds, uint32_t lines) noexcept {
+    stats_.debug_ms = milliseconds;
+    stats_.debug_lines = lines;
+  }
+
  private:
   void createPendingBodies();
 
@@ -82,6 +92,7 @@ class PhysicsSystem {
   std::optional<float> last_elapsed_time_{};
   bool paused_{false};
   physics::DebugOptions debug_{};
+  physics::Stats stats_{};
 
   std::vector<entt::entity> pending_{};
 };

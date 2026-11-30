@@ -7,6 +7,15 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace {
+
+// Per frame decay of the peak.
+constexpr float kPeakDecay = 0.98f;
+
+} // namespace
+
+/* -------------------------------------------------------------------------- */
+
 namespace scene {
 
 PhysicsSystem::~PhysicsSystem() {
@@ -51,15 +60,26 @@ void PhysicsSystem::update(float elapsed_time) {
                  : 0.0f;
   last_elapsed_time_ = elapsed_time;
 
+  stats_.steps = 0u;
+  stats_.update_ms = 0.0f;
+  stats_.writeback_ms = 0.0f;
+
   createPendingBodies();
 
-  if (paused_) {
-    return;
+  if (!paused_) {
+    auto t0 = physics::Clock::now();
+    stats_.steps = world_.update(dt);
+    stats_.update_ms = physics::ElapsedMs(t0);
+
+    if (stats_.steps > 0u) {
+      t0 = physics::Clock::now();
+      writeBackTransforms();
+      stats_.writeback_ms = physics::ElapsedMs(t0);
+    }
   }
 
-  if (world_.update(dt) > 0u) {
-    writeBackTransforms();
-  }
+  stats_.update_peak_ms = std::max(stats_.update_ms, stats_.update_peak_ms * kPeakDecay);
+  stats_.active_bodies = world_.active_body_count();
 }
 
 // ----------------------------------------------------------------------------

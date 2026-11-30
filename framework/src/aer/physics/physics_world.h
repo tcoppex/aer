@@ -60,6 +60,10 @@ class PhysicsWorld {
   [[nodiscard]]
   uint32_t body_count() const;
 
+  /* Bodies currently simulated (not sleeping). */
+  [[nodiscard]]
+  uint32_t active_body_count() const;
+
   [[nodiscard]]
   BodyPose bodyPose(BodyId id) const;
 

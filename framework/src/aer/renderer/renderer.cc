@@ -131,19 +131,26 @@ void Renderer::releaseViewResources() {
 void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
   auto const& options = physics_system_.debug();
   if (!options.enabled) {
+    physics_system_.set_debug_stats(0.0f, 0u);
     return;
   }
 
   auto const depth = options.depth_test ? DebugDraw::Depth::On
                                         : DebugDraw::Depth::Off;
 
+  uint32_t lines = 0u;
+  auto const t0 = physics::Clock::now();
+
   physics_system_.world().submitDebugDraw(
     camera.transform().position(),
     options,
     [&](vec3 const& a, vec3 const& b, vec3 const& color) {
+      ++lines;
       debug_draw_.line(a, b, color, options.line_width, depth);
     }
   );
+
+  physics_system_.set_debug_stats(physics::ElapsedMs(t0), lines);
 }
 
 // ----------------------------------------------------------------------------

@@ -93,7 +93,12 @@ class SampleApp final : public Application {
     ImGui::Begin("Settings");
     {
       ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
-      ImGui::Text("Bodies: %u", physics.world().body_count());
+      
+      auto const& stats = physics.stats();
+      ImGui::Text("Bodies: %u (active %u)", physics.world().body_count(), stats.active_bodies);
+      ImGui::Text("Steps: %u | %.2f ms (peak %.2f)", stats.steps, stats.update_ms, stats.update_peak_ms);
+      ImGui::Text("Write back: %.2f ms", stats.writeback_ms);
+      ImGui::Text("Debug draw: %.2f ms | %u lines", stats.debug_ms, stats.debug_lines);
 
       bool paused = physics.paused();
       if (ImGui::Checkbox("Pause", &paused)) {

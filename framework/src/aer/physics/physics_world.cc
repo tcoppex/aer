@@ -462,6 +462,12 @@ uint32_t PhysicsWorld::body_count() const {
 
 // ----------------------------------------------------------------------------
 
+uint32_t PhysicsWorld::active_body_count() const {
+  return impl_ ? impl_->system.GetNumActiveBodies(JPH::EBodyType::RigidBody) : 0u;
+}
+
+// ----------------------------------------------------------------------------
+
 BodyPose PhysicsWorld::bodyPose(BodyId id) const {
   BodyPose pose{};
   if (impl_ && id != kInvalidBodyId) {
