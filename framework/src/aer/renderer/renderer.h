@@ -12,9 +12,10 @@
 #include "aer/platform/vulkan/command_encoder.h"
 
 #include "aer/scene/load_options.h"
+#include "aer/scene/ecs/hierarchy.h"
 #include "aer/scene/ecs/animation_system.h"
 #include "aer/scene/ecs/physics_system.h"
-#include "aer/scene/ecs/hierarchy.h"
+#include "aer/scene/ecs/ragdoll_system.h"
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/gpu_pool.h"
@@ -191,6 +192,9 @@ class Renderer {
   scene::PhysicsSystem& physics() noexcept { return physics_system_; }
 
   [[nodiscard]]
+  scene::RagdollSystem& ragdoll() noexcept { return ragdoll_system_; }
+
+  [[nodiscard]]
   DebugDraw& debug_draw() noexcept { return debug_draw_; }
 
   /* Data to trace the current frame (invalid if nothing can be traced). */
@@ -284,6 +288,9 @@ class Renderer {
 
   /* Scene rigid body physics */
   scene::PhysicsSystem physics_system_{};
+
+  /* Scene ragdolls (physics bodies following skinned instances) */
+  scene::RagdollSystem ragdoll_system_{};
   // -----------------
 
   /* Rendering subsystems */
