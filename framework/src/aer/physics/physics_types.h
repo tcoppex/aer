@@ -45,9 +45,14 @@ using DebugLineFn = std::function<void(vec3 const& a, vec3 const& b, vec3 const&
 
 // ----------------------------------------------------------------------------
 
-/* Opaque body handle */
 using BodyId = uint32_t;
 inline constexpr BodyId kInvalidBodyId{kInvalidIndexU32};
+
+using CollisionGroupId = uint32_t;
+inline constexpr CollisionGroupId kInvalidCollisionGroupId{kInvalidIndexU32};
+
+using ConstraintId = uint32_t;
+inline constexpr ConstraintId kInvalidConstraintId{kInvalidIndexU32};
 
 enum class MotionType : uint8_t {
   Static,     // never moves
@@ -75,15 +80,17 @@ using ShapeDesc = std::variant<BoxShape, SphereShape, CapsuleShape>;
 // ----------------------------------------------------------------------------
 
 struct BodyDesc {
-  ShapeDesc  shape{BoxShape{}};
-  MotionType motion{MotionType::Dynamic};
-  vec3       position{};
-  quat       rotation{lina::identity};
-  vec3       linear_velocity{};
-  float      friction{0.5f};
-  float      restitution{0.0f};
-  float      density{1000.0f};  // kg/m^3, ignored for static
-  uint64_t   user_data{0u};
+  ShapeDesc         shape{BoxShape{}};
+  MotionType        motion{MotionType::Dynamic};
+  vec3              position{};
+  quat              rotation{lina::identity};
+  vec3              linear_velocity{};
+  float             friction{0.5f};
+  float             restitution{0.0f};
+  float             density{1000.0f};                           // kg/m^3, ignored for static
+  CollisionGroupId  collision_group{kInvalidCollisionGroupId};  // none = collides with everything
+  uint32_t          collision_member{0u};                       // index of the body in its group
+  uint64_t          user_data{0u};
 };
 
 struct BodyPose {
@@ -92,10 +99,6 @@ struct BodyPose {
 };
 
 // ----------------------------------------------------------------------------
-
-/* Opaque constraint handle */
-using ConstraintId = uint32_t;
-inline constexpr ConstraintId kInvalidConstraintId{kInvalidIndexU32};
 
 /* Joint limits are angles in radians, relative to the pose the two bodies
  * have when the constraint is created. */

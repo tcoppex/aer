@@ -92,6 +92,23 @@ class PhysicsWorld {
   [[nodiscard]]
   uint32_t constraint_count() const;
 
+  // --- Collision groups ---
+
+  /* Members never collide with each other until enabled, while bodies of other
+   * groups (or without group) collide. */
+  [[nodiscard]]
+  CollisionGroupId createCollisionGroup(uint32_t member_count);
+
+  void setGroupCollision(
+    CollisionGroupId group,
+    uint32_t member_a,
+    uint32_t member_b,
+    bool enabled
+  );
+
+  /* Bodies still in the group keep its rules. */
+  void destroyCollisionGroup(CollisionGroupId group);
+
  private:
   void removeConstraintsOf(BodyId id);
 

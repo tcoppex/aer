@@ -7,6 +7,7 @@
 #include <map>
 #include <thread>
 #include <type_traits>
+#include <unordered_map>
 #include <variant>
 
 #include "aer/physics/private/jolt.h"
@@ -18,6 +19,7 @@
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
+#include <Jolt/Physics/Collision/GroupFilterTable.h>
 
 /* -------------------------------------------------------------------------- */
 
@@ -149,6 +151,20 @@ JPH::TwoBodyConstraint* BuildConstraint(
 /* -------------------------------------------------------------------------- */
 
 struct PhysicsWorld::Impl {
+  struct ConstraintEntry {
+    JPH::Ref<JPH::TwoBodyConstraint> constraint{};
+    BodyId body1{kInvalidBodyId};
+    BodyId body2{kInvalidBodyId};
+  };
+
+  struct CollisionGroup {
+    JPH::Ref<JPH::GroupFilterTable> table{};
+    uint32_t member_count{0u};
+  };
+
+  using ConstraintMap     = std::map<ConstraintId, ConstraintEntry>;
+  using CollisionGroupMap = std::map<CollisionGroupId, CollisionGroup>;
+
   Impl(WorldSettings const& s, int worker_threads)
     : settings(s)
     , temp_allocator(s.temp_allocator_size)
@@ -159,10 +175,12 @@ struct PhysicsWorld::Impl {
       )
   {}
 
+  [[nodiscard]]
   JPH::BodyInterface& bodies() {
     return system.GetBodyInterface();
   }
 
+  [[nodiscard]]
   JPH::BodyInterface const& bodies() const {
     return system.GetBodyInterface();
   }
@@ -179,14 +197,11 @@ struct PhysicsWorld::Impl {
   JPH::JobSystemThreadPool          job_system;
   JPH::PhysicsSystem                system{};
 
-  struct ConstraintEntry {
-    JPH::Ref<JPH::TwoBodyConstraint> constraint{};
-    BodyId body1{kInvalidBodyId};
-    BodyId body2{kInvalidBodyId};
-  };
+  ConstraintMap                     constraints{};
+  ConstraintId                      next_constraint_id{0u};
 
-  std::map<ConstraintId, ConstraintEntry> constraints{};
-  ConstraintId                            next_constraint_id{0u};
+  CollisionGroupMap                 groups{};
+  CollisionGroupId                  next_group_id{0u};
 
 #ifdef JPH_DEBUG_RENDERER
   // Created on the first drawDebug call.
@@ -379,6 +394,18 @@ BodyId PhysicsWorld::createBody(BodyDesc const& desc) {
   settings.mRestitution    = desc.restitution;
   settings.mUserData       = desc.user_data;
 
+  if (desc.collision_group != kInvalidCollisionGroupId) {
+    auto const it = impl_->groups.find(desc.collision_group);
+    if (it == impl_->groups.end()
+     || desc.collision_member >= it->second.member_count) {
+      HLOGW("[physics] invalid collision group or member.");
+      return kInvalidBodyId;
+    }
+    settings.mCollisionGroup = JPH::CollisionGroup(
+      it->second.table.GetPtr(), desc.collision_group, desc.collision_member
+    );
+  }
+
   auto const activation = (desc.motion == MotionType::Dynamic)
                         ? JPH::EActivation::Activate
                         : JPH::EActivation::DontActivate;
@@ -527,6 +554,56 @@ void PhysicsWorld::destroyConstraint(ConstraintId id) {
 
 uint32_t PhysicsWorld::constraint_count() const {
   return impl_ ? static_cast<uint32_t>(impl_->constraints.size()) : 0u;
+}
+
+// ----------------------------------------------------------------------------
+
+CollisionGroupId PhysicsWorld::createCollisionGroup(uint32_t member_count) {
+  if (!impl_ || member_count == 0u) {
+    return kInvalidCollisionGroupId;
+  }
+
+  JPH::Ref<JPH::GroupFilterTable> table{new JPH::GroupFilterTable(member_count)};
+  for (uint32_t a = 0u; a < member_count; ++a) {
+    for (uint32_t b = a + 1u; b < member_count; ++b) {
+      table->DisableCollision(a, b);
+    }
+  }
+
+  auto const id = impl_->next_group_id++;
+  impl_->groups.emplace(id, Impl::CollisionGroup{table, member_count});
+  return id;
+}
+
+// ----------------------------------------------------------------------------
+
+void PhysicsWorld::setGroupCollision(
+  CollisionGroupId group, uint32_t member_a, uint32_t member_b, bool enabled
+) {
+  if (!impl_) {
+    return;
+  }
+  auto const it = impl_->groups.find(group);
+  if (it == impl_->groups.end()
+   || member_a == member_b
+   || member_a >= it->second.member_count
+   || member_b >= it->second.member_count) {
+    HLOGW("[physics] invalid collision group pair.");
+    return;
+  }
+  if (enabled) {
+    it->second.table->EnableCollision(member_a, member_b);
+  } else {
+    it->second.table->DisableCollision(member_a, member_b);
+  }
+}
+
+// ----------------------------------------------------------------------------
+
+void PhysicsWorld::destroyCollisionGroup(CollisionGroupId group) {
+  if (impl_) {
+    impl_->groups.erase(group);
+  }
 }
 
 // ----------------------------------------------------------------------------
