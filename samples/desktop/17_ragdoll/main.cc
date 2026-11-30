@@ -4,18 +4,15 @@
 //
 //  Where a character falls apart.
 //
-//  A skinned character is animated as usual while physics bodies follow its
-//  bones, drawn by the physics debug overlay on top of the mesh.
+//  Note: in Debug build the physic engine can drop framerate unexpectedly.
 //
 /* -------------------------------------------------------------------------- */
 
 #include <algorithm>
-#include <cstdio>
-#include <string>
-#include <vector>
 
 #include "aer/application.h"
 #include "aer/core/arcball_controller.h"
+#include "aer/core/events.h"
 
 #include "aer/scene/asset.h"
 #include "aer/scene/ecs/animation_system.h"
@@ -28,12 +25,12 @@
 class SampleApp final : public Application {
  private:
   // A walking cycle of the genan asset.
-  static constexpr size_t kDefaultClip   = 19u;
-  static constexpr float  kClipFade      = 0.25f;
-  static constexpr float  kFloorHalfSize = 12.0f;
-  static constexpr float  kBallRadius = 0.12f;
-  static constexpr float  kKillHeight = -20.0f;
-  static constexpr size_t kMaxBalls   = 24u;
+  static constexpr size_t kDefaultClip    = 19u;
+  static constexpr float  kClipFade       = 0.25f;
+  static constexpr float  kFloorHalfSize  = 0.75f;
+  static constexpr float  kBallRadius     = 0.12f;
+  static constexpr float  kKillHeight     = -20.0f;
+  static constexpr size_t kMaxBalls       = 24u;
 
   static
   scene::Mesh BuildBallMesh() {
@@ -57,9 +54,9 @@ class SampleApp final : public Application {
   }
 
   static
-  scene::Mesh BuildFloorMesh() {
+  scene::Mesh BuildFloorMesh(vec3 size) {
     scene::Mesh mesh{};
-    Geometry::MakeBox(mesh, kFloorHalfSize, 0.5f, kFloorHalfSize);
+    Geometry::MakeBox(mesh, size.x, size.y, size.z);
     return mesh;
   }
 
@@ -141,15 +138,20 @@ class SampleApp final : public Application {
       ))
     );
 
-    asset_ = renderer_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
-    if (!asset_.valid()) {
-      return false;
-    }
     return createCharacter();
   }
 
   void update(float const) final {
-    if (ImGui::IsKeyPressed(ImGuiKey_Space, false)) {
+    if (Events::Get().keyPressed(Key_R)) {
+      auto& ragdoll = renderer_.ragdoll();
+      if (!ragdoll.isActive(character_)) {
+        ragdoll.activate(character_);
+      } else {
+        resetRagdoll();
+      }
+    }
+
+    if (Events::Get().keyPressed(Key_Space)) {
       shoot();
     }
     removeFallenBalls();
@@ -169,7 +171,6 @@ class SampleApp final : public Application {
       ImGui::Text("Steps: %u | %.2f ms (peak %.2f)", stats.steps, stats.update_ms, stats.update_peak_ms);
       ImGui::Text("Write back: %.2f ms", stats.writeback_ms);
       ImGui::Text("Debug draw: %.2f ms | %u lines", stats.debug_ms, stats.debug_lines);
-
 
       ImGui::SeparatorText("Animation");
       if (!clip_names_.empty()) {
@@ -195,29 +196,33 @@ class SampleApp final : public Application {
       }
 
       ImGui::SeparatorText("Ragdoll");
-      bool bodies = hasRagdoll();
-      if (ImGui::Checkbox("Bodies", &bodies)) {
-        if (bodies) {
-          createRagdoll();
-        } else {
-          renderer_.ragdoll().destroy(character_);
-        }
-      }
-      ImGui::Text("Physics bodies: %u", physics.world().body_count());
+      {
+        auto &ragdoll = renderer_.ragdoll();
+        bool bodies = hasRagdoll();
 
-      if (ImGui::SliderFloat("Radius scale", &radius_scale_, 0.5f, 1.5f, "%.2f") && hasRagdoll()) {
-        resetRagdoll();
-      }
-
-      ImGui::BeginDisabled(!hasRagdoll());
-      if (!renderer_.ragdoll().isActive(character_)) {
-        if (ImGui::Button("Ragdoll!")) {
-          if (!renderer_.ragdoll().activate(character_)) {
-            LOGW("17_ragdoll: the ragdoll could not be activated.");
+        if (ImGui::Checkbox("Bodies", &bodies)) {
+          if (bodies) {
+            createRagdoll();
+          } else {
+            ragdoll.destroy(character_);
           }
         }
-      } else if (ImGui::Button("Reset")) {
-        resetRagdoll();
+        ImGui::Text("Physics bodies: %u", physics.world().body_count());
+
+        if (ImGui::SliderFloat("Radius scale", &radius_scale_, 0.5f, 1.5f, "%.2f") && hasRagdoll()) {
+          resetRagdoll();
+        }
+
+        ImGui::BeginDisabled(!hasRagdoll());
+        if (!ragdoll.isActive(character_)) {
+          if (ImGui::Button("Ragdoll! (r)")) {
+            if (!ragdoll.activate(character_)) {
+              LOGW("The ragdoll could not be activated.");
+            }
+          }
+        } else if (ImGui::Button("Reset (r)")) {
+          resetRagdoll();
+        }
       }
       ImGui::EndDisabled();
 
@@ -244,11 +249,15 @@ class SampleApp final : public Application {
   void createFloor() {
     using namespace scene::component;
 
+    auto const floorSize = vec3(kFloorHalfSize, 0.1f, kFloorHalfSize);
     auto const ah = renderer_.gpu_pool().uploadAsset(
-      scene::CreateNamedMeshAsset("floor", BuildFloorMesh(), MakeLook(0.30f, 0.33f, 0.37f, 0.9f))
+      scene::CreateNamedMeshAsset("floor",
+        BuildFloorMesh(floorSize),
+        MakeLook(0.30f, 0.33f, 0.37f, 0.9f)
+      )
     );
     if (!ah.valid()) {
-      LOGW("17_ragdoll: invalid floor asset handle");
+      LOGW("Invalid floor asset handle");
       return;
     }
 
@@ -259,33 +268,10 @@ class SampleApp final : public Application {
 
     auto& hierarchy = renderer_.scene();
     hierarchy.registry.emplace<Collider>(e, Collider{
-      .shape = physics::BoxShape{vec3(kFloorHalfSize, 0.5f, kFloorHalfSize)},
+      .shape = physics::BoxShape{floorSize},
       .friction = 0.6f,
     });
-    hierarchy.get<Transform>(e).translation = vec3(0.0f, -0.5f, 0.0f);
-  }
-
-  bool createCharacter() {
-    character_ = renderer_.createInstance(asset_);
-    if (character_ == entt::null) {
-      return false;
-    }
-
-    clip_names_ = renderer_.animation().clipNames(character_);
-    if (!clip_names_.empty()) {
-      clip_ = static_cast<int>(std::min(kDefaultClip, clip_names_.size() - 1u));
-      play();
-    }
-
-    createRagdoll();
-    return true;
-  }
-
-  /* Back to the animated character. */
-  void resetRagdoll() {
-    renderer_.ragdoll().destroy(character_);
-    createRagdoll();
-    clearBalls();
+    hierarchy.get<Transform>(e).translation = vec3(0.0f, -floorSize.y, 0.0f);
   }
 
   void shoot() {
@@ -342,11 +328,39 @@ class SampleApp final : public Application {
     renderer_.animation().play(character_, clip_names_[clip_], true, kClipFade);
   }
 
+
+  bool createCharacter() {
+    asset_ = renderer_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
+    if (!asset_.valid()) {
+      return false;
+    }
+
+    character_ = renderer_.createInstance(asset_);
+    if (character_ == entt::null) {
+      return false;
+    }
+
+    clip_names_ = renderer_.animation().clipNames(character_);
+    if (!clip_names_.empty()) {
+      clip_ = static_cast<int>(std::min(kDefaultClip, clip_names_.size() - 1u));
+      play();
+    }
+
+    createRagdoll();
+    return true;
+  }
+
   void createRagdoll() {
     auto const bones = MakeBones(radius_scale_);
     if (!renderer_.ragdoll().create(character_, bones)) {
-      LOGW("17_ragdoll: the ragdoll could not be created.");
+      LOGW("the ragdoll could not be created.");
     }
+  }
+
+  void resetRagdoll() {
+    renderer_.ragdoll().destroy(character_);
+    createRagdoll();
+    clearBalls();
   }
 
   bool hasRagdoll() {
