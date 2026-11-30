@@ -43,6 +43,7 @@ struct Animator {
   bool finished{false};
   bool playing{false};
   bool resample{false};
+  bool driven{false};                             // joints are written by another system (ragdoll)
 
   Pose pose{};                                    // current pose
   std::unique_ptr<PoseNode> root{};               // current motion (null = none)
