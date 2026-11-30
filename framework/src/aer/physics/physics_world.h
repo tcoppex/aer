@@ -66,10 +66,23 @@ class PhysicsWorld {
   /* Teleport a body (wakes it up). */
   void setBodyPose(BodyId id, vec3 const& position, quat const& rotation);
 
+  /* Sets the pose a kinematic body reaches during the next simulation step.
+   * It is moved with a velocity, so it pushes the dynamic bodies it meets.
+   * Ignored for other motion types. */
+  void moveKinematic(BodyId id, vec3 const& position, quat const& rotation);
+
+  /* Switches a body between Kinematic and Dynamic (a body created Static cannot change). */
+  void setMotionType(BodyId id, MotionType motion);
+
   [[nodiscard]]
   vec3 linearVelocity(BodyId id) const;
 
   void setLinearVelocity(BodyId id, vec3 const& velocity);
+
+  [[nodiscard]]
+  vec3 angularVelocity(BodyId id) const;
+
+  void setAngularVelocity(BodyId id, vec3 const& velocity);
 
   /* Instant velocity change applied at the center of mass (kg.m/s). */
   void addImpulse(BodyId id, vec3 const& impulse);

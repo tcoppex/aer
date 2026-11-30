@@ -164,6 +164,7 @@ struct PhysicsWorld::Impl {
 
   using ConstraintMap     = std::map<ConstraintId, ConstraintEntry>;
   using CollisionGroupMap = std::map<CollisionGroupId, CollisionGroup>;
+  using BodyPoseMap       = std::unordered_map<BodyId, BodyPose>;
 
   Impl(WorldSettings const& s, int worker_threads)
     : settings(s)
@@ -202,6 +203,8 @@ struct PhysicsWorld::Impl {
 
   CollisionGroupMap                 groups{};
   CollisionGroupId                  next_group_id{0u};
+
+  BodyPoseMap                       kinematic_targets{};
 
 #ifdef JPH_DEBUG_RENDERER
   // Created on the first drawDebug call.
@@ -295,6 +298,23 @@ uint32_t PhysicsWorld::update(float frame_dt) {
 void PhysicsWorld::step(float dt, int collision_steps) {
   if (!impl_ || dt <= 0.0f) {
     return;
+  }
+
+  // Kinematic bodies reach their target during this step.
+  auto& bodies = impl_->bodies();
+  for (auto it = impl_->kinematic_targets.begin(); it != impl_->kinematic_targets.end();) {
+    auto const body_id = ToJolt(it->first);
+    if (bodies.GetMotionType(body_id) != JPH::EMotionType::Kinematic) {
+      it = impl_->kinematic_targets.erase(it);   // switched, or destroyed
+      continue;
+    }
+    bodies.MoveKinematic(
+      body_id,
+      ToJolt(it->second.position),
+      ToJolt(it->second.rotation),
+      dt
+    );
+    ++it;
   }
 
   auto const error = impl_->system.Update(
@@ -425,6 +445,7 @@ void PhysicsWorld::destroyBody(BodyId id) {
     return;
   }
   removeConstraintsOf(id);
+  impl_->kinematic_targets.erase(id);
   auto& bodies = impl_->bodies();
   auto const body_id = ToJolt(id);
   if (bodies.IsAdded(body_id)) {
@@ -460,6 +481,48 @@ void PhysicsWorld::setBodyPose(BodyId id, vec3 const& position, quat const& rota
     impl_->bodies().SetPositionAndRotation(
       ToJolt(id), ToJolt(position), ToJolt(rotation), JPH::EActivation::Activate
     );
+  }
+}
+
+// ----------------------------------------------------------------------------
+
+void PhysicsWorld::moveKinematic(BodyId id, vec3 const& position, quat const& rotation) {
+  if (impl_ && id != kInvalidBodyId
+   && impl_->bodies().GetMotionType(ToJolt(id)) == JPH::EMotionType::Kinematic) {
+    impl_->kinematic_targets[id] = BodyPose{position, rotation};
+  }
+}
+
+// ----------------------------------------------------------------------------
+
+void PhysicsWorld::setMotionType(BodyId id, MotionType motion) {
+  if (!impl_ || id == kInvalidBodyId) {
+    return;
+  }
+  auto& bodies = impl_->bodies();
+  auto const body_id = ToJolt(id);
+
+  if (motion == MotionType::Static || bodies.GetMotionType(body_id) == JPH::EMotionType::Static) {
+    HLOGW("[physics] only Kinematic <-> Dynamic switches are supported.");
+    return;
+  }
+  impl_->kinematic_targets.erase(id);
+  bodies.SetMotionType(body_id, ToJolt(motion), JPH::EActivation::Activate);
+}
+
+// ----------------------------------------------------------------------------
+
+vec3 PhysicsWorld::angularVelocity(BodyId id) const {
+  return (impl_ && id != kInvalidBodyId)
+       ? FromJolt(impl_->bodies().GetAngularVelocity(ToJolt(id)))
+       : vec3{};
+}
+
+// ----------------------------------------------------------------------------
+
+void PhysicsWorld::setAngularVelocity(BodyId id, vec3 const& velocity) {
+  if (impl_ && id != kInvalidBodyId) {
+    impl_->bodies().SetAngularVelocity(ToJolt(id), ToJolt(velocity));
   }
 }
 
