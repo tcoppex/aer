@@ -249,7 +249,7 @@ bool PhysicsWorld::init(WorldSettings const& settings) {
   );
   impl_->system.SetGravity(ToJolt(settings.gravity));
 
-  HLOGI(
+  LOGD(
     "Jolt {}.{}.{} ready ({} worker threads, {} max bodies).",
     JPH_VERSION_MAJOR, JPH_VERSION_MINOR, JPH_VERSION_PATCH,
     threads, settings.max_bodies

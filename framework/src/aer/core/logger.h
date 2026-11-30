@@ -262,7 +262,7 @@ class Logger : public Singleton<Logger> {
 #define LOG_LINE()
 
 #undef LOG_TODO
-#define LOG_TODO()
+#define LOG_TODO(...)
 
 #endif //defined(NDEBUG)
 

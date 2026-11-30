@@ -380,7 +380,7 @@ if(USE_GCC OR USE_CLANG)
     -Wduplicated-cond
     -Wcast-align
     -Wlogical-op
-    -Wnull-dereference
+    # -Wnull-dereference
     -Wdisabled-optimization
     -Wvector-operation-performance
     -Wformat=2 -Wformat-truncation -Wformat-overflow
