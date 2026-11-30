@@ -87,12 +87,15 @@ void PhysicsSystem::createPendingBodies() {
       desc.density         = rigid->density;
       desc.linear_velocity = rigid->linear_velocity;
     } else {
-      desc.motion = physics::MotionType::Static;
+      desc.motion          = physics::MotionType::Static;
     }
 
     vec3 scale{};
     lina::decompose_transform_from_matrix(
-      computeWorldMatrix(e), desc.position, desc.rotation, scale
+      scene_->computeWorldMatrix(e),
+      desc.position,
+      desc.rotation,
+      scale
     );
 
     auto const id = world_.createBody(desc);
@@ -151,20 +154,6 @@ void PhysicsSystem::writeBackTransforms() {
       );
     }
   );
-}
-
-// ----------------------------------------------------------------------------
-
-mat4 PhysicsSystem::computeWorldMatrix(entt::entity e) const {
-  auto const& reg = scene_->registry;
-
-  mat4 world{lina::identity};
-  for (auto current = e; current != entt::null; current = reg.get<component::Node>(current).parent) {
-    if (auto const* transform = reg.try_get<component::Transform>(current)) {
-      world = lina::mul(transform->toLocalMatrix(), world);
-    }
-  }
-  return world;
 }
 
 // ----------------------------------------------------------------------------

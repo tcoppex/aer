@@ -73,11 +73,6 @@ class PhysicsSystem {
 
   void writeBackTransforms();
 
-  /* World matrix composed from the local Transforms (the GlobalTransform
-   * of a new entity is not up to date yet). */
-  [[nodiscard]]
-  mat4 computeWorldMatrix(entt::entity e) const;
-
   void onBodyDestroyed(entt::registry& registry, entt::entity e);
 
  private:

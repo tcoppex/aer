@@ -92,6 +92,12 @@ class Hierarchy {
   [[nodiscard]]
   entt::entity find(std::string_view path, entt::entity from = entt::null) const;
 
+  /* World matrix composed from the local Transforms, walking up the parents.
+   * Unlike GlobalTransform it is valid before `update()` (new entities, joints
+   * written earlier in the frame). */
+  [[nodiscard]]
+  mat4 computeWorldMatrix(entt::entity e) const;
+
  private:
   void updateGlobalTransform(StagingGroup &group, entt::entity e, mat4 const& parent_matrix);
 };

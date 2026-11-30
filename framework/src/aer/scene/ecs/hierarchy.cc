@@ -174,6 +174,18 @@ entt::entity Hierarchy::find(std::string_view path, entt::entity from) const {
 }
 
 // ----------------------------------------------------------------------------
+
+mat4 Hierarchy::computeWorldMatrix(entt::entity e) const {
+  mat4 world{lina::identity};
+  for (auto c = e; c != entt::null; c = NODE(c).parent) {
+    if (auto const* transform = registry.try_get<component::Transform>(c)) {
+      world = lina::mul(transform->toLocalMatrix(), world);
+    }
+  }
+  return world;
+}
+
+// ----------------------------------------------------------------------------
 // ----------------------------------------------------------------------------
 
 void Hierarchy::updateGlobalTransform(
