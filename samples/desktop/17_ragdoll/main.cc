@@ -1,0 +1,370 @@
+/* -------------------------------------------------------------------------- */
+//
+//    17 - ragdoll
+//
+//  Where a character falls apart.
+//
+//  A skinned character is animated as usual while physics bodies follow its
+//  bones, drawn by the physics debug overlay on top of the mesh.
+//
+/* -------------------------------------------------------------------------- */
+
+#include <algorithm>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "aer/application.h"
+#include "aer/core/arcball_controller.h"
+
+#include "aer/scene/asset.h"
+#include "aer/scene/ecs/animation_system.h"
+#include "aer/scene/ecs/physics_components.h"
+#include "aer/scene/ecs/ragdoll_components.h"
+#include "aer/scene/ecs/ragdoll_system.h"
+
+/* -------------------------------------------------------------------------- */
+
+class SampleApp final : public Application {
+ private:
+  // A walking cycle of the genan asset.
+  static constexpr size_t kDefaultClip   = 19u;
+  static constexpr float  kClipFade      = 0.25f;
+  static constexpr float  kFloorHalfSize = 12.0f;
+  static constexpr float  kBallRadius = 0.12f;
+  static constexpr float  kKillHeight = -20.0f;
+  static constexpr size_t kMaxBalls   = 24u;
+
+  static
+  scene::Mesh BuildBallMesh() {
+    scene::Mesh mesh{};
+    Geometry::MakeSphere(mesh, kBallRadius);
+    return mesh;
+  }
+
+  static
+  physics::JointDesc Swing(float max_swing, float max_twist) {
+    return physics::SwingTwistJoint{ max_swing, -max_twist, max_twist };
+  }
+
+  static
+  scene::MaterialProxy MakeLook(float r, float g, float b, float roughness) {
+    scene::MaterialProxy m{};
+    m.pbr_mr.basecolor_factor = vec4(r, g, b, 1.0f);
+    m.pbr_mr.metallic_factor  = 0.0f;
+    m.pbr_mr.roughness_factor = roughness;
+    return m;
+  }
+
+  static
+  scene::Mesh BuildFloorMesh() {
+    scene::Mesh mesh{};
+    Geometry::MakeBox(mesh, kFloorHalfSize, 0.5f, kFloorHalfSize);
+    return mesh;
+  }
+
+  /* Capsule layout of the genan rig, lengths come from its skeleton.
+   * (clavicles and feet have no body, they follow their parent) */
+  static
+  std::vector<scene::BoneDesc> MakeBones(float k) {
+    return {
+      { .joint = "bone0",  .child = "bone7",  .radius = k * 0.11f },                                  // pelvis (root)
+      { .joint = "bone7",  .child = "bone8",  .radius = k * 0.10f, .joint_type = Swing(0.30f, 0.20f) },   // spine
+      { .joint = "bone8",  .child = "bone9",  .radius = k * 0.12f, .joint_type = Swing(0.30f, 0.20f) },   // chest
+      { .joint = "bone9",  .length = 0.22f,   .radius = k * 0.10f, .joint_type = Swing(0.60f, 0.60f) },   // head (leaf)
+
+      { .joint = "bone13", .child = "bone14", .radius = k * 0.05f,  .joint_type = Swing(1.20f, 0.80f) },  // +X arm
+      { .joint = "bone14", .child = "bone15", .radius = k * 0.04f,  .joint_type = Swing(1.00f, 0.30f) },
+      { .joint = "bone15", .child = "bone28", .radius = k * 0.035f, .joint_type = Swing(0.60f, 0.30f) },
+      { .joint = "bone17", .child = "bone18", .radius = k * 0.05f,  .joint_type = Swing(1.20f, 0.80f) },  // -X arm
+      { .joint = "bone18", .child = "bone19", .radius = k * 0.04f,  .joint_type = Swing(1.00f, 0.30f) },
+      { .joint = "bone19", .child = "bone29", .radius = k * 0.035f, .joint_type = Swing(0.60f, 0.30f) },
+
+      { .joint = "bone1",  .child = "bone2",  .radius = k * 0.08f,  .joint_type = Swing(1.00f, 0.40f) },  // +X leg
+      { .joint = "bone2",  .child = "bone3",  .radius = k * 0.06f,  .joint_type = Swing(0.90f, 0.20f) },
+      { .joint = "bone4",  .child = "bone5",  .radius = k * 0.08f,  .joint_type = Swing(1.00f, 0.40f) },  // -X leg
+      { .joint = "bone5",  .child = "bone6",  .radius = k * 0.06f,  .joint_type = Swing(0.90f, 0.20f) },
+    };
+  }
+
+  /* Combo box over a list of names, the index is clamped. */
+  static
+  bool Combo(char const* label, std::vector<std::string> const& items, int& index) {
+    if (items.empty()) {
+      return false;
+    }
+    index = std::clamp(index, 0, static_cast<int>(items.size()) - 1);
+
+    bool changed = false;
+    if (ImGui::BeginCombo(label, items[index].c_str())) {
+      for (int i = 0; i < static_cast<int>(items.size()); ++i) {
+        bool const selected = (i == index);
+        if (ImGui::Selectable(items[i].c_str(), selected)) {
+          index = i;
+          changed = true;
+        }
+        if (selected) {
+          ImGui::SetItemDefaultFocus();
+        }
+      }
+      ImGui::EndCombo();
+    }
+    return changed;
+  }
+
+ private:
+  bool setup() final {
+    wm_->set_title("17 - ragdoll");
+
+    /* Setup the ArcBall camera. */
+    {
+      arcball_controller_.set_target(vec3(0.0f, 1.0f, 0.0f));
+      arcball_controller_.set_view(lina::kPi/16.0f, lina::kPi/6.0f);
+      arcball_controller_.set_dolly(5.0f);
+      camera_.set_controller(&arcball_controller_);
+    }
+
+    renderer_.set_clear_color({ 0.35f, 0.5f, 0.2f, 1.0f });
+    renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
+
+    /* The bodies are drawn over the mesh. */
+    renderer_.physics().debug().enabled = true;
+
+    createFloor();
+
+    ball_asset_ = renderer_.gpu_pool().uploadAsset(
+      scene::CreateNamedMeshAsset("ball", BuildBallMesh(), MakeLook(
+        lina::to_linear_channel(0.85f),
+        lina::to_linear_channel(0.16f),
+        lina::to_linear_channel(0.22f),
+        1.0f
+      ))
+    );
+
+    asset_ = renderer_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
+    if (!asset_.valid()) {
+      return false;
+    }
+    return createCharacter();
+  }
+
+  void update(float const) final {
+    if (ImGui::IsKeyPressed(ImGuiKey_Space, false)) {
+      shoot();
+    }
+    removeFallenBalls();
+  }
+
+  void buildUI() final {
+    auto& physics = renderer_.physics();
+    auto& debug = physics.debug();
+    auto& animation = renderer_.animation();
+
+    ImGui::Begin("Settings");
+    {
+      ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
+
+      ImGui::SeparatorText("Animation");
+      if (!clip_names_.empty()) {
+        auto const state = animation.state(character_);
+
+        Combo("Clip", clip_names_, clip_);
+        if (ImGui::Button("Play")) {
+          play();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(state.playing ? "Pause" : "Resume")) {
+          if (state.playing) {
+            animation.pause(character_);
+          } else {
+            animation.resume(character_);
+          }
+        }
+        if (ImGui::SliderFloat("Speed", &speed_, 0.0f, 2.0f, "%.2f")) {
+          animation.setSpeed(character_, speed_);
+        }
+      } else {
+        ImGui::TextUnformatted("No animation clip in this asset.");
+      }
+
+      ImGui::SeparatorText("Ragdoll");
+      bool bodies = hasRagdoll();
+      if (ImGui::Checkbox("Bodies", &bodies)) {
+        if (bodies) {
+          createRagdoll();
+        } else {
+          renderer_.ragdoll().destroy(character_);
+        }
+      }
+      ImGui::Text("Physics bodies: %u", physics.world().body_count());
+
+      if (ImGui::SliderFloat("Radius scale", &radius_scale_, 0.5f, 1.5f, "%.2f") && hasRagdoll()) {
+        resetRagdoll();
+      }
+
+      ImGui::BeginDisabled(!hasRagdoll());
+      if (!renderer_.ragdoll().isActive(character_)) {
+        if (ImGui::Button("Ragdoll!")) {
+          if (!renderer_.ragdoll().activate(character_)) {
+            LOGW("17_ragdoll: the ragdoll could not be activated.");
+          }
+        }
+      } else if (ImGui::Button("Reset")) {
+        resetRagdoll();
+      }
+      ImGui::EndDisabled();
+
+      ImGui::SeparatorText("Shoot (Space)");
+      ImGui::SliderFloat("Speed (m/s)", &shoot_speed_, 2.0f, 40.0f, "%.1f");
+      if (ImGui::Button("Shoot")) {
+        shoot();
+      }
+
+      ImGui::SeparatorText("Debug draw");
+      ImGui::Checkbox("Enabled", &debug.enabled);
+      ImGui::Checkbox("Shapes", &debug.shapes);
+      ImGui::Checkbox("Sleeping colors", &debug.sleeping_colors);
+      ImGui::Checkbox("Bounding boxes", &debug.bounding_boxes);
+      ImGui::Checkbox("Centers of mass", &debug.centers_of_mass);
+      ImGui::Checkbox("Constraints", &debug.constraints);
+      ImGui::Checkbox("Depth test", &debug.depth_test);
+    }
+    ImGui::End();
+  }
+
+ private:
+  /* A static body: a Collider alone on a mesh instance. */
+  void createFloor() {
+    using namespace scene::component;
+
+    auto const ah = renderer_.gpu_pool().uploadAsset(
+      scene::CreateNamedMeshAsset("floor", BuildFloorMesh(), MakeLook(0.30f, 0.33f, 0.37f, 0.9f))
+    );
+    if (!ah.valid()) {
+      LOGW("17_ragdoll: invalid floor asset handle");
+      return;
+    }
+
+    auto const e = renderer_.createInstance(ah);
+    if (e == entt::null) {
+      return;
+    }
+
+    auto& hierarchy = renderer_.scene();
+    hierarchy.registry.emplace<Collider>(e, Collider{
+      .shape = physics::BoxShape{vec3(kFloorHalfSize, 0.5f, kFloorHalfSize)},
+      .friction = 0.6f,
+    });
+    hierarchy.get<Transform>(e).translation = vec3(0.0f, -0.5f, 0.0f);
+  }
+
+  bool createCharacter() {
+    character_ = renderer_.createInstance(asset_);
+    if (character_ == entt::null) {
+      return false;
+    }
+
+    clip_names_ = renderer_.animation().clipNames(character_);
+    if (!clip_names_.empty()) {
+      clip_ = static_cast<int>(std::min(kDefaultClip, clip_names_.size() - 1u));
+      play();
+    }
+
+    createRagdoll();
+    return true;
+  }
+
+  /* Back to the animated character. */
+  void resetRagdoll() {
+    renderer_.ragdoll().destroy(character_);
+    createRagdoll();
+    clearBalls();
+  }
+
+  void shoot() {
+    using namespace scene::component;
+
+    if (!ball_asset_.valid()) {
+      return;
+    }
+    auto const e = renderer_.createInstance(ball_asset_);
+    if (e == entt::null) {
+      return;
+    }
+
+    auto const& view = camera_.transform();
+    vec3 const direction = view.direction();
+
+    auto& hierarchy = renderer_.scene();
+    hierarchy.registry.emplace<Collider>(e, Collider{
+      .shape = physics::SphereShape{kBallRadius},
+      .friction = 0.6f,
+    });
+    hierarchy.registry.emplace<RigidBody>(e, RigidBody{
+      .density = 2000.0f,
+      .linear_velocity = shoot_speed_ * direction,
+    });
+    hierarchy.get<Transform>(e).translation = view.position() + 1.0f * direction;
+
+    balls_.push_back(e);
+    if (balls_.size() > kMaxBalls) {
+      renderer_.destroyInstance(balls_.front());
+      balls_.erase(balls_.begin());
+    }
+  }
+
+  void clearBalls() {
+    for (auto const e : balls_) {
+      renderer_.destroyInstance(e);
+    }
+    balls_.clear();
+  }
+
+  void removeFallenBalls() {
+    auto& hierarchy = renderer_.scene();
+    std::erase_if(balls_, [&](entt::entity e) {
+      if (hierarchy.get<scene::component::Transform>(e).translation.y >= kKillHeight) {
+        return false;
+      }
+      renderer_.destroyInstance(e);
+      return true;
+    });
+  }
+
+  void play() {
+    renderer_.animation().play(character_, clip_names_[clip_], true, kClipFade);
+  }
+
+  void createRagdoll() {
+    auto const bones = MakeBones(radius_scale_);
+    if (!renderer_.ragdoll().create(character_, bones)) {
+      LOGW("17_ragdoll: the ragdoll could not be created.");
+    }
+  }
+
+  bool hasRagdoll() {
+    return renderer_.scene().registry.all_of<scene::component::Ragdoll>(character_);
+  }
+
+ private:
+  ArcBallController arcball_controller_{};
+
+  AssetHandle ball_asset_{};
+  std::vector<entt::entity> balls_{};
+  float shoot_speed_{18.0f};
+
+  AssetHandle asset_{};
+  entt::entity character_{entt::null};
+
+  std::vector<std::string> clip_names_{};
+  int clip_{0};
+  float speed_{1.0f};
+
+  float radius_scale_{1.0f};
+};
+
+// ----------------------------------------------------------------------------
+
+ENTRY_POINT(SampleApp)
+
+/* -------------------------------------------------------------------------- */
