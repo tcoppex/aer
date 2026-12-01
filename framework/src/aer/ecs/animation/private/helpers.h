@@ -25,6 +25,7 @@ namespace detail {
 
 using component::Animator;
 using component::Skin;
+using namespace animation;
 
 // ----------------------------------------------------------------------------
 // Shared helpers

@@ -41,7 +41,7 @@ struct Prefab {
 
   // One per glTF skin with the clips driving them.
   // (host only, immutable and shared by every instance of the asset)
-  std::vector<Skeleton> skeletons{};
+  std::vector<animation::Skeleton> skeletons{};
 };
 
 // ----------------------------------------------------------------------------

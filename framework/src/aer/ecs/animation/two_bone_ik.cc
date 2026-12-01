@@ -13,6 +13,7 @@
 namespace ecs {
 
 using namespace detail;
+using namespace animation;
 
 namespace {
 

@@ -8,18 +8,22 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace animation {
+
 void BlendPoses(Pose const& a, Pose const& b, float t, Pose& out);
 
-void SampleClip(AnimationClip const& clip, float time, bool loop, Pose& out);
+void SampleClip(Clip const& clip, float time, bool loop, Pose& out);
 
 void CollectClipEvents(
-  AnimationClip const& clip,
+  Clip const& clip,
   float from,
   float to,
   bool loop,
   bool include_start,
   std::vector<ClipEventHit>& out
 );
+
+} // namespace animation
 
 /* -------------------------------------------------------------------------- */
 

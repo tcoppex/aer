@@ -6,6 +6,8 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace animation {
+
 BlendTree1D::Weights ComputeBlendTreeWeights(BlendTree1D const& tree, float value) {
   auto const& e = tree.entries;
   if (value <= e.front().threshold) {
@@ -28,8 +30,8 @@ BlendTree1D::Weights ComputeBlendTreeWeights(BlendTree1D const& tree, float valu
 
 // ----------------------------------------------------------------------------
 
-std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
-  std::shared_ptr<AnimationGraphDesc const> desc,
+std::shared_ptr<Graph const> CompileGraph(
+  std::shared_ptr<GraphDesc const> desc,
   Skeleton const& skeleton
 ) {
   if (!desc) {
@@ -37,7 +39,7 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
   }
   auto const& d = *desc;
 
-  auto graph = std::make_shared<AnimationGraph>();
+  auto graph = std::make_shared<Graph>();
   graph->name = d.name;
   graph->source = desc;
 
@@ -62,7 +64,7 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
       }
       return id;
     }
-    graph->parameters.push_back(AnimationGraphDesc::Parameter{
+    graph->parameters.push_back(GraphDesc::Parameter{
       .name          = name,
       .default_value = trigger ? 0.0f : default_value,
       .trigger       = trigger,
@@ -108,7 +110,7 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
       return nullptr;
     }
 
-    AnimationGraph::State state{ .name = src.name, .loop = src.loop };
+    Graph::State state{ .name = src.name, .loop = src.loop };
     state.clip = skeleton.findClip(src.motion);
     if (state.clip == kInvalidIndexU32) {
       state.tree = graph->findTree(src.motion);
@@ -123,7 +125,7 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
   for (auto const& src : machine.transitions) {
     bool const has_origin = !src.from.empty();
 
-    AnimationGraph::Transition transition{
+    Graph::Transition transition{
       .on_finish = src.on_finish,
       .exit_time = src.exit_time,
       .fade      = src.fade,
@@ -139,9 +141,9 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
     }
 
     for (auto const& c : src.conditions) {
-      bool const trigger = (c.op == AnimationStateMachine::Condition::Op::Trigger);
+      bool const trigger = (c.op == StateMachine::Condition::Op::Trigger);
       transition.conditions.push_back(
-        AnimationGraph::Condition{
+        Graph::Condition{
           .parameter = declare(c.parameter, trigger),
           .op = c.op,
           .value = c.value
@@ -156,8 +158,8 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
 
   if (!graph->states.empty()) {
     graph->initial = machine.initial.empty()
-                    ? StateId{0u}
-                    : graph->findState(machine.initial);
+                   ? StateId{0u}
+                   : graph->findState(machine.initial);
     if (!graph->initial.valid()) {
       LOGW("[Animation] graph \"{}\": unknown initial state \"{}\".",
         d.name, machine.initial);
@@ -174,5 +176,7 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
   );
   return graph;
 }
+
+} // namespace animation
 
 /* -------------------------------------------------------------------------- */

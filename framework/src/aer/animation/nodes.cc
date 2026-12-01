@@ -35,6 +35,8 @@ bool StepTime(float& time, float delta, float duration, bool loop, bool reverse)
 
 /* -------------------------------------------------------------------------- */
 
+namespace animation {
+
 void ClipNode::evaluate(PoseContext const& ctx, Pose& out) {
   reverse_ = ctx.reverse;
   if (ctx.playing) {
@@ -196,5 +198,7 @@ std::unique_ptr<PoseNode> FadeNode::takeChildIfDone() {
   }
   return std::move(child_);
 }
+
+} // namespace animation
 
 /* -------------------------------------------------------------------------- */

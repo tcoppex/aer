@@ -26,7 +26,7 @@ class SampleApp final : public Application {
   // ---------------------------------------------------------------------------
 
   struct IKEntry {
-    IKId id{};
+    animation::IKId id{};
     std::string end{};
     vec3  target{};
     float weight{1.0f};
@@ -36,14 +36,14 @@ class SampleApp final : public Application {
   };
 
   struct LookEntry {
-    LookId id{};
+    animation::LookId id{};
     std::string head{};
     vec3  target{};
     float weight{1.0f};
   };
 
   struct ChainUI {
-    ChainIKId id{};
+    animation::ChainIKId id{};
     int   end{kDefaultChainIKEndJointIndex};
     int   bones{3};
     vec3  target{};
@@ -130,7 +130,7 @@ class SampleApp final : public Application {
   }
 
   static
-  bool QueryGround(vec3 const& origin, float max_distance, GroundHit& hit) {
+  bool QueryGround(vec3 const& origin, float max_distance, animation::GroundHit& hit) {
     float const h = GroundHeight(origin.x, origin.z);
     float const d = origin.y - h;
     if ((d < 0.0f) || (d > max_distance)) {
@@ -240,7 +240,7 @@ class SampleApp final : public Application {
 
     /* Ground query used by the foot IK. */
     renderer_.animation().setGroundQuery(
-      [](vec3 const& origin, float max_distance, GroundHit& hit) {
+      [](vec3 const& origin, float max_distance, animation::GroundHit& hit) {
         return QueryGround(origin, max_distance, hit);
       }
     );
@@ -319,9 +319,9 @@ class SampleApp final : public Application {
 
     /* Built once, then shared (the system compiles it once per skeleton). */
     if (!graph_) {
-      using Op = AnimationStateMachine::Condition::Op;
+      using Op = animation::StateMachine::Condition::Op;
 
-      auto desc = AnimationGraphDesc{
+      auto desc = animation::GraphDesc{
         .name = "demo",
         .parameters = {
           {"go"}, {"mix"}, {"blend"},
@@ -360,7 +360,7 @@ class SampleApp final : public Application {
         desc.machine.transitions.push_back({ .from = "Kick1", .to = "A", .on_finish = true, .fade = 0.2f });
         desc.machine.transitions.push_back({ .from = "Kick2", .to = "A", .on_finish = true, .fade = 0.2f });
       }
-      graph_ = std::make_shared<AnimationGraphDesc>(std::move(desc));
+      graph_ = std::make_shared<animation::GraphDesc>(std::move(desc));
     }
     return renderer_.animation().setGraph(root, graph_);
   }
@@ -685,7 +685,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    std::vector<IKId> feet{};
+    std::vector<animation::IKId> feet{};
     for (auto const& entry : c.ik) {
       if (entry.foot) {
         feet.push_back(entry.id);
@@ -1024,7 +1024,7 @@ class SampleApp final : public Application {
   ArcBallController arcball_controller_{};
 
   AssetHandle asset_{};
-  std::shared_ptr<AnimationGraphDesc const> graph_{};
+  std::shared_ptr<animation::GraphDesc const> graph_{};
   std::vector<Character> characters_{};
   std::vector<std::string> clip_names_{};
   std::vector<std::string> joint_names_{};

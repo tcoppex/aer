@@ -12,6 +12,8 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace animation {
+
 template<typename T>
 using JointBuffer = std::vector<T>;
 
@@ -19,18 +21,18 @@ struct Pose {
   JointBuffer<Transform> joints{};
 };
 
-struct AnimationEvent {
-  float time{};
+struct Event {
   std::string name{};
+  float time{};
   float value{};
 };
 
-struct AnimationClip {
+struct Clip {
   std::string name{};
   float duration{};   // seconds
   float framerate{};  // samples per second
   std::vector<Pose> poses{};
-  std::vector<AnimationEvent> events{};
+  std::vector<Event> events{};
 
   void setup(
     std::string_view clip_name,
@@ -52,18 +54,18 @@ struct AnimationClip {
 
   void addEvent(float time, std::string_view event_name, float value = 0.0f) {
     time = std::clamp(time, 0.0f, duration);
-    auto const it = std::ranges::upper_bound(events, time, {}, &AnimationEvent::time);
-    events.insert(it, AnimationEvent{
-      .time = time,
+    auto const it = std::ranges::upper_bound(events, time, {}, &Event::time);
+    events.insert(it, Event{
       .name = std::string(event_name),
+      .time = time,
       .value = value,
     });
   }
 };
 
 struct ClipEventHit {
-  AnimationClip const* clip{};
-  AnimationEvent const* event{};
+  Clip const* clip{};
+  Event const* event{};
 };
 
 struct Skeleton {
@@ -77,7 +79,7 @@ struct Skeleton {
   Pose                      rest_pose{};        // local joint transforms of the bind pose (empty without animations)
 
   std::unordered_map<std::string, uint32_t> index_map{};
-  std::vector<AnimationClip> clips{}; //
+  std::vector<Clip> clips{}; //
 
 
   Skeleton() = default;
@@ -120,6 +122,7 @@ struct Skeleton {
   }
 };
 
+} // namespace "animation"
 
 /* -------------------------------------------------------------------------- */
 

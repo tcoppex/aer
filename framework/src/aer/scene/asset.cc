@@ -64,7 +64,7 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
 
     // Skeletons and the clips driving them live in the prefab, as they are
     // host data shared by every instance.
-    std::vector<Skeleton> skeletons{};
+    std::vector<animation::Skeleton> skeletons{};
     ExtractSkeletons(data, skeletons);
     if (load_options.load_animations) {
       ExtractAnimations(data, load_options, skeletons);

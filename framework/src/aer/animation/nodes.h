@@ -12,6 +12,8 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace animation {
+
 struct PoseContext {
   Skeleton const& skeleton;
   PoseCache& cache;
@@ -54,7 +56,7 @@ class PoseNode {
 
 class ClipNode final : public PoseNode {
  public:
-  ClipNode(AnimationClip const& clip, bool loop, bool reverse)
+  ClipNode(Clip const& clip, bool loop, bool reverse)
     : clip_(&clip)
     , time_(reverse ? clip.duration : 0.0f)
     , loop_(loop)
@@ -76,7 +78,7 @@ class ClipNode final : public PoseNode {
   void onResume(bool reverse) override;
 
  private:
-  AnimationClip const* clip_{};
+  Clip const* clip_{};
   float time_{};
   bool loop_{true};
   bool reverse_{false};
@@ -149,6 +151,8 @@ class FadeNode final : public PoseNode {
   float time_{};
   float duration_{};
 };
+
+} // namespace animation
 
 /* -------------------------------------------------------------------------- */
 

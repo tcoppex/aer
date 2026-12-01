@@ -19,18 +19,20 @@
 
 namespace ecs::component {
 
+using namespace animation; //
+
 struct Skin {
   enum class SkinningMode : uint32_t {
     Linear         = 0u,
     DualQuaternion = 1u,
   };
 
-  uint32_t skeleton_index{kInvalidIndexU32};  // index Prefab::skeletons
-  Skeleton const* skeleton{};                 // same skeleton (valid while the instance lives)
+  uint32_t skeleton_index{kInvalidIndexU32};      // index Prefab::skeletons
+  Skeleton const* skeleton{};                     // same skeleton (valid while the instance lives)
   std::vector<entt::entity> joints{};
-  std::vector<mat4> matrices{};               // Skin palette (identity at the bind pose)
+  std::vector<mat4> matrices{};                   // Skin palette (identity at the bind pose)
 
-  SkinningMode mode{SkinningMode::Linear};    // Blending technique
+  SkinningMode mode{SkinningMode::Linear};        // Blending technique
   SkinningMode palette_mode{SkinningMode::Linear};
 };
 
@@ -52,7 +54,7 @@ struct Animator {
 
   Pose pose{};                                    // current pose
   std::unique_ptr<PoseNode> root{};               // current motion (null = none)
-  std::shared_ptr<AnimationGraph const> graph{};  // shared by the instances using it
+  std::shared_ptr<Graph const> graph{};           // shared by the instances using it
   std::vector<float> parameters{};                // values, indexed by ParamId
   StateId state{};                                // current graph state (invalid = manual control)
 

@@ -13,6 +13,7 @@
 namespace ecs {
 
 using namespace detail;
+using namespace animation;
 
 namespace {
 
@@ -114,7 +115,7 @@ uint32_t FindTransition(Animator const& animator, Skeleton const& skeleton) {
 
     bool holds = true;
     for (auto const& condition : transition.conditions) {
-      using Op = AnimationStateMachine::Condition::Op;
+      using Op = StateMachine::Condition::Op;
 
       float const value = ReadParameter(animator, condition.parameter);
       bool satisfied = false;
@@ -172,7 +173,7 @@ void UpdateStateMachine(
 
   // when the transition fires it consumes the triggers it was waiting for.
   for (auto const& condition : transition.conditions) {
-    if ((condition.op == AnimationStateMachine::Condition::Op::Trigger)
+    if ((condition.op == StateMachine::Condition::Op::Trigger)
      && (condition.parameter.index < animator.parameters.size())) {
       animator.parameters[condition.parameter.index] = 0.0f;
     }
@@ -192,7 +193,7 @@ void UpdateStateMachine(
 
 bool AnimationSystem::setGraph(
   entt::entity instance_root,
-  std::shared_ptr<AnimationGraphDesc const> graph
+  std::shared_ptr<animation::GraphDesc const> graph
 ) {
   auto* reg = registryFor(instance_root, __FUNCTION__);
   if (!reg) {
@@ -446,8 +447,8 @@ std::vector<std::string> AnimationSystem::stateNames(entt::entity instance_root)
 
 // ----------------------------------------------------------------------------
 
-std::shared_ptr<AnimationGraph const> AnimationSystem::acquireGraph(
-  std::shared_ptr<AnimationGraphDesc const> const& desc,
+std::shared_ptr<animation::Graph const> AnimationSystem::acquireGraph(
+  std::shared_ptr<animation::GraphDesc const> const& desc,
   Skeleton const& skeleton
 ) {
   GraphKey const key{desc.get(), &skeleton};
@@ -458,7 +459,7 @@ std::shared_ptr<AnimationGraph const> AnimationSystem::acquireGraph(
     }
   }
 
-  auto graph = CompileAnimationGraph(desc, skeleton);
+  auto graph = CompileGraph(desc, skeleton);
   if (graph) {
     // drop the previous graph when unused
     std::erase_if(graph_cache_, [](auto const& entry) {

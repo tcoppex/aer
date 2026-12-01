@@ -5,6 +5,8 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace animation {
+
 void BlendPoses(Pose const& a, Pose const& b, float t, Pose& out) {
   if (a.joints.size() != b.joints.size()) {
     LOGE("BlendPoses: joint count mismatch ({} vs {}).", a.joints.size(), b.joints.size());
@@ -19,7 +21,7 @@ void BlendPoses(Pose const& a, Pose const& b, float t, Pose& out) {
 
 // ----------------------------------------------------------------------------
 
-void SampleClip(AnimationClip const& clip, float time, bool loop, Pose& out) {
+void SampleClip(Clip const& clip, float time, bool loop, Pose& out) {
   size_t const sample_count = clip.poses.size();
   if (sample_count == 0u) {
     return;
@@ -50,7 +52,7 @@ void SampleClip(AnimationClip const& clip, float time, bool loop, Pose& out) {
 // ----------------------------------------------------------------------------
 
 void CollectClipEvents(
-  AnimationClip const& clip,
+  Clip const& clip,
   float from,
   float to,
   bool loop,
@@ -80,7 +82,7 @@ void CollectClipEvents(
     return reverse ? (((t < hi) || (include_start && (t == hi))) && (t >= lo))
                    : (((t > lo) || (include_start && (t == lo))) && (t <= hi));
   };
-  auto const emit = [&](AnimationEvent const& e, float offset) {
+  auto const emit = [&](Event const& e, float offset) {
     if (crossed(offset + e.time)) {
       out.push_back({ &clip, &e });
     }
@@ -120,5 +122,7 @@ void CollectClipEvents(
     }
   }
 }
+
+} // namespace animation
 
 /* -------------------------------------------------------------------------- */

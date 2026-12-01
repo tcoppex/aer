@@ -10,6 +10,8 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace animation {
+
 struct Skeleton;
 
 struct ParamTag;
@@ -34,10 +36,10 @@ struct BlendTree1D {
   std::string name{};
   std::string parameter{};
   std::vector<Entry> entries{};
-  ParamId parameter_id{};                 // resolved by CompileAnimationGraph
+  ParamId parameter_id{};                 // resolved by CompileGraph
 };
 
-struct AnimationStateMachine {
+struct StateMachine {
   struct State {
     std::string name{};
     std::string motion{};                 // clip or blend tree name
@@ -80,23 +82,23 @@ struct AnimationStateMachine {
   }
 };
 
-struct AnimationGraphDesc {
+struct GraphDesc {
   struct Parameter {
     std::string name{};
     float default_value{};
     bool trigger{false};
-    float expiry{0.0f};    // seconds before a pending trigger lapses (0 = never)
+    float expiry{0.0f};                     // seconds before a pending trigger lapses (0 = never)
   };
 
   std::string name{};
   std::vector<Parameter> parameters{};      // optionnal
   std::vector<BlendTree1D> trees{};
-  AnimationStateMachine machine{};          // optionnal
+  StateMachine machine{};                   // optionnal
 };
 
 /* Compiled graph resolved against one skeleton.
  * Immutable and shared by every animator using it.*/
-struct AnimationGraph {
+struct Graph {
   struct State {
     std::string name{};
     uint32_t clip{kInvalidIndexU32};
@@ -106,7 +108,7 @@ struct AnimationGraph {
 
   struct Condition {
     ParamId parameter{};
-    AnimationStateMachine::Condition::Op op{};
+    StateMachine::Condition::Op op{};
     float value{};
   };
 
@@ -121,8 +123,8 @@ struct AnimationGraph {
 
   std::string name{};
 
-  std::shared_ptr<AnimationGraphDesc const> source{};
-  std::vector<AnimationGraphDesc::Parameter> parameters{};
+  std::shared_ptr<GraphDesc const> source{};
+  std::vector<GraphDesc::Parameter> parameters{};
 
   std::vector<BlendTree1D>  trees{};
   std::vector<State>        states{};
@@ -167,10 +169,12 @@ BlendTree1D::Weights ComputeBlendTreeWeights(BlendTree1D const& tree, float valu
 /* Resolve a graph description against a skeleton (clip indices, parameter and state ids).
  * Returns null when a name can't be resolved. */
 [[nodiscard]]
-std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
-  std::shared_ptr<AnimationGraphDesc const> desc,
+std::shared_ptr<Graph const> CompileGraph(
+  std::shared_ptr<GraphDesc const> desc,
   Skeleton const& skeleton
 );
+
+} // namespace animation
 
 /* -------------------------------------------------------------------------- */
 

@@ -19,6 +19,7 @@ namespace {
 
 using component::Animator;
 using component::Skin;
+using namespace animation;
 
 [[nodiscard]]
 mat4 PackDualQuat(lina::dualquat const& dq) {
@@ -43,7 +44,7 @@ void DeliverEvents(
   entt::registry const& reg,
   entt::entity animator_entity,
   std::vector<ClipEventHit>& hits,
-  std::vector<AnimationSystem::Event>& out
+  std::vector<AnimationSystem::EventDesc>& out
 ) {
   if (hits.empty()) {
     return;
@@ -52,10 +53,10 @@ void DeliverEvents(
   size_t const begin = out.size();
 
   for (auto const& hit : hits) {
-    AnimationSystem::Event const event{
+    AnimationSystem::EventDesc const event{
       .instance = instance,
-      .name     = hit.event->name,
       .clip     = hit.clip->name,
+      .name     = hit.event->name,
       .time     = hit.event->time,
       .value    = hit.event->value,
     };
@@ -63,9 +64,10 @@ void DeliverEvents(
     // Same event already reported by another skeleton of the instance.
     bool const duplicate = std::any_of(out.begin(), out.begin() + begin, [&](auto const& o) {
       return (o.instance == event.instance)
-          && (o.time == event.time)
+          && (o.clip == event.clip)
           && (o.name == event.name)
-          && (o.clip == event.clip);
+          && (o.time == event.time)
+          ;
     });
     if (!duplicate) {
       out.push_back(event);

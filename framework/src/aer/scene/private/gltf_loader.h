@@ -44,7 +44,7 @@ std::vector<uint32_t> ExtractMeshes(
 // One Skeleton per glTF skin (same indices) : joints, hierarchy and bind matrices.
 void ExtractSkeletons(
   cgltf_data const*,
-  std::vector<Skeleton>&
+  std::vector<animation::Skeleton>&
 );
 
 // For each skeleton, bakes the animations driving its joints into uniformly sampled clips.
@@ -52,7 +52,7 @@ void ExtractSkeletons(
 void ExtractAnimations(
   cgltf_data const*,
   scene::LoadOptions const&,
-  std::vector<Skeleton>&
+  std::vector<animation::Skeleton>&
 );
 
 // Takes ownership of the skeletons (from ExtractSkeletons / ExtractAnimations).
@@ -60,7 +60,7 @@ void ExtractAnimations(
 std::shared_ptr<scene::Prefab> ExtractPrefab(
   cgltf_data const*,
   std::vector<uint32_t> const& mesh_remap,
-  std::vector<Skeleton>&& skeletons
+  std::vector<animation::Skeleton>&& skeletons
 );
 
 } // namespace "internal::gltf_loader"

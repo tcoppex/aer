@@ -22,6 +22,8 @@ namespace ecs {
 
 class Hierarchy;
 
+using namespace animation; //
+
 //
 //    AnimationSystem
 //
@@ -49,10 +51,10 @@ class AnimationSystem {
   };
 
   /* An animation event crossed during the last `advance`. */
-  struct Event {
+  struct EventDesc {
     entt::entity instance{entt::null};
-    std::string_view name{};
     std::string_view clip{};
+    std::string_view name{};
     float time{};
     float value{};
   };
@@ -166,7 +168,7 @@ class AnimationSystem {
   /* Events fired by the last frame update in playback order.
    * An event shared by several skeletons of an instance is reported once. */
   [[nodiscard]]
-  std::span<Event const> events() const noexcept {
+  std::span<EventDesc const> events() const noexcept {
     return events_;
   }
 
@@ -177,7 +179,7 @@ class AnimationSystem {
    * The description is compiled once per skeleton and shared by every instance given the same
    * pointer. Parameters are reset to their defaults and a the current motion stops.
    * Returns false if no animator could resolve it. */
-  bool setGraph(entt::entity instance_root, std::shared_ptr<AnimationGraphDesc const> graph);
+  bool setGraph(entt::entity instance_root, std::shared_ptr<GraphDesc const> graph);
 
   /* Play `tree_name` of the graph on every animator having it.
    * Bypass any binded animation state machine.
@@ -342,20 +344,20 @@ class AnimationSystem {
 
   /* Compiled graph for (desc, skeleton), shared through the cache. */
   [[nodiscard]]
-  std::shared_ptr<AnimationGraph const> acquireGraph(
-    std::shared_ptr<AnimationGraphDesc const> const& desc,
+  std::shared_ptr<Graph const> acquireGraph(
+    std::shared_ptr<GraphDesc const> const& desc,
     Skeleton const& skeleton
   );
 
  private:
-  using GraphKey = std::pair<AnimationGraphDesc const*, Skeleton const*>;
+  using GraphKey = std::pair<GraphDesc const*, Skeleton const*>;
 
   Hierarchy* scene_{};
 
   PoseCache poses_{};
-  std::map<GraphKey, std::weak_ptr<AnimationGraph const>> graph_cache_{};
+  std::map<GraphKey, std::weak_ptr<Graph const>> graph_cache_{};
   std::vector<ClipEventHit> hits_{};
-  std::vector<Event> events_{};
+  std::vector<EventDesc> events_{};
 
   std::optional<float> last_elapsed_time_{};
   float last_dt_{0.0f};

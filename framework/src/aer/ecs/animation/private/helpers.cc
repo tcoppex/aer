@@ -6,6 +6,8 @@
 
 namespace ecs::detail {
 
+using namespace animation;
+
 bool IsInstanceRoot(entt::registry const& reg, entt::entity e) {
   return reg.valid(e) && reg.all_of<component::Instance>(e);
 }
