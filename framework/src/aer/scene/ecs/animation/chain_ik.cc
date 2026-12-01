@@ -106,16 +106,16 @@ std::optional<ChainIK> ResolveChainIK(
 
 namespace detail {
 
-void TickChain(Animator& animator, float dt) {
+void TickChainIK(Animator& animator, float dt) {
   for (auto& chain : animator.chain) {
     StepWeight(chain.applied_weight, chain.weight, chain.fade_rate, dt);
   }
 }
 
-/* Solve the chains of an animator with FABRIK, runs after SolveIK.
+/* Solve the chains of an animator with FABRIK, runs after ApplyTwoBoneIK.
  * Joints are rotated root to tip: each one gets its own solved world rotation
  * (delta * original world rotation) expressed in the space of its current parent. */
-void SolveChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin) {
+void ApplyChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin) {
   auto& reg = scene.registry;
 
   std::vector<entt::entity> entities{};

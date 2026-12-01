@@ -66,7 +66,7 @@ std::optional<TwoBoneIK> ResolveTwoBoneIK(
 namespace detail {
 
 // [TODO: make it non linear]
-void TickIK(Animator& animator, float dt) {
+void TickTwoBoneIK(Animator& animator, float dt) {
   for (auto& chain : animator.ik) {
     if (chain.applied_weight == chain.weight) {
       continue;
@@ -83,7 +83,7 @@ void TickIK(Animator& animator, float dt) {
   }
 }
 
-void SolveIK(Hierarchy& scene, Animator const& animator, Skin const& skin) {
+void ApplyTwoBoneIK(Hierarchy& scene, Animator const& animator, Skin const& skin) {
   auto& reg = scene.registry;
 
   for (auto const& chain : animator.ik) {

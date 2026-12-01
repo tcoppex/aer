@@ -97,7 +97,8 @@ void StartClip(
 // ----------------------------------------------------------------------------
 // Frame hooks, one group per feature file.
 //  Tick*  : advance(), before the pose evaluation.
-//  Solve* : postUpdate(), after Hierarchy::update().
+//  Apply* : postUpdate(), after Hierarchy::update(): reads world transforms,
+//           writes local rotations.
 // ----------------------------------------------------------------------------
 
 // Graph
@@ -105,15 +106,15 @@ void TickTriggers(Animator& animator, float dt);
 void UpdateStateMachine(Animator& animator, PoseCache& cache, Skeleton const& skeleton);
 
 // TwoBoneIK
-void TickIK(Animator& animator, float dt);
-void SolveIK(Hierarchy& scene, Animator const& animator, Skin const& skin);
+void TickTwoBoneIK(Animator& animator, float dt);
+void ApplyTwoBoneIK(Hierarchy& scene, Animator const& animator, Skin const& skin);
 
 // ChainIK
-void TickChain(Animator& animator, float dt);
-void SolveChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin);
+void TickChainIK(Animator& animator, float dt);
+void ApplyChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin);
 
 // FootIK
-void SolveFootIK(
+void ApplyFootIK(
   Hierarchy& scene,
   Animator& animator,
   Skin const& skin,
@@ -124,8 +125,8 @@ void SolveFootIK(
 void AlignFeet(Hierarchy& scene, Animator& animator, Skin const& skin);
 
 // LookAt
-void TickLook(Animator& animator, float dt);
-void SolveLook(Hierarchy& scene, Animator& animator, Skin const& skin, float dt);
+void TickLookAt(Animator& animator, float dt);
+void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float dt);
 
 } // namespace "detail"
 } // namespace "scene"

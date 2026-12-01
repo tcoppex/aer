@@ -103,9 +103,9 @@ void AnimationSystem::advance(float dt) {
       auto const& skeleton = *skin.skeleton;
 
       TickTriggers(animator, dt);
-      TickIK(animator, dt);
-      TickChain(animator, dt);
-      TickLook(animator, dt);
+      TickTwoBoneIK(animator, dt);
+      TickChainIK(animator, dt);
+      TickLookAt(animator, dt);
 
       UpdateStateMachine(animator, poses_, skeleton);
 
@@ -171,11 +171,11 @@ void AnimationSystem::postUpdate() {
         return;
       }
       if (animator.foot) {
-        SolveFootIK(*scene_, animator, skin, e, ground_query_, last_dt_);
+        ApplyFootIK(*scene_, animator, skin, e, ground_query_, last_dt_);
       }
-      SolveLook(*scene_, animator, skin, last_dt_);
-      SolveIK(*scene_, animator, skin);
-      SolveChainIK(*scene_, animator, skin);
+      ApplyLookAt(*scene_, animator, skin, last_dt_);
+      ApplyTwoBoneIK(*scene_, animator, skin);
+      ApplyChainIK(*scene_, animator, skin);
       if (animator.foot) {
         AlignFeet(*scene_, animator, skin);
       }

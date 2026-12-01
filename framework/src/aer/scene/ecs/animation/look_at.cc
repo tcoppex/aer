@@ -108,14 +108,14 @@ std::optional<LookAt> ResolveLookAt(
 
 namespace detail {
 
-void TickLook(Animator& animator, float dt) {
+void TickLookAt(Animator& animator, float dt) {
   for (auto& look : animator.look) {
     StepWeight(look.applied_weight, look.params.weight, look.fade_rate, dt);
   }
 }
 
-/* Aim the look-ats of an animator: runs before SolveIK so arm targets stay put. */
-void SolveLook(Hierarchy& scene, Animator& animator, Skin const& skin, float dt) {
+/* Aim the look-ats of an animator: runs before ApplyTwoBoneIK so arm targets stay put. */
+void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float dt) {
   auto& reg = scene.registry;
   quat const identity{lina::identity};
 

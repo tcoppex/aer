@@ -43,8 +43,8 @@ bool IsAncestor(Skeleton const& skeleton, uint32_t ancestor, uint32_t joint) {
 namespace detail {
 
 /* Place the feet on the ground.
- * Runs on the animated pose after the hierarchy update and before SolveIK. */
-void SolveFootIK(
+ * Runs on the animated pose after the hierarchy update and before ApplyTwoBoneIK. */
+void ApplyFootIK(
   Hierarchy& scene,
   Animator& animator,
   Skin const& skin,
@@ -126,7 +126,7 @@ void SolveFootIK(
 }
 
 /* Rotate each foot about its ankle so its sole follows the ground normal.
- * Runs after SolveIK, the foot's world rotation depends on the solved leg. */
+ * Runs after ApplyTwoBoneIK, the foot's world rotation depends on the solved leg. */
 void AlignFeet(Hierarchy& scene, Animator& animator, Skin const& skin) {
   auto& reg = scene.registry;
   auto const& rig = *animator.foot;
