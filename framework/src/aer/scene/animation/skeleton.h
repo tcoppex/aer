@@ -8,23 +8,17 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/scene/ecs/components.h" // for scene::component::Transform
+#include "aer/core/transform.h"
 
 /* -------------------------------------------------------------------------- */
 
 namespace scene {
 
-// struct PackedTransform {
-//   vec3 translation{};
-//   float scale{1.0f};
-//   quat rotation{lina::identity};
-// };
-
 template<typename T>
 using JointBuffer = std::vector<T>;
 
 struct Pose {
-  JointBuffer<component::Transform> joints{};
+  JointBuffer<Transform> joints{};
 };
 
 struct AnimationEvent {

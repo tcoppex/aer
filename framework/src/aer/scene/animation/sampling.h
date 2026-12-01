@@ -10,14 +10,6 @@
 
 namespace scene {
 
-
-[[nodiscard]]
-component::Transform BlendTransforms(
-  component::Transform const& a,
-  component::Transform const& b,
-  float t
-);
-
 void BlendPoses(Pose const& a, Pose const& b, float t, Pose& out);
 
 void SampleClip(AnimationClip const& clip, float time, bool loop, Pose& out);
@@ -30,7 +22,6 @@ void CollectClipEvents(
   bool include_start,
   std::vector<ClipEventHit>& out
 );
-
 
 }  // namespace "scene"
 

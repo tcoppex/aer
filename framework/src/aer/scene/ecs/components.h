@@ -6,6 +6,7 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
+#include "aer/core/transform.h"
 #include "aer/scene/asset_handle.h"
 
 /* -------------------------------------------------------------------------- */
@@ -28,16 +29,7 @@ struct Node {
 // ----------------------------------------------------------------------------
 
 /* Local Transforms */
-struct Transform {
-  vec3 translation{};
-  quat rotation{lina::identity};
-  vec3 scale{1.0f, 1.0f, 1.0f};
-
-  [[nodiscard]]
-  mat4 toLocalMatrix() const noexcept {
-    return lina::transform_matrix(translation, rotation, scale);
-  }
-};
+using ::Transform;
 
 // ----------------------------------------------------------------------------
 

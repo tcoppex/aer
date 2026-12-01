@@ -7,20 +7,6 @@
 
 namespace scene {
 
-component::Transform BlendTransforms(
-  component::Transform const& a,
-  component::Transform const& b,
-  float t
-) {
-  component::Transform out{};
-  out.translation = lina::lerp(a.translation, b.translation, t);
-  out.rotation    = lina::qlerp(a.rotation, b.rotation, t);
-  out.scale       = lina::lerp(a.scale, b.scale, t);
-  return out;
-}
-
-// ----------------------------------------------------------------------------
-
 void BlendPoses(Pose const& a, Pose const& b, float t, Pose& out) {
   if (a.joints.size() != b.joints.size()) {
     LOGE("BlendPoses: joint count mismatch ({} vs {}).", a.joints.size(), b.joints.size());
@@ -29,7 +15,7 @@ void BlendPoses(Pose const& a, Pose const& b, float t, Pose& out) {
   out.joints.resize(a.joints.size());
 
   for (size_t i = 0; i < a.joints.size(); ++i) {
-    out.joints[i] = BlendTransforms(a.joints[i], b.joints[i], t);
+    out.joints[i] = Transform::Blend(a.joints[i], b.joints[i], t);
   }
 }
 
