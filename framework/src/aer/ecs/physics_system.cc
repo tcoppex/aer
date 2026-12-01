@@ -1,9 +1,9 @@
-#include "aer/scene/ecs/physics_system.h"
+#include "aer/ecs/physics_system.h"
 
 #include <algorithm>
 
-#include "aer/scene/ecs/hierarchy.h"
-#include "aer/scene/ecs/physics_components.h"
+#include "aer/ecs/hierarchy.h"
+#include "aer/ecs/physics_components.h"
 
 /* -------------------------------------------------------------------------- */
 

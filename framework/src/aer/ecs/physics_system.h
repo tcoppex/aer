@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ECS_PHYSICS_SYSTEM_H_
-#define AER_SCENE_ECS_PHYSICS_SYSTEM_H_
+#ifndef AER_ECS_PHYSICS_SYSTEM_H_
+#define AER_ECS_PHYSICS_SYSTEM_H_
 
 #include <optional>
 #include <vector>
@@ -101,4 +101,4 @@ class PhysicsSystem {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ECS_PHYSICS_SYSTEM_H_
+#endif // AER_ECS_PHYSICS_SYSTEM_H_

@@ -12,10 +12,10 @@
 #include "aer/platform/vulkan/command_encoder.h"
 
 #include "aer/scene/load_options.h"
-#include "aer/scene/ecs/hierarchy.h"
-#include "aer/scene/ecs/animation_system.h"
-#include "aer/scene/ecs/physics_system.h"
-#include "aer/scene/ecs/ragdoll_system.h"
+#include "aer/ecs/hierarchy.h"
+#include "aer/ecs/animation_system.h"
+#include "aer/ecs/physics_system.h"
+#include "aer/ecs/ragdoll_system.h"
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/gpu_pool.h"

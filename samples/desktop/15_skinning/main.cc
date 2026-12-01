@@ -12,8 +12,8 @@
 
 #include "aer/application.h"
 #include "aer/core/arcball_controller.h"
-#include "aer/scene/ecs/animation_components.h"
-#include "aer/scene/ecs/animation_system.h"
+#include "aer/ecs/animation_components.h"
+#include "aer/ecs/animation_system.h"
 
 /* -------------------------------------------------------------------------- */
 

@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ECS_ANIMATION_SYSTEM_H_
-#define AER_SCENE_ECS_ANIMATION_SYSTEM_H_
+#ifndef AER_ECS_ANIMATION_SYSTEM_H_
+#define AER_ECS_ANIMATION_SYSTEM_H_
 
 #include <map>
 #include <memory>
@@ -370,4 +370,4 @@ class AnimationSystem {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ECS_ANIMATION_SYSTEM_H_
+#endif // AER_ECS_ANIMATION_SYSTEM_H_

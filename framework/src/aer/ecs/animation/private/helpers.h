@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ECS_ANIMATION_PRIVATE_HELPERS_H_
-#define AER_SCENE_ECS_ANIMATION_PRIVATE_HELPERS_H_
+#ifndef AER_ECS_ANIMATION_PRIVATE_HELPERS_H_
+#define AER_ECS_ANIMATION_PRIVATE_HELPERS_H_
 
 #include <memory>
 #include <type_traits>
@@ -12,8 +12,8 @@
 #include "aer/animation/skeleton.h"   // Skeleton
 #include "aer/animation/nodes.h"      // PoseNode, PoseCache
 #include "aer/animation/ik.h"         // GroundQuery
-#include "aer/scene/ecs/components.h"
-#include "aer/scene/ecs/animation_components.h"
+#include "aer/ecs/components.h"
+#include "aer/ecs/animation_components.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -191,4 +191,4 @@ void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float d
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ECS_ANIMATION_PRIVATE_HELPERS_H_
+#endif // AER_ECS_ANIMATION_PRIVATE_HELPERS_H_

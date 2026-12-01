@@ -9,7 +9,7 @@
 #include "aer/core/common.h"
 #include "aer/core/enum_array.h"
 #include "aer/platform/vulkan/types.h"
-#include "aer/scene/ecs/hierarchy.h"
+#include "aer/ecs/hierarchy.h"
 #include "aer/renderer/gpu_pool.h"
 #include "aer/renderer/blas_builder.h"
 #include "aer/renderer/vertex_layout.h" //

@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ECS_RAGDOLL_SYSTEM_H_
-#define AER_SCENE_ECS_RAGDOLL_SYSTEM_H_
+#ifndef AER_ECS_RAGDOLL_SYSTEM_H_
+#define AER_ECS_RAGDOLL_SYSTEM_H_
 
 #include <optional>
 #include <span>
@@ -107,4 +107,4 @@ class RagdollSystem {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ECS_RAGDOLL_SYSTEM_H_
+#endif // AER_ECS_RAGDOLL_SYSTEM_H_

@@ -7,7 +7,7 @@
 #include "aer/renderer/renderer_flags.h"
 #include "aer/scene/asset.h"
 #include "aer/scene/camera.h"
-#include "aer/scene/ecs/instantiate.h"
+#include "aer/ecs/instantiate.h"
 
 /* -------------------------------------------------------------------------- */
 

@@ -23,7 +23,7 @@
 #include "aer/core/arcball_controller.h"
 
 #include "aer/scene/asset.h"
-#include "aer/scene/ecs/physics_components.h"
+#include "aer/ecs/physics_components.h"
 
 /* -------------------------------------------------------------------------- */
 

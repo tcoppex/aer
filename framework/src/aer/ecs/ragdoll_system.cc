@@ -1,14 +1,14 @@
-#include "aer/scene/ecs/ragdoll_system.h"
+#include "aer/ecs/ragdoll_system.h"
 
 #include <cmath>
 #include <algorithm>
 #include <string>
 #include <vector>
 
-#include "aer/scene/ecs/hierarchy.h"
-#include "aer/scene/ecs/animation_system.h"
-#include "aer/scene/ecs/animation_components.h"
-#include "aer/scene/ecs/ragdoll_components.h"
+#include "aer/ecs/hierarchy.h"
+#include "aer/ecs/animation_system.h"
+#include "aer/ecs/animation_components.h"
+#include "aer/ecs/ragdoll_components.h"
 
 /* -------------------------------------------------------------------------- */
 

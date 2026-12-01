@@ -1,4 +1,4 @@
-#include "aer/scene/ecs/hierarchy.h"
+#include "aer/ecs/hierarchy.h"
 
 #define GET(compName, entity)   get<component::compName>(entity)
 #define NODE(entity)            GET(Node, entity)

@@ -1,12 +1,12 @@
-#include "aer/scene/ecs/animation_system.h"
+#include "aer/ecs/animation_system.h"
 
 #include <algorithm>
 #include <optional>
 
 #include "aer/animation/ik.h"
-#include "aer/scene/ecs/hierarchy.h"
-#include "aer/scene/ecs/animation_components.h"
-#include "aer/scene/ecs/animation/private/helpers.h"
+#include "aer/ecs/hierarchy.h"
+#include "aer/ecs/animation_components.h"
+#include "aer/ecs/animation/private/helpers.h"
 
 /* -------------------------------------------------------------------------- */
 

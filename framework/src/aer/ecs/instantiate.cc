@@ -1,12 +1,12 @@
 #include <unordered_map>
 #include <vector>
 
-#include "aer/scene/ecs/instantiate.h"
+#include "aer/ecs/instantiate.h"
 
 #include "aer/core/common.h"
-#include "aer/scene/ecs/animation_system.h"
-#include "aer/scene/ecs/components.h"
-#include "aer/scene/ecs/animation_components.h"
+#include "aer/ecs/animation_system.h"
+#include "aer/ecs/components.h"
+#include "aer/ecs/animation_components.h"
 #include "aer/scene/asset.h"
 
 namespace scene {

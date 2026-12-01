@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ECS_COMPONENTS_H_
-#define AER_SCENE_ECS_COMPONENTS_H_
+#ifndef AER_ECS_COMPONENTS_H_
+#define AER_ECS_COMPONENTS_H_
 
 #include <string>
 
@@ -61,4 +61,4 @@ struct Renderable {
 
 } // namespace "scene::component"
 
-#endif // AER_SCENE_ECS_COMPONENTS_H_
+#endif // AER_ECS_COMPONENTS_H_

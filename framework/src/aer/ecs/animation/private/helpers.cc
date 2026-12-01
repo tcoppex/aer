@@ -1,4 +1,4 @@
-#include "aer/scene/ecs/animation/private/helpers.h"
+#include "aer/ecs/animation/private/helpers.h"
 
 #include <cmath>
 

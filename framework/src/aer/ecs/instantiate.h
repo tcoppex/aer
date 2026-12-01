@@ -1,8 +1,8 @@
-#ifndef AER_SCENE_ECS_INSTANTIATE_H_
-#define AER_SCENE_ECS_INSTANTIATE_H_
+#ifndef AER_ECS_INSTANTIATE_H_
+#define AER_ECS_INSTANTIATE_H_
 
 #include "aer/scene/asset_handle.h"
-#include "aer/scene/ecs/hierarchy.h"
+#include "aer/ecs/hierarchy.h"
 
 namespace scene {
 
@@ -22,4 +22,4 @@ entt::entity Instantiate(
 
 } // namespace "scene"
 
-#endif // AER_SCENE_ECS_INSTANTIATE_H_
+#endif // AER_ECS_INSTANTIATE_H_

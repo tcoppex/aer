@@ -1,11 +1,11 @@
-#ifndef AER_SCENE_ECS_HIERARCHY_H_
-#define AER_SCENE_ECS_HIERARCHY_H_
+#ifndef AER_ECS_HIERARCHY_H_
+#define AER_ECS_HIERARCHY_H_
 
 #include <string_view>
 #include <vector>
 
 #include "entt/entt.hpp"
-#include "aer/scene/ecs/components.h"
+#include "aer/ecs/components.h"
 
 namespace scene {
 
@@ -106,4 +106,4 @@ class Hierarchy {
 
 } // namespace "scene"
 
-#endif // AER_SCENE_ECS_HIERARCHY_H_
+#endif // AER_ECS_HIERARCHY_H_
