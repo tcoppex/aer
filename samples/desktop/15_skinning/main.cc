@@ -26,7 +26,7 @@ class SampleApp final : public Application {
   // ---------------------------------------------------------------------------
 
   struct IKEntry {
-    scene::IKId id{};
+    IKId id{};
     std::string end{};
     vec3  target{};
     float weight{1.0f};
@@ -36,14 +36,14 @@ class SampleApp final : public Application {
   };
 
   struct LookEntry {
-    scene::LookId id{};
+    LookId id{};
     std::string head{};
     vec3  target{};
     float weight{1.0f};
   };
 
   struct ChainUI {
-    scene::ChainIKId id{};
+    ChainIKId id{};
     int   end{kDefaultChainIKEndJointIndex};
     int   bones{3};
     vec3  target{};
@@ -130,7 +130,7 @@ class SampleApp final : public Application {
   }
 
   static
-  bool QueryGround(vec3 const& origin, float max_distance, scene::GroundHit& hit) {
+  bool QueryGround(vec3 const& origin, float max_distance, GroundHit& hit) {
     float const h = GroundHeight(origin.x, origin.z);
     float const d = origin.y - h;
     if ((d < 0.0f) || (d > max_distance)) {
@@ -145,8 +145,8 @@ class SampleApp final : public Application {
   }
 
   static
-  std::vector<scene::AnimationSystem::ChainLimitDesc> makeChainLimits(ChainUI const& ui) {
-    using Limit = scene::AnimationSystem::ChainLimitDesc;
+  std::vector<ecs::AnimationSystem::ChainLimitDesc> makeChainLimits(ChainUI const& ui) {
+    using Limit = ecs::AnimationSystem::ChainLimitDesc;
     std::vector<Limit> limits(static_cast<size_t>(ui.bones), Limit{ .max_angle = ui.joint_limit });
     limits.front().max_angle = ui.root_limit;
     limits.back().hinge = ui.hinge;
@@ -240,7 +240,7 @@ class SampleApp final : public Application {
 
     /* Ground query used by the foot IK. */
     renderer_.animation().setGroundQuery(
-      [](vec3 const& origin, float max_distance, scene::GroundHit& hit) {
+      [](vec3 const& origin, float max_distance, GroundHit& hit) {
         return QueryGround(origin, max_distance, hit);
       }
     );
@@ -319,9 +319,9 @@ class SampleApp final : public Application {
 
     /* Built once, then shared (the system compiles it once per skeleton). */
     if (!graph_) {
-      using Op = scene::AnimationStateMachine::Condition::Op;
+      using Op = AnimationStateMachine::Condition::Op;
 
-      auto desc = scene::AnimationGraphDesc{
+      auto desc = AnimationGraphDesc{
         .name = "demo",
         .parameters = {
           {"go"}, {"mix"}, {"blend"},
@@ -360,7 +360,7 @@ class SampleApp final : public Application {
         desc.machine.transitions.push_back({ .from = "Kick1", .to = "A", .on_finish = true, .fade = 0.2f });
         desc.machine.transitions.push_back({ .from = "Kick2", .to = "A", .on_finish = true, .fade = 0.2f });
       }
-      graph_ = std::make_shared<scene::AnimationGraphDesc>(std::move(desc));
+      graph_ = std::make_shared<AnimationGraphDesc>(std::move(desc));
     }
     return renderer_.animation().setGraph(root, graph_);
   }
@@ -382,7 +382,7 @@ class SampleApp final : public Application {
     current_ = std::clamp(current_, 0, static_cast<int>(characters_.size()) - 1);
   }
 
-  void buildPlaybackUI(Character& c, scene::AnimationSystem::State const& state) {
+  void buildPlaybackUI(Character& c, ecs::AnimationSystem::State const& state) {
     if (!Section("Playback")) {
       return;
     }
@@ -429,7 +429,7 @@ class SampleApp final : public Application {
     }
   }
 
-  void buildGraphUI(Character const& c, scene::AnimationSystem::State const& state) {
+  void buildGraphUI(Character const& c, ecs::AnimationSystem::State const& state) {
     auto& animation = renderer_.animation();
 
     auto const states = animation.stateNames(c.root);
@@ -485,7 +485,7 @@ class SampleApp final : public Application {
     }
   }
 
-  void buildIKUI(Character& c, scene::AnimationSystem::State const& state) {
+  void buildIKUI(Character& c, ecs::AnimationSystem::State const& state) {
     if (joint_names_.empty() || !Section("Two-bone IK")) {
       return;
     }
@@ -685,7 +685,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    std::vector<scene::IKId> feet{};
+    std::vector<IKId> feet{};
     for (auto const& entry : c.ik) {
       if (entry.foot) {
         feet.push_back(entry.id);
@@ -817,8 +817,8 @@ class SampleApp final : public Application {
     }
 
     if (ImGui::Checkbox("Dual quaternion skinning", &use_dqs_)) {
-      using namespace scene::component;
-      auto const mode = use_dqs_ ? scene::component::Skin::SkinningMode::DualQuaternion : scene::component::Skin::SkinningMode::Linear;
+      using namespace ecs::component;
+      auto const mode = use_dqs_ ? ecs::component::Skin::SkinningMode::DualQuaternion : ecs::component::Skin::SkinningMode::Linear;
       renderer_.scene().registry.view<Skin>().each([mode](Skin& skin) {
         skin.mode = mode;
       });
@@ -826,7 +826,7 @@ class SampleApp final : public Application {
   }
 
   void buildMorphUI() {
-    using namespace scene::component;
+    using namespace ecs::component;
     auto& reg = renderer_.scene().registry;
     if (reg.view<MorphWeights>().empty() || !ImGui::CollapsingHeader("Morph targets")) {
       return;
@@ -878,7 +878,7 @@ class SampleApp final : public Application {
 
   void placeCharacter(Character const& c) {
     auto& reg = renderer_.scene().registry;
-    reg.get<scene::component::Transform>(c.root).translation =
+    reg.get<ecs::component::Transform>(c.root).translation =
       vec3(c.x, GroundHeight(c.x, c.z), c.z);
   }
 
@@ -924,7 +924,7 @@ class SampleApp final : public Application {
 
   /* Bones and joint markers, drawn over the mesh (no depth test). */
   void drawSkeleton(DebugDraw& debug) {
-    using namespace scene::component;
+    using namespace ecs::component;
     auto& reg = renderer_.scene().registry;
 
     reg.view<Skin, Animator>().each([&](Skin const& skin, Animator const&) {
@@ -1024,7 +1024,7 @@ class SampleApp final : public Application {
   ArcBallController arcball_controller_{};
 
   AssetHandle asset_{};
-  std::shared_ptr<scene::AnimationGraphDesc const> graph_{};
+  std::shared_ptr<AnimationGraphDesc const> graph_{};
   std::vector<Character> characters_{};
   std::vector<std::string> clip_names_{};
   std::vector<std::string> joint_names_{};

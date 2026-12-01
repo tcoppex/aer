@@ -1,5 +1,5 @@
-#ifndef AER_ECS_COMPONENTS_H_
-#define AER_ECS_COMPONENTS_H_
+#ifndef AER_ECS_SCENE_COMPONENTS_H_
+#define AER_ECS_SCENE_COMPONENTS_H_
 
 #include <string>
 
@@ -11,7 +11,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene::component {
+namespace ecs::component {
 
 /* Hierarchy relationships */
 struct Node {
@@ -59,6 +59,6 @@ struct Renderable {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene::component"
+} // namespace "ecs::component"
 
-#endif // AER_ECS_COMPONENTS_H_
+#endif // AER_ECS_SCENE_COMPONENTS_H_

@@ -12,8 +12,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 struct PoseContext {
   Skeleton const& skeleton;
   PoseCache& cache;
@@ -151,8 +149,6 @@ class FadeNode final : public PoseNode {
   float time_{};
   float duration_{};
 };
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */
 

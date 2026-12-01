@@ -9,8 +9,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 //
 //    PoseCache
 //
@@ -94,8 +92,6 @@ class PoseCache {
  private:
   std::shared_ptr<Pool> pool_{std::make_shared<Pool>()};
 };
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */
 

@@ -10,7 +10,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 using namespace detail;
 
@@ -280,6 +280,6 @@ std::vector<std::string> AnimationSystem::twoBoneIKEndJoints(entt::entity instan
   return names;
 }
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */

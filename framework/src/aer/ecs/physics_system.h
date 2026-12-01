@@ -11,7 +11,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 class Hierarchy;
 
@@ -97,7 +97,7 @@ class PhysicsSystem {
   std::vector<entt::entity> pending_{};
 };
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */
 

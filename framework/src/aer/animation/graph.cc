@@ -6,8 +6,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 BlendTree1D::Weights ComputeBlendTreeWeights(BlendTree1D const& tree, float value) {
   auto const& e = tree.entries;
   if (value <= e.front().threshold) {
@@ -176,7 +174,5 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
   );
   return graph;
 }
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */

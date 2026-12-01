@@ -5,8 +5,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 namespace {
 
 /* Advance a clip time by `delta`.
@@ -198,7 +196,5 @@ std::unique_ptr<PoseNode> FadeNode::takeChildIfDone() {
   }
   return std::move(child_);
 }
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */

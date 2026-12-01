@@ -180,19 +180,19 @@ class Renderer {
   GpuPool const& gpu_pool() const noexcept { return gpu_pool_; }
 
   [[nodiscard]]
-  scene::Hierarchy& scene() noexcept { return scene_tree_; }
+  ecs::Hierarchy& scene() noexcept { return scene_tree_; }
 
   [[nodiscard]]
-  scene::Hierarchy const& scene() const noexcept { return scene_tree_; }
+  ecs::Hierarchy const& scene() const noexcept { return scene_tree_; }
 
   [[nodiscard]]
-  scene::AnimationSystem& animation() noexcept { return animation_system_; }
+  ecs::AnimationSystem& animation() noexcept { return animation_system_; }
 
   [[nodiscard]]
-  scene::PhysicsSystem& physics() noexcept { return physics_system_; }
+  ecs::PhysicsSystem& physics() noexcept { return physics_system_; }
 
   [[nodiscard]]
-  scene::RagdollSystem& ragdoll() noexcept { return ragdoll_system_; }
+  ecs::RagdollSystem& ragdoll() noexcept { return ragdoll_system_; }
 
   [[nodiscard]]
   DebugDraw& debug_draw() noexcept { return debug_draw_; }
@@ -281,16 +281,16 @@ class Renderer {
   // [integrate to Hierarchy ?]
   // -----------------
   /* Scene hierarchy */
-  scene::Hierarchy scene_tree_{};
+  ecs::Hierarchy scene_tree_{};
 
   /* Scene skeletal animations */
-  scene::AnimationSystem animation_system_{};
+  ecs::AnimationSystem animation_system_{};
 
   /* Scene rigid body physics */
-  scene::PhysicsSystem physics_system_{};
+  ecs::PhysicsSystem physics_system_{};
 
   /* Scene ragdolls (physics bodies following skinned instances) */
-  scene::RagdollSystem ragdoll_system_{};
+  ecs::RagdollSystem ragdoll_system_{};
   // -----------------
 
   /* Rendering subsystems */

@@ -17,7 +17,7 @@
 // Animation Components
 //
 
-namespace scene::component {
+namespace ecs::component {
 
 struct Skin {
   enum class SkinningMode : uint32_t {
@@ -64,6 +64,6 @@ struct Animator {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene::component"
+} // namespace "ecs::component"
 
 #endif // AER_ECS_ANIMATION_COMPONENTS_H_

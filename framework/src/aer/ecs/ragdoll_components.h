@@ -14,7 +14,7 @@
 // Ragdoll Components
 //
 
-namespace scene::component {
+namespace ecs::component {
 
 /* Physics proxy of a skinned instance, on the instance root.
  * Runtime state owned by the RagdollSystem (do not add it by hand). */
@@ -39,7 +39,7 @@ struct Ragdoll {
   bool active{false};                   // simulated, the joints follow the bodies
 };
 
-} // namespace "scene::component"
+} // namespace "ecs::component"
 
 /* -------------------------------------------------------------------------- */
 

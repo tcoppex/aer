@@ -14,7 +14,7 @@ vec3 SafeDirection(vec3 const& v, vec3 const& fallback) {
 
 /* Limit the direction of a bone from the direction `ref` of its parent bone (both unit).
  * `axis` is the hinge axis (zero when the joint has none). */
-vec3 LimitBone(vec3 dir, vec3 const& ref, scene::FABRIKLimit const& limit, vec3 const& axis) {
+vec3 LimitBone(vec3 dir, vec3 const& ref, FABRIKLimit const& limit, vec3 const& axis) {
   // Hinge: stay in the bend plane, and never fold the other way.
   if (limit.hinge && (lina::length(axis) > 0.5f)) {
     vec3 const flat = dir - axis * lina::dot(dir, axis);
@@ -40,8 +40,6 @@ vec3 LimitBone(vec3 dir, vec3 const& ref, scene::FABRIKLimit const& limit, vec3 
 }  // namespace
 
 /* -------------------------------------------------------------------------- */
-
-namespace scene {
 
 TwoBoneIKResult SolveTwoBoneIK(
   vec3 const& root,
@@ -340,7 +338,5 @@ vec3 LimitLookDirection(
 
   return lina::qrot(lina::rotation_quat(lina::qaxis(swing), limited), current);
 }
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */

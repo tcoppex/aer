@@ -10,8 +10,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 struct IKTag;
 using IKId = Handle<IKTag>;
 
@@ -183,8 +181,6 @@ vec3 LimitLookDirection(
   float max_angle,
   float fade_angle
 );
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */
 

@@ -10,7 +10,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 using namespace detail;
 
@@ -306,6 +306,6 @@ std::optional<AnimationSystem::LookAtAim> AnimationSystem::lookAim(
   return result;
 }
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */

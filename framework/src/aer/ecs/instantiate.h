@@ -5,21 +5,23 @@
 #include "aer/ecs/hierarchy.h"
 
 namespace scene {
-
 struct Prefab;
+}
+
+namespace ecs {
 
 /* Returns the instance root, or entt::null on failure.
  * scene_index < 0 selects prefab.default_scene. */
 [[nodiscard]]
 entt::entity Instantiate(
   Hierarchy&,
-  Prefab const&,
+  scene::Prefab const&,
   AssetHandle,
   entt::entity parent,
   mat4 const& local,
   int scene_index = -1
 );
 
-} // namespace "scene"
+} // namespace "ecs"
 
 #endif // AER_ECS_INSTANTIATE_H_

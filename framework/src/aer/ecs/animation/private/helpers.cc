@@ -4,7 +4,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene::detail {
+namespace ecs::detail {
 
 bool IsInstanceRoot(entt::registry const& reg, entt::entity e) {
   return reg.valid(e) && reg.all_of<component::Instance>(e);
@@ -116,4 +116,4 @@ void StartClip(
   );
 }
 
-} // namespace "scene::detail"
+} // namespace "ecs::detail"

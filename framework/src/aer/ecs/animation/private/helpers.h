@@ -12,12 +12,12 @@
 #include "aer/animation/skeleton.h"   // Skeleton
 #include "aer/animation/nodes.h"      // PoseNode, PoseCache
 #include "aer/animation/ik.h"         // GroundQuery
-#include "aer/ecs/components.h"
+#include "aer/ecs/scene_components.h"
 #include "aer/ecs/animation_components.h"
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 class Hierarchy;
 
@@ -187,7 +187,7 @@ void TickLookAt(Animator& animator, float dt);
 void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float dt);
 
 } // namespace "detail"
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */
 

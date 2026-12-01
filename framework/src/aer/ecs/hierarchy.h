@@ -5,9 +5,9 @@
 #include <vector>
 
 #include "entt/entt.hpp"
-#include "aer/ecs/components.h"
+#include "aer/ecs/scene_components.h"
 
-namespace scene {
+namespace ecs {
 
 /* -------------------------------------------------------------------------- */
 

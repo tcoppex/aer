@@ -63,7 +63,7 @@ class SampleApp final : public Application {
   /* Capsule layout of the genan rig, lengths come from its skeleton.
    * (clavicles and feet have no body, they follow their parent) */
   static
-  std::vector<scene::BoneDesc> MakeBones(float k) {
+  std::vector<ecs::BoneDesc> MakeBones(float k) {
     return {
       { .joint = "bone0",  .child = "bone7",  .radius = k * 0.11f },                                  // pelvis (root)
       { .joint = "bone7",  .child = "bone8",  .radius = k * 0.10f, .joint_type = Swing(0.30f, 0.20f) },   // spine
@@ -251,7 +251,7 @@ class SampleApp final : public Application {
  private:
   /* A static body: a Collider alone on a mesh instance. */
   void createFloor() {
-    using namespace scene::component;
+    using namespace ecs::component;
 
     auto const floorSize = vec3(kFloorHalfSize, 0.1f, kFloorHalfSize);
     auto const ah = renderer_.gpu_pool().uploadAsset(
@@ -279,7 +279,7 @@ class SampleApp final : public Application {
   }
 
   void shoot() {
-    using namespace scene::component;
+    using namespace ecs::component;
 
     if (!ball_asset_.valid()) {
       return;
@@ -320,7 +320,7 @@ class SampleApp final : public Application {
   void removeFallenBalls() {
     auto& hierarchy = renderer_.scene();
     std::erase_if(balls_, [&](entt::entity e) {
-      if (hierarchy.get<scene::component::Transform>(e).translation.y >= kKillHeight) {
+      if (hierarchy.get<ecs::component::Transform>(e).translation.y >= kKillHeight) {
         return false;
       }
       renderer_.destroyInstance(e);
@@ -368,7 +368,7 @@ class SampleApp final : public Application {
   }
 
   bool hasRagdoll() {
-    return renderer_.scene().registry.all_of<scene::component::Ragdoll>(character_);
+    return renderer_.scene().registry.all_of<ecs::component::Ragdoll>(character_);
   }
 
  private:

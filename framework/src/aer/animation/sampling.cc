@@ -5,8 +5,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 void BlendPoses(Pose const& a, Pose const& b, float t, Pose& out) {
   if (a.joints.size() != b.joints.size()) {
     LOGE("BlendPoses: joint count mismatch ({} vs {}).", a.joints.size(), b.joints.size());
@@ -122,7 +120,5 @@ void CollectClipEvents(
     }
   }
 }
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */

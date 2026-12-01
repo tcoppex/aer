@@ -16,7 +16,7 @@ constexpr float kPeakDecay = 0.98f;
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 PhysicsSystem::~PhysicsSystem() {
   release();
@@ -182,6 +182,6 @@ void PhysicsSystem::onBodyDestroyed(entt::registry& registry, entt::entity e) {
   world_.destroyBody(registry.get<component::PhysicsBody>(e).id);
 }
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */

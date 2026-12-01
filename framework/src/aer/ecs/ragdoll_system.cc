@@ -12,7 +12,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 namespace {
 
@@ -552,6 +552,6 @@ void RagdollSystem::onRagdollDestroyed(entt::registry& registry, entt::entity e)
   world_->destroyCollisionGroup(ragdoll.group);
 }
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */

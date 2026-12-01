@@ -3,7 +3,7 @@
 #define GET(compName, entity)   get<component::compName>(entity)
 #define NODE(entity)            GET(Node, entity)
 
-namespace scene {
+namespace ecs {
 
 /* -------------------------------------------------------------------------- */
 
@@ -209,4 +209,4 @@ void Hierarchy::updateGlobalTransform(
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene"
+} // namespace "ecs"

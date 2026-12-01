@@ -11,7 +11,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 using namespace detail;
 
@@ -454,4 +454,4 @@ void AnimationSystem::setDriven(entt::entity instance_root, bool driven) {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene"
+} // namespace "ecs"

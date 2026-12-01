@@ -10,7 +10,7 @@
 // Physics Components
 //
 
-namespace scene::component {
+namespace ecs::component {
 
 /* Collision shape and surface. A Collider alone is a static body. */
 struct Collider {
@@ -38,6 +38,6 @@ struct PhysicsBody {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene::component"
+} // namespace "ecs::component"
 
 #endif // AER_ECS_PHYSICS_COMPONENTS_H_

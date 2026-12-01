@@ -356,7 +356,7 @@ entt::entity Renderer::createInstance(
     return entt::null;
   }
   int const scene_index = -1; //
-  auto const root = scene::Instantiate(
+  auto const root = ecs::Instantiate(
     scene_tree_, *da->prefab, ah, parent, local, scene_index
   );
   if (root != entt::null) {
@@ -369,7 +369,7 @@ entt::entity Renderer::createInstance(
 
 void Renderer::destroyInstance(entt::entity instance_root) {
   auto& reg = scene_tree_.registry;
-  if (!reg.valid(instance_root) || !reg.all_of<scene::component::Instance>(instance_root)) {
+  if (!reg.valid(instance_root) || !reg.all_of<ecs::component::Instance>(instance_root)) {
     LOGE("[Renderer] destroyInstance: entity is not an instance root.");
     return;
   }
@@ -377,7 +377,7 @@ void Renderer::destroyInstance(entt::entity instance_root) {
   /* As the subtree may contain nested instances (children instantiated under it)
    * we release every count, not just the root's. */
   for (auto const e : scene_tree_.collectSubtree(instance_root)) {
-    if (auto const* inst = reg.try_get<scene::component::Instance>(e)) {
+    if (auto const* inst = reg.try_get<ecs::component::Instance>(e)) {
       if (auto* da = gpu_pool_.find(inst->asset); da && da->instance_count > 0u) {
         --da->instance_count;
       }

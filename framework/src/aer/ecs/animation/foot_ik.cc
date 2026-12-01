@@ -10,7 +10,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 using namespace detail;
 
@@ -290,6 +290,6 @@ float AnimationSystem::footIKAnkleHeight(entt::entity instance_root) const {
 }
 
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */

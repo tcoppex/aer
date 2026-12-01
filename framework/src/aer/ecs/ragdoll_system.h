@@ -12,7 +12,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 class Hierarchy;
 class AnimationSystem;
@@ -103,7 +103,7 @@ class RagdollSystem {
   float last_dt_{0.0f};
 };
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */
 

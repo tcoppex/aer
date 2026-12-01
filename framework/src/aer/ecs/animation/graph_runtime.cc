@@ -10,7 +10,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 using namespace detail;
 
@@ -471,6 +471,6 @@ std::shared_ptr<AnimationGraph const> AnimationSystem::acquireGraph(
 }
 
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */

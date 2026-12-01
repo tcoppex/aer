@@ -5,11 +5,11 @@
 
 #include "aer/core/common.h"
 #include "aer/ecs/animation_system.h"
-#include "aer/ecs/components.h"
+#include "aer/ecs/scene_components.h"
 #include "aer/ecs/animation_components.h"
 #include "aer/scene/asset.h"
 
-namespace scene {
+namespace ecs {
 
 /* -------------------------------------------------------------------------- */
 
@@ -21,7 +21,7 @@ namespace scene {
 
 entt::entity Instantiate(
   Hierarchy& scene,
-  Prefab const& prefab,
+  scene::Prefab const& prefab,
   AssetHandle asset_handle,
   entt::entity parent,
   mat4 const& local,

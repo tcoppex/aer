@@ -10,7 +10,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 using namespace detail;
 
@@ -313,6 +313,6 @@ bool AnimationSystem::setChainIKLimits(
   }) > 0u;
 }
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */

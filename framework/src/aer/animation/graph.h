@@ -10,8 +10,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 struct Skeleton;
 
 struct ParamTag;
@@ -173,9 +171,6 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
   std::shared_ptr<AnimationGraphDesc const> desc,
   Skeleton const& skeleton
 );
-
-
-}  // namespace "scene"
 
 /* -------------------------------------------------------------------------- */
 

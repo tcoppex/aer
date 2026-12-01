@@ -18,7 +18,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
+namespace ecs {
 
 class Hierarchy;
 
@@ -366,7 +366,7 @@ class AnimationSystem {
   uint32_t next_look_id_{0u};
 };
 
-} // namespace "scene"
+} // namespace "ecs"
 
 /* -------------------------------------------------------------------------- */
 
