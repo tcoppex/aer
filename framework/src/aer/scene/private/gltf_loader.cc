@@ -40,7 +40,7 @@ scene::MaterialStates GetMaterialStates(cgltf_material const& mat) {
 
 // ---------------------------------
 
-void ReadNodeTransform(cgltf_node const& node, scene::component::Transform& t) {
+void ReadNodeTransform(cgltf_node const& node, Transform& t) {
   if (node.has_matrix) {
     auto const& m = reinterpret_cast<mat4 const&>(node.matrix);
     lina::decompose_transform_from_matrix(m, t.translation, t.rotation, t.scale);

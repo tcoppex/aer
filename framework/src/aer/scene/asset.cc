@@ -124,7 +124,6 @@ Asset CreateNamedMeshAsset(
   auto prefab = std::make_shared<Prefab>();
   prefab->nodes.push_back({
     .parent_index = kInvalidIndexU32,
-    .transform    = {},
     .mesh_index   = 0u,
     .name         = std::move(name),
   });

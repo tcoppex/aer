@@ -6,7 +6,7 @@
 #include <memory>
 #include <optional>
 
-#include "aer/scene/ecs/components.h" // for component::Transform
+#include "aer/core/transform.h"
 #include "aer/scene/load_options.h"
 #include "aer/scene/image_data.h"
 #include "aer/scene/texture.h"
@@ -21,10 +21,11 @@ namespace scene {
 
 struct PrefabNode {
   uint32_t parent_index{kInvalidIndexU32};
-  component::Transform transform{};
   uint32_t mesh_index{kInvalidIndexU32};
   uint32_t skin_index{kInvalidIndexU32};            // in Prefab::skeletons
   uint32_t source_node{kInvalidIndexU32};           // glTF node index (appears once per scene using it)
+
+  Transform transform{};
   std::string name{};
 
   // (use component::MorphTarget directly?)
