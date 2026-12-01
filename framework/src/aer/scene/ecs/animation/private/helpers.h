@@ -2,14 +2,16 @@
 #define AER_SCENE_ECS_ANIMATION_PRIVATE_HELPERS_H_
 
 #include <vector>
+#include <memory>
 
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/scene/animation/ik.h"        // GroundQuery
-#include "aer/scene/animation/skeleton.h"  // Skeleton
 #include "aer/scene/ecs/components.h"
 #include "aer/scene/ecs/animation_components.h"
+#include "aer/scene/animation/skeleton.h"   // Skeleton
+#include "aer/scene/animation/nodes.h"      // PoseNode, PoseCache
+#include "aer/scene/animation/ik.h"         // GroundQuery
 
 /* -------------------------------------------------------------------------- */
 
@@ -72,10 +74,35 @@ void ForEachAnimator(entt::registry& reg, entt::entity instance_root, Fn&& fn) {
 }
 
 // ----------------------------------------------------------------------------
+// Motion start, shared by the playback controls (core) and the graph.
+// ----------------------------------------------------------------------------
+
+/* Make `motion` the root of the animator, cross-fading from the pose on screen. */
+void StartMotion(
+  Animator& animator,
+  PoseCache& cache,
+  std::unique_ptr<PoseNode> motion,
+  float fade_duration
+);
+
+void StartClip(
+  Animator& animator,
+  PoseCache& cache,
+  Skeleton const& skeleton,
+  uint32_t clip,
+  bool loop,
+  float fade_duration
+);
+
+// ----------------------------------------------------------------------------
 // Frame hooks, one group per feature file.
 //  Tick*  : advance(), before the pose evaluation.
 //  Solve* : postUpdate(), after Hierarchy::update().
 // ----------------------------------------------------------------------------
+
+// Graph
+void TickTriggers(Animator& animator, float dt);
+void UpdateStateMachine(Animator& animator, PoseCache& cache, Skeleton const& skeleton);
 
 // TwoBoneIK
 void TickIK(Animator& animator, float dt);
