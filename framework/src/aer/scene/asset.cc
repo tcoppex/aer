@@ -104,6 +104,41 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
   return A;
 }
 
+Asset CreateNamedMeshAsset(
+  std::string name,
+  Mesh mesh,
+  std::optional<MaterialProxy> material
+) {
+  Asset asset{};
+
+  if (material) {
+    asset.materials.push_back(std::move(*material));
+    asset.material_refs.push_back({
+      .model       = MaterialModel::PBRMetallicRoughness, //
+      .proxy_index = 0u,
+    });
+    mesh.primitive_materials_index.assign(mesh.primitive_count(), 0u);
+  }
+  asset.meshes.push_back(std::move(mesh));
+
+  auto prefab = std::make_shared<Prefab>();
+  prefab->nodes.push_back({
+    .parent_index = kInvalidIndexU32,
+    .transform    = {},
+    .mesh_index   = 0u,
+    .name         = std::move(name),
+  });
+  prefab->scenes.push_back({ 0u });
+  prefab->default_scene = 0u;
+
+  asset.prefab = std::move(prefab);
+  return asset;
+}
+
+Asset CreateMeshAsset(Mesh mesh, std::optional<MaterialProxy> material) {
+  return CreateNamedMeshAsset("", mesh, material);
+}
+
 } // namespace "scene"
 
 /* -------------------------------------------------------------------------- */

@@ -1010,7 +1010,9 @@ void AnimationSystem::advance(float dt) {
       DeliverEvents(reg, e, hits_, events_);
 
       animator.resample = false;
-      ApplyPose(reg, skin, animator.pose);
+      if (!animator.driven) {
+        ApplyPose(reg, skin, animator.pose);
+      }
 
       // Once a cross-fade is over, keep only the motion.
       if (auto child = animator.root->takeChildIfDone()) {
@@ -1036,6 +1038,7 @@ void AnimationSystem::postUpdate() {
   reg.view<Animator, Skin>().each(
     [&](entt::entity e, Animator& animator, Skin const& skin) {
       if (!animator.root
+       || animator.driven
        || (animator.ik.empty() && animator.look.empty() && animator.chain.empty())) {
         return;
       }
@@ -1181,7 +1184,9 @@ void AnimationSystem::stop(entt::entity instance_root) {
     // (rest_pose is empty for skeletons without animations as they never moved.)
     if (skin.skeleton && !skin.skeleton->rest_pose.joints.empty()) {
       animator.pose = skin.skeleton->rest_pose;
-      ApplyPose(reg, skin, animator.pose);
+      if (!animator.driven) {
+        ApplyPose(reg, skin, animator.pose);
+      }
     }
   });
   LOGD("[Animation] stopped.");
@@ -1309,6 +1314,25 @@ void AnimationSystem::setLoop(entt::entity instance_root, bool loop) {
     if (animator.root) {
       animator.root->setLoop(loop);
     }
+  });
+}
+
+// ----------------------------------------------------------------------------
+
+void AnimationSystem::setDriven(entt::entity instance_root, bool driven) {
+  LOG_CHECK(scene_ != nullptr);
+  auto& reg = scene_->registry;
+
+  if (!IsInstanceRoot(reg, instance_root)) {
+    LOGE("[Animation] setDriven: entity is not an instance root.");
+    return;
+  }
+  ForEachAnimator(reg, instance_root, [driven](Animator& animator, Skin&) {
+    if (animator.driven && !driven) {
+      // the animated pose is written back next frame
+      animator.resample = true;
+    }
+    animator.driven = driven;
   });
 }
 

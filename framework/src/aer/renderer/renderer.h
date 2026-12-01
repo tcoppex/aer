@@ -12,8 +12,10 @@
 #include "aer/platform/vulkan/command_encoder.h"
 
 #include "aer/scene/load_options.h"
-#include "aer/scene/ecs/animation_system.h"
 #include "aer/scene/ecs/hierarchy.h"
+#include "aer/scene/ecs/animation_system.h"
+#include "aer/scene/ecs/physics_system.h"
+#include "aer/scene/ecs/ragdoll_system.h"
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/gpu_pool.h"
@@ -172,6 +174,9 @@ class Renderer {
   Tonemapping tonemapping() const noexcept { return tonemapping_; }
 
   [[nodiscard]]
+  GpuPool& gpu_pool() noexcept { return gpu_pool_; }
+
+  [[nodiscard]]
   GpuPool const& gpu_pool() const noexcept { return gpu_pool_; }
 
   [[nodiscard]]
@@ -182,6 +187,12 @@ class Renderer {
 
   [[nodiscard]]
   scene::AnimationSystem& animation() noexcept { return animation_system_; }
+
+  [[nodiscard]]
+  scene::PhysicsSystem& physics() noexcept { return physics_system_; }
+
+  [[nodiscard]]
+  scene::RagdollSystem& ragdoll() noexcept { return ragdoll_system_; }
 
   [[nodiscard]]
   DebugDraw& debug_draw() noexcept { return debug_draw_; }
@@ -220,6 +231,8 @@ class Renderer {
   void initViewResources();
 
   void releaseViewResources();
+
+  void updatePhysicsDebugDraw(Camera const& camera);
 
   /* Blit the main rt color to the swapchain */
   void blitColorToSwapchain(FrameHandler const& frame_handler);
@@ -265,11 +278,20 @@ class Renderer {
   /* Scene device memory: vertex/index buffers, images + texture array, .. */
   GpuPool gpu_pool_{};
 
+  // [integrate to Hierarchy ?]
+  // -----------------
   /* Scene hierarchy */
   scene::Hierarchy scene_tree_{};
 
   /* Scene skeletal animations */
-  scene::AnimationSystem animation_system_{}; // (integrate to Hierarchy ?)
+  scene::AnimationSystem animation_system_{};
+
+  /* Scene rigid body physics */
+  scene::PhysicsSystem physics_system_{};
+
+  /* Scene ragdolls (physics bodies following skinned instances) */
+  scene::RagdollSystem ragdoll_system_{};
+  // -----------------
 
   /* Rendering subsystems */
   SceneRenderer scene_renderer_{};
@@ -278,7 +300,6 @@ class Renderer {
   DebugDraw debug_draw_{};
 
   // --- miscs ---
-
   Skybox skybox_{};
   bool skybox_initialized_{};
 };

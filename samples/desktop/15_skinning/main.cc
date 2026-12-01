@@ -20,6 +20,8 @@
 
 class SampleApp final : public Application {
  private:
+  static constexpr int32_t kDefaultChainIKEndJointIndex = 28; // 'genan' model left-hand
+ private:
   // ---------------------------------------------------------------------------
   // Types
   // ---------------------------------------------------------------------------
@@ -43,7 +45,7 @@ class SampleApp final : public Application {
 
   struct ChainUI {
     scene::ChainIKId id{};
-    int   end{0};
+    int   end{kDefaultChainIKEndJointIndex};
     int   bones{3};
     vec3  target{};
     float weight{1.0f};
@@ -256,8 +258,6 @@ class SampleApp final : public Application {
       // Kicks    : clips 59-61
       // ---------------------
       "genan_fixed.glb"      // static + fixed root position
-      // "genan_m.glb"       // root motion
-      // "sintel_anim.glb"
     );
     if (!asset_.valid()) {
       return false;
@@ -591,7 +591,7 @@ class SampleApp final : public Application {
     auto& ui = chains_[c.root];
 
     if (!ui.id.valid()) {
-      auto const names = animation.twoBoneIKEndJoints(c.root);
+      auto const names = animation.jointNames(c.root);
       if (names.empty()) {
         return;
       }

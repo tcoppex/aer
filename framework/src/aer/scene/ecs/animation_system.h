@@ -146,6 +146,11 @@ class AnimationSystem {
   /* Loop flag of every animator of the instance (applies to the current clip). */
   void setLoop(entt::entity instance_root, bool loop);
 
+  /* Driven instances keep their clock, state machine and events, but do not write
+   * their joints and skip the IK solvers.
+   * Releasing them resamples the current pose on the next frame. */
+  void setDriven(entt::entity instance_root, bool driven);
+
   /* Joint names of an instance (skeleton order). */
   [[nodiscard]]
   std::vector<std::string> jointNames(entt::entity instance_root) const;

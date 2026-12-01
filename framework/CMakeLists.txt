@@ -103,6 +103,25 @@ set(MSDFGEN_DISABLE_PNG         ON  CACHE BOOL "" FORCE)
 set(MSDFGEN_INSTALL             OFF CACHE BOOL "" FORCE)
 aer_declare(msdfgen                 Chlumsky/msdfgen            v1.13)
 
+# Jolt Physics (v5.7.0)
+#  disable compute backends (used for hair), no warnings-as-errors,
+set(JPH_USE_VK                      OFF CACHE BOOL "" FORCE)
+set(JPH_USE_DX12                    OFF CACHE BOOL "" FORCE)
+set(JPH_USE_MTL                     OFF CACHE BOOL "" FORCE)
+set(JPH_USE_CPU_COMPUTE             OFF CACHE BOOL "" FORCE)
+set(ENABLE_ALL_WARNINGS             OFF CACHE BOOL "" FORCE)
+set(CPP_RTTI_ENABLED                ON  CACHE BOOL "" FORCE)
+set(USE_STATIC_MSVC_RUNTIME_LIBRARY OFF CACHE BOOL "" FORCE)
+set(INTERPROCEDURAL_OPTIMIZATION    OFF CACHE BOOL "" FORCE)
+set(ENABLE_INSTALL                  OFF CACHE BOOL "" FORCE)
+set(ENABLE_OBJECT_STREAM            OFF CACHE BOOL "" FORCE)
+set(GENERATE_DEBUG_SYMBOLS          OFF CACHE BOOL "" FORCE)
+set(PROFILER_IN_DEBUG_AND_RELEASE   OFF CACHE BOOL "" FORCE)
+set(PROFILER_IN_DISTRIBUTION        OFF CACHE BOOL "" FORCE)
+set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE ${AER_PHYSICS_DEBUG_DRAW} CACHE BOOL "" FORCE)
+set(DEBUG_RENDERER_IN_DISTRIBUTION      ${AER_PHYSICS_DEBUG_DRAW} CACHE BOOL "" FORCE)
+aer_declare(JoltPhysics             jrouwe/JoltPhysics          v5.7.0  SUBDIR Build)
+
 set(AER_DEPENDENCIES
   VulkanHeaders
   VulkanUtilityLibraries
@@ -119,6 +138,7 @@ set(AER_DEPENDENCIES
   mikktspace
   miniply
   msdfgen
+  JoltPhysics
 )
 
 # GLFW (desktop only).
@@ -139,6 +159,15 @@ if(USE_FETCH_CONTENT)
 endif()
 
 # --- Targets for the dependencies we only use as sources ---------------------
+
+# Jolt in Debug is unusable unoptimised (and huge): keep its asserts, not its -O0.
+# (GCC/Clang only, MSVC's /O2 conflicts with Debug's /RTC1.)
+if(AER_JOLT_OPTIMIZE_DEBUG AND TARGET Jolt AND (USE_GCC OR USE_CLANG))
+  target_compile_options(Jolt PRIVATE
+    "$<$<CONFIG:Debug>:-O2>"
+    "$<$<CONFIG:Debug>:-g1>"
+  )
+endif()
 
 # Vulkan headers are deliberately NOT marked SYSTEM: the pinned headers must stay
 # ahead of any Vulkan SDK found on the include path (-I always beats -isystem),
@@ -318,6 +347,7 @@ set(PrivateLibs
   aer_cgltf
   aer_earcut
   msdfgen::msdfgen-core
+  Jolt::Jolt
 )
 if(NOT WIN32)
   list(APPEND PrivateLibs m)

@@ -61,6 +61,14 @@ struct Asset {
 // thread-safe: writes only its own Asset
 std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions = {});
 
+Asset CreateNamedMeshAsset(
+  std::string name,
+  Mesh mesh,
+  std::optional<MaterialProxy> material = std::nullopt
+);
+
+Asset CreateMeshAsset(Mesh mesh, std::optional<MaterialProxy> material = std::nullopt);
+
 } // namespace "scene"
 
 /* -------------------------------------------------------------------------- */
