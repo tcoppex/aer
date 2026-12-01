@@ -21,17 +21,29 @@ using ChainIKId = Handle<ChainTag>;
 struct LookTag;
 using LookId = Handle<LookTag>;
 
+// [TODO? make it non linear]
+/* Blend weight [0, 1] of a solver, optionally faded over time. */
+struct WeightRamp {
+  float target{1.0f};     // requested weight
+  float applied{1.0f};    // weight used by the solver, moves toward `target`
+  float rate{0.0f};       // weight units per second (0 = immediate)
+
+  /* Set the target, reached immediately or linearly over `blend_seconds`. */
+  void set(float weight, float blend_seconds);
+
+  /* Advance the fade by `dt` seconds. */
+  void step(float dt);
+};
+
 struct TwoBoneIK {
   uint32_t id{kInvalidIndexU32};              // IKId::index
   uint32_t root{kInvalidIndexU32};
   uint32_t mid{kInvalidIndexU32};
   uint32_t end{kInvalidIndexU32};
   vec3 target{};
-  float weight{1.0f};
   vec3 pole{};
   bool use_pole{false};
-  float applied_weight{1.0f};               // weight used by the solver, moves toward `weight`
-  float fade_rate{0.0f};                    // weight units per second (0 = immediate)
+  WeightRamp blend{};                         // animated pose <-> solution
 };
 
 struct TwoBoneIKResult {
@@ -73,11 +85,9 @@ struct ChainIK {
   uint32_t id{kInvalidIndexU32};            // ChainIKId::index
   std::vector<uint32_t> joints{};           // root-most first, the last one is the end
   vec3 target{};                            // world space
-  float weight{1.0f};
-  float applied_weight{1.0f};               // weight used by the solver, moves toward `weight`
-  float fade_rate{0.0f};                    // weight units per second (0 = immediate)
   vec3 pole{};
   bool use_pole{false};
+  WeightRamp blend{};
   FABRIKParams params{};
   std::vector<FABRIKLimit> limits{};        // per bone from the root, empty = free
   //FABRIKResult result{};
@@ -148,7 +158,7 @@ struct LookAt {
 
   struct Params {
     vec3 aim{0.0f, 0.0f, 1.0f};           // local axis of the last joint that looks at the target
-    float weight{1.0f};                   // target weight [0, 1]
+    float weight{1.0f};                   // initial weight [0, 1], live one is in LookAt::blend
     float max_angle{1.22f};               // in radians
     float fade_angle{0.7f};               // in radians
     float smooth{10.0f};
@@ -157,11 +167,8 @@ struct LookAt {
   uint32_t id{kInvalidIndexU32};          // LookId::index, unique per AnimationSystem
   std::vector<Link> links{};              // root-most first, the last one aims
   vec3 target{};                          // world space
-
   Params params;
-
-  float fade_rate{0.0f};
-  float applied_weight{1.0f};
+  WeightRamp blend{};
   vec3 direction{};                       // smoothed world aim direction
   bool has_direction{false};
 };

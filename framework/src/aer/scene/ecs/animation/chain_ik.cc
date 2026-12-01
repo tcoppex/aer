@@ -30,26 +30,6 @@ uint32_t ForEachChain(entt::registry& reg, entt::entity instance_root, ChainIKId
   return count;
 }
 
-void SetFade(
-  float& weight,
-  float& applied,
-  float& rate,
-  float target,
-  float blend_seconds
-) {
-  if (blend_seconds > 0.0f) {
-    if (weight == target) {
-      return;
-    }
-    weight = target;
-    rate = std::abs(target - applied) / blend_seconds;
-  } else {
-    weight = target;
-    applied = target;
-    rate = 0.0f;
-  }
-}
-
 [[nodiscard]]
 std::vector<FABRIKLimit> ResolveChainLimits(
   std::span<AnimationSystem::ChainLimitDesc const> descs,
@@ -91,8 +71,7 @@ std::optional<ChainIK> ResolveChainIK(
 
   ChainIK chain{};
   chain.joints = std::move(joints);
-  chain.weight = std::clamp(desc.weight, 0.0f, 1.0f);
-  chain.applied_weight = chain.weight;
+  chain.blend.set(std::clamp(desc.weight, 0.0f, 1.0f), 0.0f);  // no fade
   chain.params.max_iterations = std::clamp(desc.params.max_iterations, 1u, 64u);
   chain.params.tolerance = std::max(desc.params.tolerance, 1.0e-5f);
   chain.limits = ResolveChainLimits(desc.limits, bones);
@@ -108,7 +87,7 @@ namespace detail {
 
 void TickChainIK(Animator& animator, float dt) {
   for (auto& chain : animator.chain) {
-    StepWeight(chain.applied_weight, chain.weight, chain.fade_rate, dt);
+    chain.blend.step(dt);
   }
 }
 
@@ -126,7 +105,7 @@ void ApplyChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin) 
 
   for (auto const& chain : animator.chain) {
     size_t const n = chain.joints.size();
-    if ((chain.applied_weight <= 0.0f) || (n < 2u)) {
+    if ((chain.blend.applied <= 0.0f) || (n < 2u)) {
       continue;
     }
 
@@ -158,7 +137,7 @@ void ApplyChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin) 
     deltas.assign(n, quat{lina::identity});
     ComputeChainDeltas(from, to, deltas);
 
-    float const w = std::min(chain.applied_weight, 1.0f);
+    float const w = std::min(chain.blend.applied, 1.0f);
 
     // The end joint has no bone: it keeps its local rotation.
     for (size_t i = 0u; i + 1u < n; ++i) {
@@ -185,7 +164,6 @@ void ApplyChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin) 
 } // namespace "detail"
 
 /* -------------------------------------------------------------------------- */
-
 
 ChainIKId AnimationSystem::addChainIK(entt::entity instance_root, ChainIKDesc const& desc) {
   LOG_CHECK(scene_ != nullptr);
@@ -280,6 +258,26 @@ bool AnimationSystem::setChainIKTarget(
 
 // ----------------------------------------------------------------------------
 
+vec3 AnimationSystem::chainIKTarget(entt::entity instance_root, ChainIKId id) const {
+  LOG_CHECK(scene_ != nullptr);
+  auto& reg = scene_->registry;
+
+  vec3 target{};
+  if (!IsInstanceRoot(reg, instance_root)) {
+    return target;
+  }
+  bool found = false;
+  ForEachChain(reg, instance_root, id, [&](ChainIK& chain) {
+    if (!found) {
+      found = true;
+      target = chain.target;
+    }
+  });
+  return target;
+}
+
+// ----------------------------------------------------------------------------
+
 bool AnimationSystem::setChainIKWeight(
   entt::entity instance_root,
   ChainIKId id,
@@ -296,8 +294,28 @@ bool AnimationSystem::setChainIKWeight(
 
   float const target = std::clamp(weight, 0.0f, 1.0f);
   return ForEachChain(reg, instance_root, id, [&](ChainIK& chain) {
-    SetFade(chain.weight, chain.applied_weight, chain.fade_rate, target, blend_seconds);
+    chain.blend.set(target, blend_seconds);
   }) > 0u;
+}
+
+// ----------------------------------------------------------------------------
+
+float AnimationSystem::chainIKWeight(entt::entity instance_root, ChainIKId id) const {
+  LOG_CHECK(scene_ != nullptr);
+  auto& reg = scene_->registry;
+
+  float weight = 0.0f;
+  if (!IsInstanceRoot(reg, instance_root)) {
+    return weight;
+  }
+  bool found = false;
+  ForEachChain(reg, instance_root, id, [&](ChainIK& chain) {
+    if (!found) {
+      found = true;
+      weight = chain.blend.applied;
+    }
+  });
+  return weight;
 }
 
 // ----------------------------------------------------------------------------
@@ -352,46 +370,6 @@ bool AnimationSystem::setChainIKLimits(
   return ForEachChain(reg, instance_root, id, [&](ChainIK& chain) {
     chain.limits = ResolveChainLimits(limits, chain.joints.size() - 1u);
   }) > 0u;
-}
-
-// ----------------------------------------------------------------------------
-
-vec3 AnimationSystem::chainIKTarget(entt::entity instance_root, ChainIKId id) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  vec3 target{};
-  if (!IsInstanceRoot(reg, instance_root)) {
-    return target;
-  }
-  bool found = false;
-  ForEachChain(reg, instance_root, id, [&](ChainIK& chain) {
-    if (!found) {
-      found = true;
-      target = chain.target;
-    }
-  });
-  return target;
-}
-
-// ----------------------------------------------------------------------------
-
-float AnimationSystem::chainIKWeight(entt::entity instance_root, ChainIKId id) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  float weight = 0.0f;
-  if (!IsInstanceRoot(reg, instance_root)) {
-    return weight;
-  }
-  bool found = false;
-  ForEachChain(reg, instance_root, id, [&](ChainIK& chain) {
-    if (!found) {
-      found = true;
-      weight = chain.applied_weight;
-    }
-  });
-  return weight;
 }
 
 } // namespace "scene"

@@ -85,7 +85,10 @@ std::optional<LookAt> ResolveLookAt(
   // Linear ramp toward the head (1, 2, 3 ... normalized).
   float const total = 0.5f * static_cast<float>(length) * static_cast<float>(length + 1u);
   for (uint32_t i = 0u; i < length; ++i) {
-    look.links.push_back({ .joint = joints[i], .weight = static_cast<float>(i + 1u) / total });
+    look.links.push_back({
+      .joint = joints[i],
+      .weight = static_cast<float>(i + 1u) / total
+    });
   }
 
   auto const &dp = desc.params;
@@ -98,7 +101,9 @@ std::optional<LookAt> ResolveLookAt(
   lp.max_angle        = std::clamp(dp.max_angle, 0.0f, 120.0f) * (lina::kPi / 180.0f);
   lp.fade_angle       = std::max(dp.fade_angle, 1.0f) * (lina::kPi / 180.0f);
   lp.smooth           = std::max(dp.smooth, 0.0f);
-  look.applied_weight = lp.weight;
+
+  look.blend.set(lp.weight, 0.0f);  // no fade
+
   return look;
 }
 
@@ -110,7 +115,7 @@ namespace detail {
 
 void TickLookAt(Animator& animator, float dt) {
   for (auto& look : animator.look) {
-    StepWeight(look.applied_weight, look.params.weight, look.fade_rate, dt);
+    look.blend.step(dt);
   }
 }
 
@@ -120,7 +125,7 @@ void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float d
   quat const identity{lina::identity};
 
   for (auto& look : animator.look) {
-    if ((look.applied_weight <= 0.0f) || look.links.empty()) {
+    if ((look.blend.applied <= 0.0f) || look.links.empty()) {
       // restart from the animation when it comes back
       look.has_direction = false;
       continue;
@@ -156,7 +161,7 @@ void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float d
     quat const total = lina::qlerp(
       identity,
       lina::shortest_arc(aim, look.direction),
-      std::min(look.applied_weight, 1.0f)
+      std::min(look.blend.applied, 1.0f)
     );
 
     // Root to tip. The parts share an axis, so their angles add up to the full swing.
@@ -283,15 +288,7 @@ bool AnimationSystem::setLookWeight(
   float const target = std::clamp(weight, 0.0f, 1.0f);
 
   return ForEachLook(reg, instance_root, id, [&](LookAt& look) {
-    if (blend_seconds > 0.0f) {
-      if (look.params.weight != target) {
-        look.fade_rate = std::abs(target - look.applied_weight) / blend_seconds;
-      }
-    } else {
-      look.fade_rate = 0.0f;
-      look.applied_weight = target;
-    }
-    look.params.weight = target;
+    look.blend.set(target, blend_seconds);
   }) > 0u;
 }
 

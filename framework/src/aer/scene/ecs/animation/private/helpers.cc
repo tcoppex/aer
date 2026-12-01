@@ -61,21 +61,6 @@ uint32_t ParentOf(Skeleton const& skeleton, uint32_t joint) {
 
 // ----------------------------------------------------------------------------
 
-void StepWeight(float& applied, float target, float rate, float dt) {
-  if (applied == target) {
-    return;
-  }
-  if (rate <= 0.0f) {
-    applied = target;
-    return;
-  }
-  float const delta = target - applied;
-  float const step = rate * dt;
-  applied = (std::abs(delta) <= step) ? target : applied + std::copysign(step, delta);
-}
-
-// ----------------------------------------------------------------------------
-
 void StartMotion(
   Animator& animator,
   PoseCache& cache,

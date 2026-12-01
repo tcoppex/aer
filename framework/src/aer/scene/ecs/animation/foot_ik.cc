@@ -100,7 +100,7 @@ void ApplyFootIK(
     chain->target = vec3(p.x, y, p.z);
 
     // Only feet pushed below the animation pull the pelvis down.
-    drop = std::min(drop, (y - p.y) * std::min(chain->applied_weight, 1.0f));
+    drop = std::min(drop, (y - p.y) * std::min(chain->blend.applied, 1.0f));
   }
 
   rig.pelvis_offset += (drop - rig.pelvis_offset) * k;
@@ -139,7 +139,7 @@ void AlignFeet(Hierarchy& scene, Animator& animator, Skin const& skin) {
     if (!chain) {
       continue;
     }
-    float const s = foot.planted * std::min(chain->applied_weight, 1.0f);
+    float const s = foot.planted * std::min(chain->blend.applied, 1.0f);
     if (s <= 1.0e-4f) {
       continue;
     }

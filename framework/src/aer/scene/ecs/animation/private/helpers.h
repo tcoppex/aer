@@ -48,9 +48,6 @@ bool ReadWorld(entt::registry const& reg, entt::entity e, WorldJoint& out);
 [[nodiscard]]
 uint32_t ParentOf(Skeleton const& skeleton, uint32_t joint);
 
-/* Move `applied` toward `target` by `rate` units per second (rate <= 0 : immediate). */
-void StepWeight(float& applied, float target, float rate, float dt);
-
 /* Calls fn(Animator&, Skin&) for the animators of an instance subtree. */
 template<typename Fn>
 void ForEachAnimator(entt::registry& reg, entt::entity instance_root, Fn&& fn) {
