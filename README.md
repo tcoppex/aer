@@ -76,6 +76,7 @@ cmake --build build --config Release
 | **[14_marching_cubes](samples/desktop/14_marching_cubes/)** | Infinite procedural mesh generation using Signed Distance Fields (SDFs) and dynamic Marching Cubes. |
 | **[15_skinning](samples/desktop/15_skinning/)** | Animate skinned glTF character instances. |
 | **[16_physics](samples/desktop/16_physics/)** | Dynamic rigid body simulation. |
+| **[17_ragdoll](samples/desktop/17_ragdoll/)** | Physics on an animated character. |
 |  <div align="center">**Android XR**</div> |   |
 |  **[aloha_xr](samples/android/aloha_xr/src)** | Display a triangle in XR with passthrough, foveation, and controller inputs. |
 |  **[composition_layer](samples/android/composition_layer/src)** | Display a quad composition layer on top of the right controller. |
