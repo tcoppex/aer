@@ -113,6 +113,10 @@ class SampleApp final : public Application {
   bool setup() final {
     wm_->set_title("17 - ragdoll");
 
+#if !defined(NDEBUG)
+  LOGW("In Debug mode the physic engine can drop framerate unexpectedly!");
+#endif
+
     /* Setup the ArcBall camera. */
     {
       arcball_controller_.set_target(vec3(0.0f, 1.0f, 0.0f));
@@ -125,7 +129,7 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
 
     /* The bodies are drawn over the mesh. */
-    renderer_.physics().debug().enabled = true;
+    renderer_.physics().debug().enabled = false;
 
     createFloor();
 
