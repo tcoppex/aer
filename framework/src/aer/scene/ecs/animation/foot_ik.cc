@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <optional>
 
-#include "aer/scene/animation/ik.h"
+#include "aer/animation/ik.h"
 #include "aer/scene/ecs/hierarchy.h"
 #include "aer/scene/ecs/animation_components.h"
 #include "aer/scene/ecs/animation/private/helpers.h"

@@ -1,10 +1,10 @@
-#ifndef AER_SCENE_ANIMATION_SAMPLING_H_
-#define AER_SCENE_ANIMATION_SAMPLING_H_
+#ifndef AER_ANIMATION_SAMPLING_H_
+#define AER_ANIMATION_SAMPLING_H_
 
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/scene/animation/skeleton.h"
+#include "aer/animation/skeleton.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -27,4 +27,4 @@ void CollectClipEvents(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ANIMATION_SAMPLING_H_
+#endif // AER_ANIMATION_SAMPLING_H_

@@ -1,5 +1,5 @@
-#include "aer/scene/animation/graph.h"
-#include "aer/scene/animation/skeleton.h"
+#include "aer/animation/graph.h"
+#include "aer/animation/skeleton.h"
 
 #include <cmath>
 #include <algorithm>

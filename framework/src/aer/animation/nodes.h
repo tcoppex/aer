@@ -1,14 +1,14 @@
-#ifndef AER_SCENE_ANIMATION_ANIMATION_NODES_H_
-#define AER_SCENE_ANIMATION_ANIMATION_NODES_H_
+#ifndef AER_ANIMATION_NODES_H_
+#define AER_ANIMATION_NODES_H_
 
 #include <span>
 #include <memory>
 #include <string_view>
 
-#include "aer/scene/animation/skeleton.h"
-#include "aer/scene/animation/sampling.h"
-#include "aer/scene/animation/graph.h"
-#include "aer/scene/animation/pose_cache.h"
+#include "aer/animation/skeleton.h"
+#include "aer/animation/sampling.h"
+#include "aer/animation/graph.h"
+#include "aer/animation/pose_cache.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -156,4 +156,4 @@ class FadeNode final : public PoseNode {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ANIMATION_ANIMATION_NODES_H_
+#endif // AER_ANIMATION_NODES_H_

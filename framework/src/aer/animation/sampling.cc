@@ -1,4 +1,4 @@
-#include "aer/scene/animation/sampling.h"
+#include "aer/animation/sampling.h"
 
 #include <cmath>
 #include <algorithm>

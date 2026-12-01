@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ANIMATION_SKELETON_H_
-#define AER_SCENE_ANIMATION_SKELETON_H_
+#ifndef AER_ANIMATION_SKELETON_H_
+#define AER_ANIMATION_SKELETON_H_
 
 #include <memory>
 #include <string>
@@ -126,4 +126,4 @@ struct Skeleton {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ANIMATION_SKELETON_H_
+#endif // AER_ANIMATION_SKELETON_H_

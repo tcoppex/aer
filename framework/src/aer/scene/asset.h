@@ -12,7 +12,7 @@
 #include "aer/scene/texture.h"
 #include "aer/scene/material.h"
 #include "aer/scene/mesh.h"
-#include "aer/scene/animation/skeleton.h"
+#include "aer/animation/skeleton.h"
 // #include "aer/scene/sampler.h"
 
 /* -------------------------------------------------------------------------- */

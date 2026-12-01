@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ANIMATION_GRAPH_H_
-#define AER_SCENE_ANIMATION_GRAPH_H_
+#ifndef AER_ANIMATION_GRAPH_H_
+#define AER_ANIMATION_GRAPH_H_
 
 #include <memory>
 #include <string>
@@ -179,4 +179,4 @@ std::shared_ptr<AnimationGraph const> CompileAnimationGraph(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ANIMATION_GRAPH_H_
+#endif // AER_ANIMATION_GRAPH_H_

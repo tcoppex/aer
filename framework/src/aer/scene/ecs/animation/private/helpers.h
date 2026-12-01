@@ -9,11 +9,11 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
+#include "aer/animation/skeleton.h"   // Skeleton
+#include "aer/animation/nodes.h"      // PoseNode, PoseCache
+#include "aer/animation/ik.h"         // GroundQuery
 #include "aer/scene/ecs/components.h"
 #include "aer/scene/ecs/animation_components.h"
-#include "aer/scene/animation/skeleton.h"   // Skeleton
-#include "aer/scene/animation/nodes.h"      // PoseNode, PoseCache
-#include "aer/scene/animation/ik.h"         // GroundQuery
 
 /* -------------------------------------------------------------------------- */
 
