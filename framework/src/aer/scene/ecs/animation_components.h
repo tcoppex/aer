@@ -7,7 +7,7 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/scene/animation/animation.h"
+#include "aer/scene/animation/skeleton.h"
 #include "aer/scene/animation/ik.h"
 #include "aer/scene/animation/nodes.h"
 
@@ -20,6 +20,11 @@
 namespace scene::component {
 
 struct Skin {
+  enum class SkinningMode : uint32_t {
+    Linear         = 0u,
+    DualQuaternion = 1u,
+  };
+
   uint32_t skeleton_index{kInvalidIndexU32};  // index Prefab::skeletons
   Skeleton const* skeleton{};                 // same skeleton (valid while the instance lives)
   std::vector<entt::entity> joints{};

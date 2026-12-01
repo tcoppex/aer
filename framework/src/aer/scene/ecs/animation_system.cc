@@ -3,11 +3,7 @@
 #include <cmath>
 #include <algorithm>
 #include <limits>
-#include <optional>
-#include <string>
-#include <vector>
 
-#include "aer/scene/animation/ik.h"
 #include "aer/scene/ecs/hierarchy.h"
 #include "aer/scene/ecs/animation_components.h"
 
@@ -1067,7 +1063,7 @@ void AnimationSystem::postUpdate() {
       // The mesh node is drawn with its own global matrix, so it is cancelled here (glTF).
       mat4 const inverse_mesh = lina::inverse(mesh_global.worldMatrix);
 
-      bool const dqs = (skin.mode == SkinningMode::DualQuaternion);
+      bool const dqs = (skin.mode == component::Skin::SkinningMode::DualQuaternion);
 
       for (size_t j = 0; j < count; ++j) {
         auto const joint = skin.joints[j];

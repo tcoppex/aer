@@ -3,7 +3,6 @@
 
 #include <vector>
 
-#include "aer/scene/animation/animation.h"
 #include "aer/scene/load_options.h"
 #include "aer/scene/private/cgltf_wrapper.h"
 

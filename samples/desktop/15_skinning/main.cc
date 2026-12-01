@@ -12,7 +12,6 @@
 
 #include "aer/application.h"
 #include "aer/core/arcball_controller.h"
-
 #include "aer/scene/ecs/animation_components.h"
 #include "aer/scene/ecs/animation_system.h"
 
@@ -819,7 +818,7 @@ class SampleApp final : public Application {
 
     if (ImGui::Checkbox("Dual quaternion skinning", &use_dqs_)) {
       using namespace scene::component;
-      auto const mode = use_dqs_ ? scene::SkinningMode::DualQuaternion : scene::SkinningMode::Linear;
+      auto const mode = use_dqs_ ? scene::component::Skin::SkinningMode::DualQuaternion : scene::component::Skin::SkinningMode::Linear;
       renderer_.scene().registry.view<Skin>().each([mode](Skin& skin) {
         skin.mode = mode;
       });

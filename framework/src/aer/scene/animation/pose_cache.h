@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-#include "aer/scene/animation/animation.h"
+#include "aer/scene/animation/skeleton.h"
 
 /* -------------------------------------------------------------------------- */
 

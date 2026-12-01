@@ -5,7 +5,9 @@
 #include <memory>
 #include <string_view>
 
-#include "aer/scene/animation/animation.h"
+#include "aer/scene/animation/skeleton.h"
+#include "aer/scene/animation/sampling.h"
+#include "aer/scene/animation/graph.h"
 #include "aer/scene/animation/pose_cache.h"
 
 /* -------------------------------------------------------------------------- */

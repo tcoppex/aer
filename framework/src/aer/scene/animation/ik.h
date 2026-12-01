@@ -12,6 +12,15 @@
 
 namespace scene {
 
+struct IKTag;
+using IKId = Handle<IKTag>;
+
+struct ChainTag;
+using ChainIKId = Handle<ChainTag>;
+
+struct LookTag;
+using LookId = Handle<LookTag>;
+
 struct TwoBoneIK {
   uint32_t id{kInvalidIndexU32};              // IKId::index
   uint32_t root{kInvalidIndexU32};
