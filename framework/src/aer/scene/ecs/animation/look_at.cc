@@ -16,20 +16,6 @@ using namespace detail;
 
 namespace {
 
-template<typename Fn>
-uint32_t ForEachLook(entt::registry& reg, entt::entity instance_root, LookId id, Fn&& fn) {
-  uint32_t count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
-    for (auto& look : animator.look) {
-      if (look.id == id.index) {
-        fn(look);
-        ++count;
-      }
-    }
-  });
-  return count;
-}
-
 /* Rotate a joint about its own origin by a world space delta, and refresh its subtree. */
 bool RotateJointWorld(Hierarchy& scene, entt::entity e, quat const& delta) {
   auto& reg = scene.registry;
@@ -51,8 +37,8 @@ bool RotateJointWorld(Hierarchy& scene, entt::entity e, quat const& delta) {
     }
   }
 
-  transform->rotation = lina::normalize(
-    lina::qmul(lina::qinv(parent_rotation), delta, joint.rotation)
+  transform->rotation = WorldDeltaToLocal(
+    ParentWorldRotation(reg, e), delta, joint.rotation
   );
   scene.updateSubtree(e);
   return true;
@@ -181,18 +167,15 @@ void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float d
 
 
 LookId AnimationSystem::addLookAt(entt::entity instance_root, LookAtDesc const& desc) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] addLookAt: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return {};
   }
 
   LookId const id{next_look_id_};
   uint32_t added_count = 0u;
 
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     if (!skin.skeleton) {
       return;
     }
@@ -209,7 +192,7 @@ LookId AnimationSystem::addLookAt(entt::entity instance_root, LookAtDesc const& 
 
     // start straight ahead of the head.
     WorldJoint head{};
-    if (ReadWorld(reg, JointEntity(reg, skin, look->links.back().joint), head)) {
+    if (ReadWorld(*reg, JointEntity(*reg, skin, look->links.back().joint), head)) {
       look->target = head.position
                    + lina::normalize(lina::qrot(head.rotation, look->params.aim));
     }
@@ -223,22 +206,20 @@ LookId AnimationSystem::addLookAt(entt::entity instance_root, LookAtDesc const& 
     return {};
   }
   ++next_look_id_;
+
   return id;
 }
 
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::removeLookAt(entt::entity instance_root, LookId id) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] removeLookAt: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
 
   uint32_t removed_count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     auto const count = std::erase_if(animator.look, [&](auto const& look) {
       return look.id == id.index;
     });
@@ -257,16 +238,21 @@ bool AnimationSystem::setLookTarget(
   LookId id,
   vec3 const& world_position
 ) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setLookTarget: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
-  return ForEachLook(reg, instance_root, id, [&](LookAt& look) {
+  return ForEachById(*reg, instance_root, id, [&](LookAt& look) {
     look.target = world_position;
   }) > 0u;
+}
+
+// ----------------------------------------------------------------------------
+
+vec3 AnimationSystem::lookTarget(entt::entity instance_root, LookId id) const {
+  auto* reg = registryFor(instance_root);
+  auto const* look = reg ? FindById(*reg, instance_root, id) : nullptr;
+  return look ? look->target : vec3{};
 }
 
 // ----------------------------------------------------------------------------
@@ -277,39 +263,15 @@ bool AnimationSystem::setLookWeight(
   float weight,
   float blend_seconds
 ) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setLookWeight: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
 
   float const target = std::clamp(weight, 0.0f, 1.0f);
-
-  return ForEachLook(reg, instance_root, id, [&](LookAt& look) {
+  return ForEachById(*reg, instance_root, id, [&](LookAt& look) {
     look.blend.set(target, blend_seconds);
   }) > 0u;
-}
-
-// ----------------------------------------------------------------------------
-
-vec3 AnimationSystem::lookTarget(entt::entity instance_root, LookId id) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  vec3 target{};
-  if (!IsInstanceRoot(reg, instance_root)) {
-    return target;
-  }
-  bool found = false;
-  ForEachLook(reg, instance_root, id, [&](LookAt& look) {
-    if (!found) {
-      found = true;
-      target = look.target;
-    }
-  });
-  return target;
 }
 
 // ----------------------------------------------------------------------------
@@ -318,14 +280,12 @@ std::optional<AnimationSystem::LookAtAim> AnimationSystem::lookAim(
   entt::entity instance_root,
   LookId id
 ) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   std::optional<LookAtAim> result{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root);
+  if (!reg) {
     return result;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     if (result) {
       return;
     }
@@ -334,7 +294,7 @@ std::optional<AnimationSystem::LookAtAim> AnimationSystem::lookAim(
         continue;
       }
       WorldJoint head{};
-      if (ReadWorld(reg, JointEntity(reg, skin, look.links.back().joint), head)) {
+      if (ReadWorld(*reg, JointEntity(*reg, skin, look.links.back().joint), head)) {
         result = LookAtAim{
           .origin = head.position,
           .direction = lina::normalize(lina::qrot(head.rotation, look.params.aim)),

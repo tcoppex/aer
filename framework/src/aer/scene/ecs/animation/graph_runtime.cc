@@ -194,11 +194,8 @@ bool AnimationSystem::setGraph(
   entt::entity instance_root,
   std::shared_ptr<AnimationGraphDesc const> graph
 ) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setGraph: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
   if (!graph) {
@@ -207,7 +204,7 @@ bool AnimationSystem::setGraph(
   }
 
   uint32_t set_count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     if (!skin.skeleton) {
       return;
     }
@@ -243,16 +240,13 @@ bool AnimationSystem::playBlendTree(
   std::string_view tree_name,
   float fade_duration
 ) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] playBlendTree: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
 
   uint32_t played_count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (!animator.graph) {
       return;
     }
@@ -275,14 +269,12 @@ bool AnimationSystem::playBlendTree(
 // ----------------------------------------------------------------------------
 
 ParamId AnimationSystem::findParameter(entt::entity instance_root, std::string_view name) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   ParamId id{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root);
+  if (!reg) {
     return id;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (!id.valid() && animator.graph) {
       id = animator.graph->findParameter(name);
     }
@@ -293,16 +285,13 @@ ParamId AnimationSystem::findParameter(entt::entity instance_root, std::string_v
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::setParameter(entt::entity instance_root, ParamId id, float value) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setParameter: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
 
   uint32_t set_count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (id.valid() && id.index < animator.parameters.size()) {
       animator.parameters[id.index] = value;
       ++set_count;
@@ -329,15 +318,13 @@ bool AnimationSystem::setParameter(
 // ----------------------------------------------------------------------------
 
 float AnimationSystem::parameter(entt::entity instance_root, ParamId id) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   float value = 0.0f;
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root);
+  if (!reg) {
     return value;
   }
   bool found = false;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (!found) {
       found = true;
       value = ReadParameter(animator, id);
@@ -355,8 +342,8 @@ float AnimationSystem::parameter(entt::entity instance_root, std::string_view na
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::setTrigger(entt::entity instance_root, ParamId id) {
-  LOG_CHECK(scene_ != nullptr);
-  return WriteTrigger(scene_->registry, instance_root, id, true) > 0u;
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  return reg && (WriteTrigger(*reg, instance_root, id, true) > 0u);
 }
 
 // ----------------------------------------------------------------------------
@@ -368,8 +355,8 @@ bool AnimationSystem::setTrigger(entt::entity instance_root, std::string_view na
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::resetTrigger(entt::entity instance_root, ParamId id) {
-  LOG_CHECK(scene_ != nullptr);
-  return WriteTrigger(scene_->registry, instance_root, id, false) > 0u;
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  return reg && (WriteTrigger(*reg, instance_root, id, false) > 0u);
 }
 
 // ----------------------------------------------------------------------------
@@ -381,14 +368,12 @@ bool AnimationSystem::resetTrigger(entt::entity instance_root, std::string_view 
 // ----------------------------------------------------------------------------
 
 StateId AnimationSystem::findState(entt::entity instance_root, std::string_view name) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   StateId id{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root);
+  if (!reg) {
     return id;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (!id.valid() && animator.graph) {
       id = animator.graph->findState(name);
     }
@@ -403,16 +388,13 @@ bool AnimationSystem::setState(
   StateId state,
   float fade_duration
 ) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setState: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
 
   uint32_t entered_count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     if (!skin.skeleton || !animator.graph || !state.valid()
      || state.index >= animator.graph->states.size()) {
       return;
@@ -446,14 +428,12 @@ bool AnimationSystem::setState(
 // ----------------------------------------------------------------------------
 
 std::vector<std::string> AnimationSystem::stateNames(entt::entity instance_root) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   std::vector<std::string> names{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root);
+  if (!reg) {
     return names;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (!names.empty() || !animator.graph) {
       return;
     }

@@ -16,20 +16,6 @@ using namespace detail;
 
 namespace {
 
-template<typename Fn>
-uint32_t ForEachIK(entt::registry& reg, entt::entity instance_root, IKId id, Fn&& fn) {
-  uint32_t count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
-    for (auto& chain : animator.ik) {
-      if (chain.id == id.index) {
-        fn(chain);
-        ++count;
-      }
-    }
-  });
-  return count;
-}
-
 [[nodiscard]]
 std::optional<TwoBoneIK> ResolveTwoBoneIK(
   Skeleton const& skeleton,
@@ -111,12 +97,8 @@ void ApplyTwoBoneIK(Hierarchy& scene, Animator const& animator, Skin const& skin
     );
 
     // World deltas back to local rotations.
-    quat const root_ik = lina::normalize(
-      lina::qmul(lina::qinv(parent_rotation), ik.root, root.rotation)
-    );
-    quat const mid_ik = lina::normalize(
-      lina::qmul(lina::qinv(root.rotation), ik.mid, mid.rotation)
-    );
+    quat const root_ik = WorldDeltaToLocal(ParentWorldRotation(reg, e_root), ik.root, root.rotation);
+    quat const mid_ik  = WorldDeltaToLocal(root.rotation, ik.mid, mid.rotation);
 
     float const w = std::min(chain.blend.applied, 1.0f);
     t_root->rotation = (w >= 1.0f) ? root_ik : lina::qlerp(t_root->rotation, root_ik, w);
@@ -131,18 +113,15 @@ void ApplyTwoBoneIK(Hierarchy& scene, Animator const& animator, Skin const& skin
 /* -------------------------------------------------------------------------- */
 
 IKId AnimationSystem::addTwoBoneIK(entt::entity instance_root, TwoBoneIKDesc const& desc) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] addTwoBoneIK: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return {};
   }
 
   IKId const id{next_ik_id_};
   uint32_t added_count = 0u;
 
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     if (!skin.skeleton) {
       return;
     }
@@ -156,13 +135,13 @@ IKId AnimationSystem::addTwoBoneIK(entt::entity instance_root, TwoBoneIKDesc con
 
     // start on the current end position.
     WorldJoint end{};
-    if (ReadWorld(reg, JointEntity(reg, skin, chain->end), end)) {
+    if (ReadWorld(*reg, JointEntity(*reg, skin, chain->end), end)) {
       chain->target = end.position;
     }
 
     // the pole starts on the mid joint, which keeps the animated bend plane.
     WorldJoint mid{};
-    if (ReadWorld(reg, JointEntity(reg, skin, chain->mid), mid)) {
+    if (ReadWorld(*reg, JointEntity(*reg, skin, chain->mid), mid)) {
       chain->pole = mid.position;
     }
 
@@ -175,22 +154,20 @@ IKId AnimationSystem::addTwoBoneIK(entt::entity instance_root, TwoBoneIKDesc con
     return {};
   }
   ++next_ik_id_;
+
   return id;
 }
 
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::removeIK(entt::entity instance_root, IKId id) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] removeIK: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
 
   uint32_t removed_count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     auto const count = std::erase_if(animator.ik, [&](auto const& chain) {
       return chain.id == id.index;
     });
@@ -205,14 +182,11 @@ bool AnimationSystem::removeIK(entt::entity instance_root, IKId id) {
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::setIKTarget(entt::entity instance_root, IKId id, vec3 const& world_position) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setIKTarget: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
-  return ForEachIK(reg, instance_root, id, [&](TwoBoneIK& chain) {
+  return ForEachById(*reg, instance_root, id, [&](TwoBoneIK& chain) {
     chain.target = world_position;
   }) > 0u;
 }
@@ -220,21 +194,9 @@ bool AnimationSystem::setIKTarget(entt::entity instance_root, IKId id, vec3 cons
 // ----------------------------------------------------------------------------
 
 vec3 AnimationSystem::ikTarget(entt::entity instance_root, IKId id) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  vec3 target{};
-  if (!IsInstanceRoot(reg, instance_root)) {
-    return target;
-  }
-  bool found = false;
-  ForEachIK(reg, instance_root, id, [&](TwoBoneIK& chain) {
-    if (!found) {
-      found = true;
-      target = chain.target;
-    }
-  });
-  return target;
+  auto* reg = registryFor(instance_root);
+  auto const* chain = reg ? FindById(*reg, instance_root, id) : nullptr;
+  return chain ? chain->target : vec3{};
 }
 
 // ----------------------------------------------------------------------------
@@ -245,17 +207,12 @@ bool AnimationSystem::setIKWeight(
   float weight,
   float blend_seconds
 ) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setIKWeight: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
-
   float const target = std::clamp(weight, 0.0f, 1.0f);
-
-  return ForEachIK(reg, instance_root, id, [&](TwoBoneIK& chain) {
+  return ForEachById(*reg, instance_root, id, [&](TwoBoneIK& chain) {
     chain.blend.set(target, blend_seconds);
   }) > 0u;
 }
@@ -263,34 +220,19 @@ bool AnimationSystem::setIKWeight(
 // ----------------------------------------------------------------------------
 
 float AnimationSystem::ikWeight(entt::entity instance_root, IKId id) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  float weight = 0.0f;
-  if (!IsInstanceRoot(reg, instance_root)) {
-    return weight;
-  }
-  bool found = false;
-  ForEachIK(reg, instance_root, id, [&](TwoBoneIK& chain) {
-    if (!found) {
-      found = true;
-      weight = chain.blend.applied;
-    }
-  });
-  return weight;
+  auto* reg = registryFor(instance_root);
+  auto const* chain = reg ? FindById(*reg, instance_root, id) : nullptr;
+  return chain ? chain->blend.applied : 0.0f;
 }
 
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::setIKPole(entt::entity instance_root, IKId id, vec3 const& world_position) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setIKPole: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
-  return ForEachIK(reg, instance_root, id, [&](TwoBoneIK& chain) {
+  return ForEachById(*reg, instance_root, id, [&](TwoBoneIK& chain) {
     chain.pole = world_position;
     chain.use_pole = true;
   }) > 0u;
@@ -299,34 +241,19 @@ bool AnimationSystem::setIKPole(entt::entity instance_root, IKId id, vec3 const&
 // ----------------------------------------------------------------------------
 
 vec3 AnimationSystem::ikPole(entt::entity instance_root, IKId id) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  vec3 pole{};
-  if (!IsInstanceRoot(reg, instance_root)) {
-    return pole;
-  }
-  bool found = false;
-  ForEachIK(reg, instance_root, id, [&](TwoBoneIK& chain) {
-    if (!found) {
-      found = true;
-      pole = chain.pole;
-    }
-  });
-  return pole;
+  auto* reg = registryFor(instance_root);
+  auto const* chain = reg ? FindById(*reg, instance_root, id) : nullptr;
+  return chain ? chain->pole : vec3{};
 }
 
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::clearIKPole(entt::entity instance_root, IKId id) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] clearIKPole: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
-  return ForEachIK(reg, instance_root, id, [&](TwoBoneIK& chain) {
+  return ForEachById(*reg, instance_root, id, [&](TwoBoneIK& chain) {
     chain.use_pole = false;
   }) > 0u;
 }
@@ -334,14 +261,12 @@ bool AnimationSystem::clearIKPole(entt::entity instance_root, IKId id) {
 // ----------------------------------------------------------------------------
 
 std::vector<std::string> AnimationSystem::twoBoneIKEndJoints(entt::entity instance_root) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   std::vector<std::string> names{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root);
+  if (!reg) {
     return names;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator&, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator&, Skin& skin) {
     if (!names.empty() || !skin.skeleton) {
       return;
     }

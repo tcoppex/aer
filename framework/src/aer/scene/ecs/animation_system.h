@@ -335,8 +335,11 @@ class AnimationSystem {
   [[nodiscard]]
   std::optional<LookAtAim> lookAim(entt::entity instance_root, LookId id) const;
 
-  // -------------------------------
  private:
+  /* Registry of the scene if `instance_root` is an instance root, else nullptr. */
+  [[nodiscard]]
+  entt::registry* registryFor(entt::entity instance_root, char const* caller = nullptr) const;
+
   /* Compiled graph for (desc, skeleton), shared through the cache. */
   [[nodiscard]]
   std::shared_ptr<AnimationGraph const> acquireGraph(

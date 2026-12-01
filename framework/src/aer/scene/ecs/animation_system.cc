@@ -78,6 +78,23 @@ void DeliverEvents(
 
 /* -------------------------------------------------------------------------- */
 
+entt::registry* AnimationSystem::registryFor(
+  entt::entity instance_root,
+  char const* caller
+) const {
+  LOG_CHECK(scene_ != nullptr);
+  auto& reg = scene_->registry;
+  if (!IsInstanceRoot(reg, instance_root)) {
+    if (caller) {
+      LOGE("[Animation] {}: entity is not an instance root.", caller);
+    }
+    return nullptr;
+  }
+  return &reg;
+}
+
+// ----------------------------------------------------------------------------
+
 void AnimationSystem::preUpdate(float elapsed_time) {
   float const dt = last_elapsed_time_
                  ? std::clamp(elapsed_time - *last_elapsed_time_, 0.0f, kMaxDeltaTime)
@@ -222,18 +239,15 @@ bool AnimationSystem::play(
   bool loop,
   float fade_duration
 ) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] play: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
 
   uint32_t animator_count = 0u;
   uint32_t played_count = 0u;
 
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     ++animator_count;
     if (!skin.skeleton) {
       return;
@@ -260,14 +274,11 @@ bool AnimationSystem::play(
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::pause(entt::entity instance_root) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] pause: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [](Animator& animator, Skin&) {
     animator.playing = false;
   });
 }
@@ -275,14 +286,11 @@ void AnimationSystem::pause(entt::entity instance_root) {
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::resume(entt::entity instance_root) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] resume: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [](Animator& animator, Skin&) {
     if (!animator.root) {
       return;
     }
@@ -295,14 +303,11 @@ void AnimationSystem::resume(entt::entity instance_root) {
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::stop(entt::entity instance_root) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] stop: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     animator.root.reset();
     animator.finished = false;
     animator.playing = false;
@@ -313,7 +318,7 @@ void AnimationSystem::stop(entt::entity instance_root) {
     if (skin.skeleton && !skin.skeleton->rest_pose.joints.empty()) {
       animator.pose = skin.skeleton->rest_pose;
       if (!animator.driven) {
-        ApplyPose(reg, skin, animator.pose);
+        ApplyPose(*reg, skin, animator.pose);
       }
     }
   });
@@ -323,14 +328,12 @@ void AnimationSystem::stop(entt::entity instance_root) {
 // ----------------------------------------------------------------------------
 
 std::vector<std::string> AnimationSystem::jointNames(entt::entity instance_root) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   std::vector<std::string> names{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return names;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator&, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator&, Skin& skin) {
     if (!names.empty() || !skin.skeleton) {
       return;
     }
@@ -342,14 +345,12 @@ std::vector<std::string> AnimationSystem::jointNames(entt::entity instance_root)
 // ----------------------------------------------------------------------------
 
 std::vector<std::string> AnimationSystem::clipNames(entt::entity instance_root) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   std::vector<std::string> names{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return names;
   }
-  ForEachAnimator(reg, instance_root, [&](Animator&, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator&, Skin& skin) {
     if (!skin.skeleton) {
       return;
     }
@@ -365,15 +366,14 @@ std::vector<std::string> AnimationSystem::clipNames(entt::entity instance_root) 
 // ----------------------------------------------------------------------------
 
 AnimationSystem::State AnimationSystem::state(entt::entity instance_root) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   State result{};
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return result;
   }
+
   bool found = false;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (found || !animator.root) {
       return;
     }
@@ -397,14 +397,11 @@ AnimationSystem::State AnimationSystem::state(entt::entity instance_root) const 
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::setTime(entt::entity instance_root, float time) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setTime: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [time](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [time](Animator& animator, Skin&) {
     if (!animator.root) {
       return;
     }
@@ -416,14 +413,11 @@ void AnimationSystem::setTime(entt::entity instance_root, float time) {
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::setSpeed(entt::entity instance_root, float speed) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setSpeed: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [speed](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [speed](Animator& animator, Skin&) {
     animator.speed = speed;
   });
 }
@@ -431,14 +425,11 @@ void AnimationSystem::setSpeed(entt::entity instance_root, float speed) {
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::setLoop(entt::entity instance_root, bool loop) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setLoop: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [loop](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [loop](Animator& animator, Skin&) {
     if (animator.root) {
       animator.root->setLoop(loop);
     }
@@ -448,14 +439,11 @@ void AnimationSystem::setLoop(entt::entity instance_root, bool loop) {
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::setDriven(entt::entity instance_root, bool driven) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setDriven: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [driven](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [driven](Animator& animator, Skin&) {
     if (animator.driven && !driven) {
       // the animated pose is written back next frame
       animator.resample = true;

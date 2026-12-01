@@ -1,8 +1,10 @@
 #ifndef AER_SCENE_ECS_ANIMATION_PRIVATE_HELPERS_H_
 #define AER_SCENE_ECS_ANIMATION_PRIVATE_HELPERS_H_
 
-#include <vector>
 #include <memory>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 #include "entt/entt.hpp"
 
@@ -46,6 +48,12 @@ struct WorldJoint {
 bool ReadWorld(entt::registry const& reg, entt::entity e, WorldJoint& out);
 
 [[nodiscard]]
+quat ParentWorldRotation(entt::registry const& reg, entt::entity e);
+
+[[nodiscard]]
+quat WorldDeltaToLocal(quat const& parent_world, quat const& delta, quat const& world);
+
+[[nodiscard]]
 uint32_t ParentOf(Skeleton const& skeleton, uint32_t joint);
 
 /* Calls fn(Animator&, Skin&) for the animators of an instance subtree. */
@@ -68,6 +76,59 @@ void ForEachAnimator(entt::registry& reg, entt::entity instance_root, Fn&& fn) {
       }
     }
   }
+}
+
+// ----------------------------------------------------------------------------
+// Lookups by id. The id type selects the animator's list.
+// ----------------------------------------------------------------------------
+
+[[nodiscard]] inline std::vector<TwoBoneIK>& ListOf(Animator& a, IKId)      { return a.ik; }
+[[nodiscard]] inline std::vector<ChainIK>&   ListOf(Animator& a, ChainIKId) { return a.chain; }
+[[nodiscard]] inline std::vector<LookAt>&    ListOf(Animator& a, LookId)    { return a.look; }
+
+template<typename Id>
+using RuntimeOf = typename std::remove_reference_t<
+  decltype(ListOf(std::declval<Animator&>(), std::declval<Id>()))
+>::value_type;
+
+/* First object of `id` in an animator, or nullptr. */
+template<typename Id>
+[[nodiscard]]
+RuntimeOf<Id>* FindById(Animator& animator, Id id) {
+  for (auto& item : ListOf(animator, id)) {
+    if (item.id == id.index) {
+      return &item;
+    }
+  }
+  return nullptr;
+}
+
+/* First object of `id` in the instance, or nullptr. */
+template<typename Id>
+[[nodiscard]]
+RuntimeOf<Id>* FindById(entt::registry& reg, entt::entity instance_root, Id id) {
+  RuntimeOf<Id>* found = nullptr;
+  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+    if (!found) {
+      found = FindById(animator, id);
+    }
+  });
+  return found;
+}
+
+/* Calls fn(item) for every object of `id` in the instance, returns how many. */
+template<typename Id, typename Fn>
+uint32_t ForEachById(entt::registry& reg, entt::entity instance_root, Id id, Fn&& fn) {
+  uint32_t count = 0u;
+  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+    for (auto& item : ListOf(animator, id)) {
+      if (item.id == id.index) {
+        fn(item);
+        ++count;
+      }
+    }
+  });
+  return count;
 }
 
 // ----------------------------------------------------------------------------

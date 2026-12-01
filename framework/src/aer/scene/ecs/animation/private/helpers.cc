@@ -54,6 +54,23 @@ bool ReadWorld(entt::registry const& reg, entt::entity e, WorldJoint& out) {
 
 // ----------------------------------------------------------------------------
 
+quat ParentWorldRotation(entt::registry const& reg, entt::entity e) {
+  WorldJoint parent{};
+  auto const p = reg.get<component::Node>(e).parent;
+  if ((p != entt::null) && ReadWorld(reg, p, parent)) {
+    return parent.rotation;
+  }
+  return quat{lina::identity};
+}
+
+// ----------------------------------------------------------------------------
+
+quat WorldDeltaToLocal(quat const& parent_world, quat const& delta, quat const& world) {
+  return lina::normalize(lina::qmul(lina::qinv(parent_world), delta, world));
+}
+
+// ----------------------------------------------------------------------------
+
 uint32_t ParentOf(Skeleton const& skeleton, uint32_t joint) {
   return (joint < skeleton.parents.size()) ? skeleton.parents[joint]
                                            : kInvalidIndexU32;

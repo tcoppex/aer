@@ -17,12 +17,6 @@ using namespace detail;
 namespace {
 
 [[nodiscard]]
-TwoBoneIK* FindChain(Animator& animator, uint32_t id) {
-  auto const it = std::ranges::find(animator.ik, id, &TwoBoneIK::id);
-  return (it != animator.ik.end()) ? &*it : nullptr;
-}
-
-[[nodiscard]]
 bool IsAncestor(Skeleton const& skeleton, uint32_t ancestor, uint32_t joint) {
   for (size_t i = 0u; i < skeleton.parents.size(); ++i) {
     joint = ParentOf(skeleton, joint);
@@ -66,7 +60,7 @@ void ApplyFootIK(
   float drop = 0.0f;
 
   for (auto& foot : rig.feet) {
-    auto* chain = FindChain(animator, foot.chain);
+    auto* chain = FindById(animator, IKId{foot.chain});
     if (!chain) {
       continue;
     }
@@ -129,13 +123,14 @@ void ApplyFootIK(
  * Runs after ApplyTwoBoneIK, the foot's world rotation depends on the solved leg. */
 void AlignFeet(Hierarchy& scene, Animator& animator, Skin const& skin) {
   auto& reg = scene.registry;
+
   auto const& rig = *animator.foot;
   if (!rig.params.align) {
     return;
   }
 
   for (auto const& foot : rig.feet) {
-    auto const* chain = FindChain(animator, foot.chain);
+    auto const* chain = FindById(animator, IKId{foot.chain});
     if (!chain) {
       continue;
     }
@@ -161,16 +156,8 @@ void AlignFeet(Hierarchy& scene, Animator& animator, Skin const& skin) {
     }
     delta = lina::qlerp(quat(0.0f, 0.0f, 0.0f, 1.0f), delta, s);
 
-    quat parent_rotation{0.0f, 0.0f, 0.0f, 1.0f};
-    if (auto const parent = reg.get<component::Node>(e_end).parent; parent != entt::null) {
-      WorldJoint p{};
-      if (ReadWorld(reg, parent, p)) {
-        parent_rotation = p.rotation;
-      }
-    }
-
-    transform->rotation = lina::normalize(
-      lina::qmul(lina::qinv(parent_rotation), delta, end.rotation)
+    transform->rotation = WorldDeltaToLocal(
+      ParentWorldRotation(reg, e_end), delta, end.rotation
     );
     scene.updateSubtree(e_end);
   }
@@ -180,7 +167,6 @@ void AlignFeet(Hierarchy& scene, Animator& animator, Skin const& skin) {
 
 /* -------------------------------------------------------------------------- */
 
-
 void AnimationSystem::setGroundQuery(GroundQuery query) {
   ground_query_ = std::move(query);
 }
@@ -188,13 +174,11 @@ void AnimationSystem::setGroundQuery(GroundQuery query) {
 // ----------------------------------------------------------------------------
 
 bool AnimationSystem::setFootIK(entt::entity instance_root, FootIKDesc const& desc) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] setFootIK: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return false;
   }
+
   if (desc.feet.empty()) {
     LOGE("[Animation] setFootIK: no foot chain.");
     return false;
@@ -202,7 +186,7 @@ bool AnimationSystem::setFootIK(entt::entity instance_root, FootIKDesc const& de
 
   uint32_t set_count = 0u;
 
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin& skin) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin& skin) {
     if (!skin.skeleton) {
       return;
     }
@@ -210,12 +194,12 @@ bool AnimationSystem::setFootIK(entt::entity instance_root, FootIKDesc const& de
 
     FootRig rig{};
     for (auto const id : desc.feet) {
-      if (!FindChain(animator, id.index)) {
+      if (!FindById(animator, id)) {
         return;
       }
       rig.feet.push_back({ .chain = id.index });
     }
-    auto const& first = *FindChain(animator, rig.feet.front().chain);
+    auto const& first = *FindById(animator, desc.feet.front());
 
     rig.pelvis = desc.pelvis.empty() ? ParentOf(skeleton, first.root)
                                      : skeleton.findJoint(std::string{desc.pelvis});
@@ -223,8 +207,8 @@ bool AnimationSystem::setFootIK(entt::entity instance_root, FootIKDesc const& de
       LOGW("[Animation] foot IK: invalid pelvis joint.");
       return;
     }
-    for (auto const& foot : rig.feet) {
-      if (!IsAncestor(skeleton, rig.pelvis, FindChain(animator, foot.chain)->root)) {
+    for (auto const id : desc.feet) {
+      if (!IsAncestor(skeleton, rig.pelvis, FindById(animator, id)->root)) {
         LOGW("[Animation] foot IK: the pelvis is not an ancestor of every chain.");
         return;
       }
@@ -244,8 +228,8 @@ bool AnimationSystem::setFootIK(entt::entity instance_root, FootIKDesc const& de
       rp.ankle_height = dp.ankle_height;
     } else {
       WorldJoint end{}, base{};
-      if (ReadWorld(reg, JointEntity(reg, skin, first.end), end)
-       && ReadWorld(reg, instance_root, base)) {
+      if (ReadWorld(*reg, JointEntity(*reg, skin, first.end), end)
+       && ReadWorld(*reg, instance_root, base)) {
         rp.ankle_height = std::max(end.position.y - base.position.y, 0.0f);
       }
     }
@@ -275,14 +259,11 @@ bool AnimationSystem::setFootIK(entt::entity instance_root, FootIKDesc const& de
 // ----------------------------------------------------------------------------
 
 void AnimationSystem::clearFootIK(entt::entity instance_root) {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
-  if (!IsInstanceRoot(reg, instance_root)) {
-    LOGE("[Animation] clearFootIK: entity is not an instance root.");
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return;
   }
-  ForEachAnimator(reg, instance_root, [](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [](Animator& animator, Skin&) {
     if (animator.foot) {
       animator.foot.reset();
       animator.resample = true;
@@ -293,15 +274,13 @@ void AnimationSystem::clearFootIK(entt::entity instance_root) {
 // ----------------------------------------------------------------------------
 
 float AnimationSystem::footIKAnkleHeight(entt::entity instance_root) const {
-  LOG_CHECK(scene_ != nullptr);
-  auto& reg = scene_->registry;
-
   float height = 0.0f;
-  if (!IsInstanceRoot(reg, instance_root)) {
+  auto* reg = registryFor(instance_root, __FUNCTION__);
+  if (!reg) {
     return height;
   }
   bool found = false;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
+  ForEachAnimator(*reg, instance_root, [&](Animator& animator, Skin&) {
     if (!found && animator.foot) {
       found = true;
       height = animator.foot->params.ankle_height;
