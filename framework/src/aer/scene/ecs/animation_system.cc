@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "aer/scene/animation_ik.h"
+#include "aer/scene/animation/ik.h"
 #include "aer/scene/ecs/hierarchy.h"
 #include "aer/scene/ecs/animation_components.h"
 

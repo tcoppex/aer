@@ -7,9 +7,9 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/scene/animation.h"
-#include "aer/scene/animation_ik.h"
-#include "aer/scene/animation_nodes.h"
+#include "aer/scene/animation/animation.h"
+#include "aer/scene/animation/ik.h"
+#include "aer/scene/animation/nodes.h"
 
 /* -------------------------------------------------------------------------- */
 

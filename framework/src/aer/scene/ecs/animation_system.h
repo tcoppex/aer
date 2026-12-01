@@ -12,9 +12,9 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/scene/animation.h"
-#include "aer/scene/animation_ik.h"
-#include "aer/scene/animation_pose_cache.h"
+#include "aer/scene/animation/animation.h"
+#include "aer/scene/animation/ik.h"
+#include "aer/scene/animation/pose_cache.h"
 
 /* -------------------------------------------------------------------------- */
 

@@ -1,4 +1,4 @@
-#include "aer/scene/animation_ik.h"
+#include "aer/scene/animation/ik.h"
 
 #include <algorithm>
 #include <cmath>

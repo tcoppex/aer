@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ANIMATION_IK_H_
-#define AER_SCENE_ANIMATION_IK_H_
+#ifndef AER_SCENE_ANIMATION_ANIMATION_IK_H_
+#define AER_SCENE_ANIMATION_ANIMATION_IK_H_
 
 #include <optional>
 #include <functional>
@@ -172,4 +172,4 @@ vec3 LimitLookDirection(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ANIMATION_IK_H_
+#endif // AER_SCENE_ANIMATION_ANIMATION_IK_H_

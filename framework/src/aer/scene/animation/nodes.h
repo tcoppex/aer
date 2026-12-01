@@ -1,12 +1,12 @@
-#ifndef AER_SCENE_ANIMATION_NODES_H_
-#define AER_SCENE_ANIMATION_NODES_H_
+#ifndef AER_SCENE_ANIMATION_ANIMATION_NODES_H_
+#define AER_SCENE_ANIMATION_ANIMATION_NODES_H_
 
 #include <span>
 #include <memory>
 #include <string_view>
 
-#include "aer/scene/animation.h"
-#include "aer/scene/animation_pose_cache.h"
+#include "aer/scene/animation/animation.h"
+#include "aer/scene/animation/pose_cache.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -154,4 +154,4 @@ class FadeNode final : public PoseNode {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ANIMATION_NODES_H_
+#endif // AER_SCENE_ANIMATION_ANIMATION_NODES_H_

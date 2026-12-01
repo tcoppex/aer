@@ -1,4 +1,4 @@
-#include "aer/scene/animation.h"
+#include "aer/scene/animation/animation.h"
 
 #include <cmath>
 #include <algorithm>

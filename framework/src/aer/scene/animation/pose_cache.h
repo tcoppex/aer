@@ -1,11 +1,11 @@
-#ifndef AER_SCENE_ANIMATION_POSE_CACHE_H_
-#define AER_SCENE_ANIMATION_POSE_CACHE_H_
+#ifndef AER_SCENE_ANIMATION_ANIMATION_POSE_CACHE_H_
+#define AER_SCENE_ANIMATION_ANIMATION_POSE_CACHE_H_
 
 #include <memory>
 #include <utility>
 #include <vector>
 
-#include "aer/scene/animation.h"
+#include "aer/scene/animation/animation.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -99,4 +99,4 @@ class PoseCache {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ANIMATION_POSE_CACHE_H_
+#endif // AER_SCENE_ANIMATION_ANIMATION_POSE_CACHE_H_
