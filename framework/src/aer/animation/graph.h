@@ -20,6 +20,8 @@ using ParamId = Handle<ParamTag>;
 struct StateTag;
 using StateId = Handle<StateTag>;
 
+// ----------------------------------------------------------------------------
+
 struct BlendTree1D {
   struct Entry {
     std::string clip{};
@@ -38,6 +40,8 @@ struct BlendTree1D {
   std::vector<Entry> entries{};
   ParamId parameter_id{};                 // resolved by CompileGraph
 };
+
+// ----------------------------------------------------------------------------
 
 struct StateMachine {
   struct State {
@@ -82,6 +86,8 @@ struct StateMachine {
   }
 };
 
+// ----------------------------------------------------------------------------
+
 struct GraphDesc {
   struct Parameter {
     std::string name{};
@@ -95,6 +101,8 @@ struct GraphDesc {
   std::vector<BlendTree1D> trees{};
   StateMachine machine{};                   // optionnal
 };
+
+// ----------------------------------------------------------------------------
 
 /* Compiled graph resolved against one skeleton.
  * Immutable and shared by every animator using it.*/

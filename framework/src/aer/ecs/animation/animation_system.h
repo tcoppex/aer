@@ -15,7 +15,8 @@
 #include "aer/core/common.h"
 #include "aer/animation/graph.h"
 #include "aer/animation/pose_cache.h"
-#include "aer/animation/ik.h"
+#include "aer/animation/ik_states.h"           // for CollisionQuery
+
 #include "aer/ecs/animation/modifiers/look_at.h"
 #include "aer/ecs/animation/modifiers/two_bone_ik.h"
 #include "aer/ecs/animation/modifiers/foot_ik.h"
@@ -108,7 +109,7 @@ class AnimationSystem {
   void setLoop(entt::entity instance_root, bool loop);
 
   /* Driven instances keep their clock, state machine and events, but do not write
-   * their joints and skip the IK solvers.
+   * their joints and skip the Modifiers (IK solvers).
    * Releasing them resamples the current pose on the next frame. */
   void setDriven(entt::entity instance_root, bool driven);
 
@@ -148,7 +149,7 @@ class AnimationSystem {
     float fade_duration = 0.0f
   );
 
-  // --- Parameters ---
+  // --- Graph Parameters ---
 
   /* Handles are the same for every instance using the same graph. */
   [[nodiscard]]
@@ -174,7 +175,7 @@ class AnimationSystem {
   bool resetTrigger(entt::entity instance_root, ParamId id);
   bool resetTrigger(entt::entity instance_root, std::string_view name);
 
-  // --- States ---
+  // --- Graph States ---
 
   [[nodiscard]]
   StateId findState(entt::entity instance_root, std::string_view name) const;
@@ -188,9 +189,6 @@ class AnimationSystem {
   std::vector<std::string> stateNames(entt::entity instance_root) const;
 
   // --- Modifiers ---
-
-  //  Solved after the hierarchy update. A modifier is added to every animator of the
-  //  instance having its joints, under one id; they need an active motion.
 
   template<typename T>
   [[nodiscard]]
@@ -211,7 +209,6 @@ class AnimationSystem {
     return As<T>(findModifier(instance_root, id));
   }
 
-  /* Calls fn(T&) in every animator having `id`, returns how many. */
   template<typename T, typename Fn>
   uint32_t forEach(entt::entity instance_root, ModifierId id, Fn&& fn) {
     uint32_t count = 0u;
@@ -224,10 +221,11 @@ class AnimationSystem {
     return count;
   }
 
-  /* Head position and where its aim axis points (for debug drawing). */
+  /* Head position and where its aim axis points. */
   [[nodiscard]]
   std::optional<LookAt::Aim> lookAim(entt::entity instance_root, ModifierId id) const;
 
+  /* List of joint names being end effector of at least two bones. */
   [[nodiscard]]
   std::vector<std::string> twoBoneIKEndJoints(entt::entity instance_root) const;
 

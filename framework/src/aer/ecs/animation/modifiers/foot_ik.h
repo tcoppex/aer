@@ -7,27 +7,30 @@
 
 #include "entt/entt.hpp"
 
-#include "aer/ecs/animation/modifiers/modifier.h"
+#include "aer/ecs/animation/modifier.h"
 #include "aer/ecs/animation/modifiers/two_bone_ik.h"
 
 /* -------------------------------------------------------------------------- */
 
 namespace ecs {
 
-/* Places the feet of a character on the ground: probes below each foot, drives its leg
- * toward the ground height, lowers the pelvis when a foot is pushed under the animation,
- * then tilts the soles to the ground normal. Needs the system's ground query. */
+//
+//    FootIK
+//
+//  TwoBoneIK variation to fit an end effector to a surface, usually feet on
+//  the ground.
+//
 struct FootIK final : Modifier {
   static constexpr ModifierKind kKind = ModifierKind::FootIK;
 
   struct Params {
-    float ankle_height{0.0f};     // negative = measured from the pose on the first frame
+    float ankle_height{0.0f};               // negative = measured on the first frame
     float probe_height{0.5f};
     float probe_depth{0.5f};
     float blend_height{0.15f};
     float smooth{12.0f};
     bool align{true};
-    float max_angle{36.0f};       // degrees
+    float max_angle{36.0f};                 // degrees
   };
 
   struct Desc {
@@ -44,9 +47,9 @@ struct FootIK final : Modifier {
     float planted{0.0f};
   };
 
-  /* Null if a leg or the pelvis is invalid for this skin. */
   [[nodiscard]]
-  static std::unique_ptr<FootIK> Create(
+  static
+  std::unique_ptr<FootIK> Create(
     entt::registry const& reg,
     component::Skin const& skin,
     Desc const& desc

@@ -8,13 +8,17 @@
 
 #include "entt/entt.hpp"
 
-#include "aer/ecs/animation/modifiers/modifier.h"
+#include "aer/ecs/animation/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
 namespace ecs {
 
-/* Turns a chain of joints (spine, neck, head) so the head aims at a world space target. */
+//
+//    LookAt
+//
+//  Turns a chain of joints (spine, neck, head) so the head aims at a target
+//
 struct LookAt final : Modifier {
   static constexpr ModifierKind kKind = ModifierKind::LookAt;
 
@@ -42,9 +46,9 @@ struct LookAt final : Modifier {
     vec3 direction{};
   };
 
-  /* Null if the chain does not exist in this skin. The target starts straight ahead of the head. */
   [[nodiscard]]
-  static std::unique_ptr<LookAt> Create(
+  static
+  std::unique_ptr<LookAt> Create(
     entt::registry const& reg,
     component::Skin const& skin,
     Desc const& desc

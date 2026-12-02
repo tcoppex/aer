@@ -6,25 +6,28 @@
 
 #include "entt/entt.hpp"
 
-#include "aer/ecs/animation/modifiers/modifier.h"
+#include "aer/ecs/animation/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
 namespace ecs {
 
-/* Bends a root -> mid -> end chain so its end reaches a world space target. */
+//
+//    TwoBoneIK
+//
+//  Simple Inverse Kinematic on a 2-joint chain (root -> mid -> end).
+//
 struct TwoBoneIK final : Modifier {
   static constexpr ModifierKind kKind = ModifierKind::TwoBoneIK;
 
   struct Desc {
-    std::string_view root{};   // empty = parent of `mid`
-    std::string_view mid{};    // empty = parent of `end`
+    std::string_view root{};          // empty = parent of `mid`
+    std::string_view mid{};           // empty = parent of `end`
     std::string_view end{};
     float weight{1.0f};
   };
 
-  /* Null if the joints do not form a direct two-bone chain of this skin.
-   * The target and the pole start on the current end and mid positions. */
+  /* Return null when the joints do not form a direct two-bone chain of this skin. */
   [[nodiscard]]
   static std::unique_ptr<TwoBoneIK> Create(
     entt::registry const& reg,
@@ -48,10 +51,10 @@ struct TwoBoneIK final : Modifier {
   void clearPole() { use_pole = false; }
 
  public:
-  uint32_t root{kInvalidIndexU32};   // joint indices
+  uint32_t root{kInvalidIndexU32};    // joint indices
   uint32_t mid{kInvalidIndexU32};
   uint32_t end{kInvalidIndexU32};
-  vec3 target{};                     // world space
+  vec3 target{};                      // world space
   vec3 pole{};
   bool use_pole{false};
 };

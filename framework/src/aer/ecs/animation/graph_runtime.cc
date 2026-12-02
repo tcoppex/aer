@@ -1,9 +1,12 @@
+//
+//  Compilation unit to handle Animation Graphs for the AnimationSystem.
+//
+
 #include "aer/ecs/animation/animation_system.h"
 
 #include <algorithm>
 #include <optional>
 
-#include "aer/animation/ik.h"
 #include "aer/ecs/hierarchy.h"
 #include "aer/ecs/animation/animation_components.h"
 #include "aer/ecs/animation/private/helpers.h"

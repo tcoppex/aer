@@ -1,12 +1,13 @@
-#ifndef AER_ECS_ANIMATION_MODIFIERS_MODIFIER_H_
-#define AER_ECS_ANIMATION_MODIFIERS_MODIFIER_H_
+#ifndef AER_ECS_ANIMATION_MODIFIER_H_
+#define AER_ECS_ANIMATION_MODIFIER_H_
 
 #include <cstdint>
+#include <algorithm>                    // std::clamp
 
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/animation/ik.h"   // animation::WeightRamp
+#include "aer/animation/ik_states.h"   // animation::WeightRamp
 
 /* -------------------------------------------------------------------------- */
 
@@ -96,6 +97,8 @@ class Modifier {
   ModifierKind const kind_;
 };
 
+// ----------------------------------------------------------------------------
+
 /* Typed access, nullptr if `modifier` is not a T. */
 template<typename T>
 [[nodiscard]]
@@ -113,4 +116,4 @@ T* As(Modifier* modifier) {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_ECS_ANIMATION_MODIFIERS_MODIFIER_H_
+#endif // AER_ECS_ANIMATION_MODIFIER_H_

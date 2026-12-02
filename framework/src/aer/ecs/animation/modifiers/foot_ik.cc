@@ -1,10 +1,10 @@
 #include "aer/ecs/animation/modifiers/foot_ik.h"
 
-#include <algorithm>
 #include <cmath>
+#include <algorithm>
 #include <limits>
 
-#include "aer/animation/ik.h"
+#include "aer/animation/ik_states.h"           // for CollisionQuery
 #include "aer/ecs/hierarchy.h"
 #include "aer/ecs/animation/animation_components.h"
 #include "aer/ecs/animation/private/helpers.h"

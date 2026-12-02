@@ -8,34 +8,37 @@
 
 #include "entt/entt.hpp"
 
-#include "aer/animation/ik.h"   // FABRIKParams, FABRIKLimit
-#include "aer/ecs/animation/modifiers/modifier.h"
+#include "aer/animation/ik.h"             // FABRIKParams, FABRIKLimit
+#include "aer/ecs/animation/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
 namespace ecs {
 
-/* Bends an N-joint chain (FABRIK) so its end reaches a world space target. */
+//
+//    ChainIK
+//
+//  Inverse Kinematic on an N-joint chain (FABRIK) supporting constraints.
+//
 struct ChainIK final : Modifier {
   static constexpr ModifierKind kKind = ModifierKind::ChainIK;
 
   struct LimitDesc {
-    float max_angle{180.0f};  // degrees from the reference direction (180 = free)
-    bool hinge{false};        // bend only about the animated bend axis, never backward
+    float max_angle{180.0f};            // dof from the direction (180 = free)
+    bool hinge{false};                  // bend only about the bend axis, never backward
   };
 
   struct Desc {
     std::string_view end{};
-    uint32_t length{3};       // bones from `end` toward the root (>= 2)
+    uint32_t length{3};                 // bones from `end` toward the root (>= 2)
     float weight{1.0f};
     animation::FABRIKParams params{};
-    std::vector<LimitDesc> limits{};   // per bone from the root, missing = free
+    std::vector<LimitDesc> limits{};    // missing = free
   };
 
-  /* Null if the chain does not exist in this skin. The target and the pole start
-   * on the current end and on a middle joint. */
   [[nodiscard]]
-  static std::unique_ptr<ChainIK> Create(
+  static
+  std::unique_ptr<ChainIK> Create(
     entt::registry const& reg,
     component::Skin const& skin,
     Desc const& desc
@@ -45,7 +48,7 @@ struct ChainIK final : Modifier {
 
   void solve(ModifierContext const& ctx) override;
 
-  /* One limit per bone from the root, missing = free, empty = all free. */
+  /* One limit per bone from the root (missing = free, empty = all free). */
   void setLimits(std::span<LimitDesc const> descs);
 
   void setPole(vec3 const& world_position) {
@@ -53,15 +56,17 @@ struct ChainIK final : Modifier {
     use_pole = true;
   }
 
-  void clearPole() { use_pole = false; }
+  void clearPole() {
+    use_pole = false;
+  }
 
  public:
   std::vector<uint32_t> joints{};     // root-most first, the last one is the end
-  vec3 target{};                      // world space
+  vec3 target{};
   vec3 pole{};
   bool use_pole{false};
   animation::FABRIKParams params{};
-  std::vector<animation::FABRIKLimit> limits{};   // per bone from the root, empty = free
+  std::vector<animation::FABRIKLimit> limits{};
 
  private:
   // Scratch buffers, reused every solve.

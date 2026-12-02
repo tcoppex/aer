@@ -9,7 +9,7 @@
 #include "aer/core/common.h"
 #include "aer/animation/skeleton.h"
 #include "aer/animation/nodes.h"
-#include "aer/ecs/animation/modifiers/modifier.h"
+#include "aer/ecs/animation/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 

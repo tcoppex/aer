@@ -11,7 +11,6 @@
 #include "aer/core/common.h"
 #include "aer/animation/skeleton.h"   // Skeleton
 #include "aer/animation/nodes.h"      // PoseNode, PoseCache
-#include "aer/animation/ik.h"         // CollisionQuery
 
 #include "aer/ecs/scene_components.h"
 #include "aer/ecs/animation/animation_components.h"
@@ -83,7 +82,7 @@ void ForEachAnimator(entt::registry& reg, entt::entity instance_root, Fn&& fn) {
 void AddModifier(Animator& animator, std::unique_ptr<Modifier> modifier);
 
 // ----------------------------------------------------------------------------
-// Motion start, shared by the playback controls (core) and the graph.
+// Motion start, shared by the playback controls and the graph.
 // ----------------------------------------------------------------------------
 
 /* Make `motion` the root of the animator, cross-fading from the pose on screen. */
@@ -104,14 +103,11 @@ void StartClip(
 );
 
 // ----------------------------------------------------------------------------
-// Frame hook(s).
-//  Tick*  : advance(), before the pose evaluation.
-//  Apply* : postUpdate(), after Hierarchy::update(): reads world transforms,
-//           writes local rotations.
+// Graph (define in graph_runtime.cc)
 // ----------------------------------------------------------------------------
 
-// Graph
 void TickTriggers(Animator& animator, float dt);
+
 void UpdateStateMachine(Animator& animator, PoseCache& cache, Skeleton const& skeleton);
 
 } // namespace "detail"
