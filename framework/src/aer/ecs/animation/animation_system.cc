@@ -14,12 +14,12 @@
 namespace ecs {
 
 using namespace detail;
+using namespace animation; //
 
 namespace {
 
 using component::Animator;
 using component::Skin;
-using namespace animation;
 
 [[nodiscard]]
 mat4 PackDualQuat(lina::dualquat const& dq) {
@@ -122,19 +122,17 @@ void AnimationSystem::advance(float dt) {
       auto const& skeleton = *skin.skeleton;
 
       TickTriggers(animator, dt);
-      TickTwoBoneIK(animator, dt);
-      TickChainIK(animator, dt);
-      TickLookAt(animator, dt);
+      for (auto& modifier : animator.modifiers) {
+        modifier->tick(dt);
+      }
 
       UpdateStateMachine(animator, poses_, skeleton);
 
-      // An animator with IK, look-at or chains is resampled every frame, even paused,
-      // so the solvers always start from the clean animated pose.
+      // An animator with modifiers is resampled every frame, even paused,
+      // so they always start from the clean animated pose.
       if (!animator.playing
        && !animator.resample
-       && animator.ik.empty()
-       && animator.chain.empty()
-       && animator.look.empty()) {
+       && animator.modifiers.empty()) {
         return;
       }
       if (!animator.root) {
@@ -181,26 +179,26 @@ void AnimationSystem::postUpdate() {
   LOG_CHECK(scene_ != nullptr);
   auto& reg = scene_->registry;
 
-  // Solve IK.
+  // Solve (IK) modifiers.
   reg.view<Animator, Skin>().each(
     [&](entt::entity e, Animator& animator, Skin const& skin) {
-      if (!animator.root
-       || animator.driven
-       || (animator.ik.empty() && animator.look.empty() && animator.chain.empty())) {
+      if (!animator.root || animator.driven || animator.modifiers.empty()) {
         return;
       }
-      if (animator.foot) {
-        ApplyFootIK(*scene_, animator, skin, e, ground_query_, last_dt_);
-      }
-      ApplyLookAt(*scene_, animator, skin, last_dt_);
-      ApplyTwoBoneIK(*scene_, animator, skin);
-      ApplyChainIK(*scene_, animator, skin);
-      if (animator.foot) {
-        AlignFeet(*scene_, animator, skin);
-      }
+      ModifierContext const ctx{
+        .scene  = *scene_,
+        .skin   = skin,
+        .entity = e,
+        .ground = ground_query_,
+        .dt     = last_dt_,
+      };
+      for (auto& m : animator.modifiers) { m->prepare(ctx);   }
+      for (auto& m : animator.modifiers) { m->solve(ctx);     }
+      for (auto& m : animator.modifiers) { m->finalize(ctx);  }
     }
   );
 
+  // Calculate the final global transform matrices.
   reg.view<Skin, component::GlobalTransform>().each(
     [&](Skin& skin, component::GlobalTransform const& mesh_global) {
       if (!skin.skeleton) {
@@ -219,8 +217,8 @@ void AnimationSystem::postUpdate() {
       for (size_t j = 0; j < count; ++j) {
         auto const joint = skin.joints[j];
         auto const* joint_global = (joint != entt::null && reg.valid(joint))
-                                 ? reg.try_get<component::GlobalTransform>(joint)
-                                 : nullptr;
+          ? reg.try_get<component::GlobalTransform>(joint)
+          : nullptr;
 
         mat4 const m = joint_global
           ? lina::mul(lina::mul(inverse_mesh, joint_global->worldMatrix), inverse_binds[j])
@@ -390,7 +388,7 @@ AnimationSystem::State AnimationSystem::state(entt::entity instance_root) const 
       .playing  = animator.playing,
     };
     if (animator.graph && animator.state.valid()) {
-      result.machine_state = animator.graph->states[animator.state.index].name;
+      result.name = animator.graph->states[animator.state.index].name;
     }
   });
   return result;

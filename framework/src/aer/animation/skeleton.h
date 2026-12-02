@@ -21,6 +21,8 @@ struct Pose {
   JointBuffer<Transform> joints{};
 };
 
+// ----------------------------------------------------------------------------
+
 struct Event {
   std::string name{};
   float time{};
@@ -68,6 +70,8 @@ struct ClipEventHit {
   Event const* event{};
 };
 
+// ----------------------------------------------------------------------------
+
 struct Skeleton {
   std::string               name{};
   JointBuffer<std::string>  names{};
@@ -80,7 +84,6 @@ struct Skeleton {
 
   std::unordered_map<std::string, uint32_t> index_map{};
   std::vector<Clip> clips{}; //
-
 
   Skeleton() = default;
   Skeleton(size_t jointCount) { resize(jointCount); }

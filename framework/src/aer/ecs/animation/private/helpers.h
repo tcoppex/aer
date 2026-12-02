@@ -11,7 +11,8 @@
 #include "aer/core/common.h"
 #include "aer/animation/skeleton.h"   // Skeleton
 #include "aer/animation/nodes.h"      // PoseNode, PoseCache
-#include "aer/animation/ik.h"         // GroundQuery
+#include "aer/animation/ik.h"         // CollisionQuery
+
 #include "aer/ecs/scene_components.h"
 #include "aer/ecs/animation/animation_components.h"
 
@@ -79,58 +80,7 @@ void ForEachAnimator(entt::registry& reg, entt::entity instance_root, Fn&& fn) {
   }
 }
 
-// ----------------------------------------------------------------------------
-// Lookups by id. The id type selects the animator's list.
-// ----------------------------------------------------------------------------
-
-[[nodiscard]] inline std::vector<TwoBoneIK>& ListOf(Animator& a, IKId)      { return a.ik; }
-[[nodiscard]] inline std::vector<ChainIK>&   ListOf(Animator& a, ChainIKId) { return a.chain; }
-[[nodiscard]] inline std::vector<LookAt>&    ListOf(Animator& a, LookId)    { return a.look; }
-
-template<typename Id>
-using RuntimeOf = typename std::remove_reference_t<
-  decltype(ListOf(std::declval<Animator&>(), std::declval<Id>()))
->::value_type;
-
-/* First object of `id` in an animator, or nullptr. */
-template<typename Id>
-[[nodiscard]]
-RuntimeOf<Id>* FindById(Animator& animator, Id id) {
-  for (auto& item : ListOf(animator, id)) {
-    if (item.id == id.index) {
-      return &item;
-    }
-  }
-  return nullptr;
-}
-
-/* First object of `id` in the instance, or nullptr. */
-template<typename Id>
-[[nodiscard]]
-RuntimeOf<Id>* FindById(entt::registry& reg, entt::entity instance_root, Id id) {
-  RuntimeOf<Id>* found = nullptr;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
-    if (!found) {
-      found = FindById(animator, id);
-    }
-  });
-  return found;
-}
-
-/* Calls fn(item) for every object of `id` in the instance, returns how many. */
-template<typename Id, typename Fn>
-uint32_t ForEachById(entt::registry& reg, entt::entity instance_root, Id id, Fn&& fn) {
-  uint32_t count = 0u;
-  ForEachAnimator(reg, instance_root, [&](Animator& animator, Skin&) {
-    for (auto& item : ListOf(animator, id)) {
-      if (item.id == id.index) {
-        fn(item);
-        ++count;
-      }
-    }
-  });
-  return count;
-}
+void AddModifier(Animator& animator, std::unique_ptr<Modifier> modifier);
 
 // ----------------------------------------------------------------------------
 // Motion start, shared by the playback controls (core) and the graph.
@@ -154,7 +104,7 @@ void StartClip(
 );
 
 // ----------------------------------------------------------------------------
-// Frame hooks, one group per feature file.
+// Frame hook(s).
 //  Tick*  : advance(), before the pose evaluation.
 //  Apply* : postUpdate(), after Hierarchy::update(): reads world transforms,
 //           writes local rotations.
@@ -163,29 +113,6 @@ void StartClip(
 // Graph
 void TickTriggers(Animator& animator, float dt);
 void UpdateStateMachine(Animator& animator, PoseCache& cache, Skeleton const& skeleton);
-
-// TwoBoneIK
-void TickTwoBoneIK(Animator& animator, float dt);
-void ApplyTwoBoneIK(Hierarchy& scene, Animator const& animator, Skin const& skin);
-
-// ChainIK
-void TickChainIK(Animator& animator, float dt);
-void ApplyChainIK(Hierarchy& scene, Animator const& animator, Skin const& skin);
-
-// FootIK
-void ApplyFootIK(
-  Hierarchy& scene,
-  Animator& animator,
-  Skin const& skin,
-  entt::entity animator_entity,
-  GroundQuery const& ground,
-  float dt
-);
-void AlignFeet(Hierarchy& scene, Animator& animator, Skin const& skin);
-
-// LookAt
-void TickLookAt(Animator& animator, float dt);
-void ApplyLookAt(Hierarchy& scene, Animator& animator, Skin const& skin, float dt);
 
 } // namespace "detail"
 } // namespace "ecs"

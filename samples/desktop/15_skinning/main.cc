@@ -26,24 +26,23 @@ class SampleApp final : public Application {
   // ---------------------------------------------------------------------------
 
   struct IKEntry {
-    animation::IKId id{};
+    ecs::ModifierId id{};
     std::string end{};
     vec3  target{};
     float weight{1.0f};
     vec3  pole{};
     bool  use_pole{false};
-    bool  foot{false};
   };
 
   struct LookEntry {
-    animation::LookId id{};
+    ecs::ModifierId id{};
     std::string head{};
     vec3  target{};
     float weight{1.0f};
   };
 
   struct ChainUI {
-    animation::ChainIKId id{};
+    ecs::ModifierId id{};
     int   end{kDefaultChainIKEndJointIndex};
     int   bones{3};
     vec3  target{};
@@ -62,14 +61,16 @@ class SampleApp final : public Application {
     bool  loop{true};
     float fade{0.25f};
 
+    std::vector<IKEntry>     ik{};
+    std::vector<LookEntry>   look{};
+    std::vector<std::string> foot_joints{};
+
+    ecs::ModifierId foot_id{};
+    bool            foot_ik{false};
+    float           foot_ankle{-1.0f};
+
     float x{0.0f};
     float z{0.0f};
-
-    std::vector<IKEntry>   ik{};
-    std::vector<LookEntry> look{};
-
-    bool  foot_ik{false};
-    float foot_ankle{-1.0f};
   };
 
   struct AxisUI {
@@ -130,7 +131,7 @@ class SampleApp final : public Application {
   }
 
   static
-  bool QueryGround(vec3 const& origin, float max_distance, animation::GroundHit& hit) {
+  bool QueryGround(vec3 const& origin, float max_distance, animation::CollisionHit& hit) {
     float const h = GroundHeight(origin.x, origin.z);
     float const d = origin.y - h;
     if ((d < 0.0f) || (d > max_distance)) {
@@ -145,8 +146,8 @@ class SampleApp final : public Application {
   }
 
   static
-  std::vector<ecs::AnimationSystem::ChainLimitDesc> makeChainLimits(ChainUI const& ui) {
-    using Limit = ecs::AnimationSystem::ChainLimitDesc;
+  std::vector<ecs::ChainIK::LimitDesc> makeChainLimits(ChainUI const& ui) {
+    using Limit = ecs::ChainIK::LimitDesc;
     std::vector<Limit> limits(static_cast<size_t>(ui.bones), Limit{ .max_angle = ui.joint_limit });
     limits.front().max_angle = ui.root_limit;
     limits.back().hinge = ui.hinge;
@@ -239,8 +240,8 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
 
     /* Ground query used by the foot IK. */
-    renderer_.animation().setGroundQuery(
-      [](vec3 const& origin, float max_distance, animation::GroundHit& hit) {
+    renderer_.animation().setCollisionQuery(
+      [](vec3 const& origin, float max_distance, animation::CollisionHit& hit) {
         return QueryGround(origin, max_distance, hit);
       }
     );
@@ -297,6 +298,7 @@ class SampleApp final : public Application {
       buildPlaybackUI(c, state);
       buildGraphUI(c, state);
       buildIKUI(c, state);
+      buildFootIKUI(c);
       buildChainUI(c);
       buildLookUI(c);
     }
@@ -449,7 +451,7 @@ class SampleApp final : public Application {
     float const avail = ImGui::GetContentRegionAvail().x;
     float used = 0.0f;
     for (auto const& name : states) {
-      bool const current = (state.machine_state == name);
+      bool const current = (state.name == name);
 
       float const w = ImGui::CalcTextSize(name.c_str()).x + 2.0f * ImGui::GetStyle().FramePadding.x;
       if (used > 0.0f && used + w > avail) {
@@ -478,7 +480,7 @@ class SampleApp final : public Application {
     ImGui::SameLine();
     ImGui::TextDisabled("%s", (animation.parameter(c.root, "hit") > 0.0f) ? "pending" : "-");
 
-    if (state.machine_state.empty()) {
+    if (state.name.empty()) {
       ImGui::TextDisabled("Machine inactive (manual control). Click a state to re-enter.");
     } else if (state.fade < 1.0f) {
       ImGui::ProgressBar(state.fade, ImVec2(-1.0f, 0.0f), "fade");
@@ -493,16 +495,16 @@ class SampleApp final : public Application {
 
     /* The chain is the end joint and its two parents. */
     Combo("joint", joint_names_, ik_joint_);
-    ImGui::SameLine();
     if (ImGui::Button("Add##ik")) {
       auto const& end = joint_names_[ik_joint_];
-      auto const id = animation.addTwoBoneIK(c.root, { .end = end });
+      auto const id   = animation.add<ecs::TwoBoneIK>(c.root, { .end = end });
       if (id.valid()) {
+        auto const* ik = animation.get<ecs::TwoBoneIK>(c.root, id);
         c.ik.push_back({
-          .id = id,
-          .end = end,
-          .target = animation.ikTarget(c.root, id),
-          .pole = animation.ikPole(c.root, id),
+          .id     = id,
+          .end    = end,
+          .target = ik->target,
+          .pole   = ik->pole,
         });
       }
     }
@@ -514,70 +516,66 @@ class SampleApp final : public Application {
 
     for (size_t i = 0; i < c.ik.size(); ++i) {
       auto& entry = c.ik[i];
+      auto* ik    = animation.get<ecs::TwoBoneIK>(c.root, entry.id);
       bool remove = false;
 
       ImGui::PushID(static_cast<int>(i));
       if (ImGui::TreeNodeEx(entry.end.c_str(), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed)) {
-        if (c.foot_ik && entry.foot) {
-          ImGui::TextDisabled("Target driven by foot IK");
-        } else if (ImGui::DragFloat3("Target", &entry.target.x, 0.01f)) {
-          animation.setIKTarget(c.root, entry.id, entry.target);
+
+        if (ImGui::DragFloat3("Target", &entry.target.x, 0.01f)) {
+          ik->target = entry.target;
         }
 
         if (ImGui::Checkbox("Pole", &entry.use_pole)) {
           if (entry.use_pole) {
-            animation.setIKPole(c.root, entry.id, entry.pole);
+            ik->setPole(entry.pole);
           } else {
-            animation.clearIKPole(c.root, entry.id);
+            ik->clearPole();
           }
         }
         if (entry.use_pole) {
           ImGui::SameLine();
           if (ImGui::DragFloat3("##pole", &entry.pole.x, 0.01f)) {
-            animation.setIKPole(c.root, entry.id, entry.pole);
+            ik->setPole(entry.pole);
           }
         }
         ImGui::SameLine();
-        if (ImGui::Checkbox("Foot", &entry.foot)) {
-          foot_dirty_ = true;
-        }
 
         if (ImGui::SliderFloat("Weight", &entry.weight, 0.0f, 1.0f, "%.2f")) {
-          animation.setIKWeight(c.root, entry.id, entry.weight);
+          ik->setWeight(entry.weight);
         }
         ImGui::SameLine();
-        ImGui::TextDisabled("(%.2f)", animation.ikWeight(c.root, entry.id));
+        ImGui::TextDisabled("(%.2f)", ik->weight());
 
         float fade_weight = entry.weight;
         if (FadeButtons(fade_weight, entry.weight)) {
-          animation.setIKWeight(c.root, entry.id, fade_weight, ik_fade_);
+          ik->setWeight(fade_weight, ik_fade_);
         }
         ImGui::SameLine();
         if (ImGui::Button("Remove")) {
           remove = true;
         }
 
-        /* Nested in the entry, so it reads as part of this bone. */
-        if (entry.foot) {
-          buildFootIKUI(c);
-        }
         ImGui::TreePop();
       }
       ImGui::PopID();
 
       if (remove) {
-        animation.removeIK(c.root, entry.id);
+        animation.remove(c.root, entry.id);
         c.ik.erase(c.ik.begin() + static_cast<std::ptrdiff_t>(i));
-        foot_dirty_ = true;
         break;
       }
     }
 
     /* Gameplay style: repeated every frame, the fade only starts on a change. */
     if (ik_free_on_kick_) {
-      bool const kicking = state.machine_state.starts_with("Kick");
+      bool const kicking = state.name.starts_with("Kick");
       for (auto const& entry : c.ik) {
-        animation.setIKWeight(c.root, entry.id, kicking ? 0.0f : entry.weight, ik_fade_);
+        auto* ik = animation.get<ecs::TwoBoneIK>(c.root, entry.id); //
+        ik->setWeight(kicking ? 0.0f : entry.weight, ik_fade_);
+      }
+      if (auto* foot = animation.get<ecs::FootIK>(c.root, c.foot_id)) {
+        foot->setWeight(kicking ? 0.0f : 1.0f, ik_fade_);
       }
     }
   }
@@ -598,37 +596,38 @@ class SampleApp final : public Application {
       ImGui::SliderInt("Bones", &ui.bones, 2, 6);
 
       if (ImGui::Button("Add chain")) {
-        ui.id = animation.addChainIK(c.root, {
+        ui.id = animation.add<ecs::ChainIK>(c.root, {
           .end = names[ui.end],
           .length = static_cast<uint32_t>(ui.bones),
           .limits = makeChainLimits(ui),
         });
         if (ui.id.valid()) {
-          ui.target = animation.chainIKTarget(c.root, ui.id);
+          ui.target = animation.get<ecs::ChainIK>(c.root, ui.id)->target;
           ui.weight = 1.0f;
           ui.use_pole = false;
         }
       }
       return;
     }
+    auto* ik = animation.get<ecs::ChainIK>(c.root, ui.id);
 
     if (ImGui::DragFloat3("Target", &ui.target.x, 0.01f)) {
-      animation.setChainIKTarget(c.root, ui.id, ui.target);
+      ik->target = ui.target;
     }
     if (ImGui::SliderFloat("Weight", &ui.weight, 0.0f, 1.0f, "%.2f")) {
-      animation.setChainIKWeight(c.root, ui.id, ui.weight);
+      ik->setWeight(ui.weight);
     }
     if (ImGui::Checkbox("Pole", &ui.use_pole)) {
       if (ui.use_pole) {
-        animation.setChainIKPole(c.root, ui.id, ui.pole);
+        ik->setPole(ui.pole);
       } else {
-        animation.clearChainIKPole(c.root, ui.id);
+        ik->clearPole();
       }
     }
     if (ui.use_pole) {
       ImGui::SameLine();
       if (ImGui::DragFloat3("##chain_pole", &ui.pole.x, 0.01f)) {
-        animation.setChainIKPole(c.root, ui.id, ui.pole);
+        ik->setPole(ui.pole);
       }
     }
 
@@ -637,11 +636,11 @@ class SampleApp final : public Application {
     limits_changed |= ImGui::SliderFloat("Joint limit", &ui.joint_limit, 0.0f, 180.0f, "%.0f deg");
     limits_changed |= ImGui::Checkbox("Hinge (last joint)", &ui.hinge);
     if (limits_changed) {
-      animation.setChainIKLimits(c.root, ui.id, makeChainLimits(ui));
+      ik->setLimits(makeChainLimits(ui));
     }
 
     if (ImGui::Button("Remove chain")) {
-      animation.removeChainIK(c.root, ui.id);
+      animation.remove(c.root, ui.id);
       ui.id = {};
     }
   }
@@ -649,17 +648,44 @@ class SampleApp final : public Application {
   void buildFootIKUI(Character& c) {
     auto& animation = renderer_.animation();
 
-    bool changed = foot_dirty_;
-    foot_dirty_ = false;
+    bool feet_dirty = false;
+    bool changed = false;
+
+    if (auto const* foot = animation.get<ecs::FootIK>(c.root, c.foot_id)) {
+      c.foot_ankle = foot->params.ankle_height;
+    }
 
     if (ImGui::TreeNodeEx("Foot IK / ground", ImGuiTreeNodeFlags_DefaultOpen)) {
-      ImGui::Checkbox("Show ground", &show_ground_);
-
-      /* The root follows the terrain, as a character controller would. */
-      bool moved = ImGui::SliderFloat("X", &c.x, -2.0f, 2.0f, "%.2f");
-      moved |= ImGui::SliderFloat("Z", &c.z, -2.0f, 2.0f, "%.2f");
+      // The root follows the terrain, as a character controller would.
+      bool moved  = ImGui::SliderFloat("X", &c.x, -2.0f, 2.0f, "%.2f");
+           moved |= ImGui::SliderFloat("Z", &c.z, -2.0f, 2.0f, "%.2f");
       if (moved) {
         placeCharacter(c);
+      }
+
+      // End effectors / foot candidates list
+      Combo("Foot joint", joint_names_, foot_joint_);
+      if (ImGui::Button("Add##foot")) {
+        auto const& name = joint_names_[foot_joint_];
+        if (std::ranges::find(c.foot_joints, name) == c.foot_joints.end()) {
+          c.foot_joints.push_back(name);
+          feet_dirty = true;
+          changed = true;
+        }
+
+        // auto const id = animation.add<ecs::TwoBoneIK>(c.root, { .end = end });
+        // if (auto const* ik = animation.get<ecs::TwoBoneIK>(c.root, id)) {
+        //   c.ik.push_back({ .id = id, .end = end, .target = ik->target, .pole = ik->pole });
+        // }
+      }
+      ImGui::SameLine();
+      if (ImGui::Button("Clear##foot")) {
+        c.foot_joints.clear();
+        feet_dirty = true;
+        changed = true;
+      }
+      for (auto const& name : c.foot_joints) {
+        ImGui::BulletText("%s", name.c_str());
       }
 
       changed |= ImGui::Checkbox("Enable foot IK", &c.foot_ik);
@@ -676,50 +702,44 @@ class SampleApp final : public Application {
         changed |= ImGui::SliderFloat("Smoothing", &foot_smooth_, 0.0f, 30.0f, "%.1f");
         changed |= ImGui::Checkbox("Align feet to ground", &foot_align_);
         if (foot_align_) {
-          changed |= ImGui::SliderFloat("Max foot angle", &foot_max_angle_, 0.0f, 60.0f, "%.0f deg");
+          changed |= ImGui::SliderFloat("Max foot angle", &foot_max_angle_, 0.0f, 90.0f, "%.0f deg");
         }
       }
       ImGui::TreePop();
     }
-    if (!changed) {
-      return;
-    }
 
-    std::vector<animation::IKId> feet{};
-    for (auto const& entry : c.ik) {
-      if (entry.foot) {
-        feet.push_back(entry.id);
+    if (changed || feet_dirty) {
+      std::vector<std::string_view> const feet(
+        c.foot_joints.begin(), c.foot_joints.end()
+      );
+
+      if (!c.foot_ik || feet.empty()) {
+        animation.remove(c.root, c.foot_id);
+        c.foot_id = {};
+        return;
       }
-    }
 
-    bool active = false;
-    if (c.foot_ik && !feet.empty()) {
-      active = animation.setFootIK(c.root, {
-        .feet = feet,
-        .params = {
-          .ankle_height = c.foot_ankle,
-          .probe_height = foot_probe_,
-          .probe_depth = foot_probe_,
-          .blend_height = foot_blend_,
-          .smooth = foot_smooth_,
-          .align = foot_align_,
-          .max_angle = foot_max_angle_,
+      ecs::FootIK::Params const params{
+        .ankle_height = c.foot_ankle,
+        .probe_height = foot_probe_,
+        .probe_depth = foot_probe_,
+        .blend_height = foot_blend_,
+        .smooth = foot_smooth_,
+        .align = foot_align_,
+        .max_angle = foot_max_angle_,
+      };
+
+      auto* foot = animation.get<ecs::FootIK>(c.root, c.foot_id);
+      if (!foot || feet_dirty) {
+        animation.remove(c.root, c.foot_id);
+        c.foot_id = animation.add<ecs::FootIK>(c.root, { .feet = feet, .params = params });
+        if (!c.foot_id.valid()) {
+          c.foot_ik = false;
         }
-      });
-    }
+      } else {
+        foot->setParams(params);
+      }
 
-    if (active) {
-      c.foot_ankle = animation.footIKAnkleHeight(c.root);
-    } else {
-      animation.clearFootIK(c.root);
-      for (auto& entry : c.ik) {
-        if (entry.foot) {
-          entry.target = animation.ikTarget(c.root, entry.id);   // where the rig left it
-        }
-      }
-      if (!feet.empty()) {
-        c.foot_ik = false;   // setFootIK failed
-      }
     }
   }
 
@@ -738,7 +758,7 @@ class SampleApp final : public Application {
 
     if (ImGui::Button("Add look-at")) {
       auto const& head = joint_names_[look_joint_];
-      auto const id = animation.addLookAt(c.root, {
+      auto const id = animation.add<ecs::LookAt>(c.root, {
         .head = head,
         .length = static_cast<uint32_t>(look_length_),
         .params = {
@@ -749,7 +769,12 @@ class SampleApp final : public Application {
         }
       });
       if (id.valid()) {
-        c.look.push_back({ .id = id, .head = head, .target = animation.lookTarget(c.root, id) });
+        auto* look = animation.get<ecs::LookAt>(c.root, id);
+        c.look.push_back({
+          .id = id,
+          .head = head,
+          .target = look->target
+        });
       }
     }
     ImGui::SameLine();
@@ -757,6 +782,7 @@ class SampleApp final : public Application {
 
     for (size_t i = 0; i < c.look.size(); ++i) {
       auto& entry = c.look[i];
+      auto* look = animation.get<ecs::LookAt>(c.root, entry.id);
       bool remove = false;
 
       ImGui::PushID("look");
@@ -770,19 +796,19 @@ class SampleApp final : public Application {
           entry.target = aim->origin + vec3(
             1.5f * std::sin(t), 0.3f * std::sin(1.7f * t), 1.5f * std::cos(t)
           );
-          animation.setLookTarget(c.root, entry.id, entry.target);
+          look->target = entry.target;
         }
       } else if (ImGui::DragFloat3("Target", &entry.target.x, 0.01f)) {
-        animation.setLookTarget(c.root, entry.id, entry.target);
+        look->target = entry.target;
       }
 
       if (ImGui::SliderFloat("Weight", &entry.weight, 0.0f, 1.0f, "%.2f")) {
-        animation.setLookWeight(c.root, entry.id, entry.weight);
+        look->setWeight(entry.weight);
       }
 
       float fade_weight = entry.weight;
       if (FadeButtons(fade_weight, entry.weight)) {
-        animation.setLookWeight(c.root, entry.id, fade_weight, ik_fade_);
+        look->setWeight(fade_weight, ik_fade_);
       }
       ImGui::SameLine();
       if (ImGui::Button("Remove")) {
@@ -792,7 +818,7 @@ class SampleApp final : public Application {
       ImGui::PopID();
 
       if (remove) {
-        animation.removeLookAt(c.root, entry.id);
+        animation.remove(c.root, entry.id);
         c.look.erase(c.look.begin() + static_cast<std::ptrdiff_t>(i));
         break;
       }
@@ -803,6 +829,8 @@ class SampleApp final : public Application {
     if (!Section("Display")) {
       return;
     }
+
+    ImGui::Checkbox("Ground", &show_ground_);
 
     ImGui::Checkbox("Skeleton", &show_skeleton_);
     if (show_skeleton_) {
@@ -858,11 +886,12 @@ class SampleApp final : public Application {
       return;
     }
 
+    auto const& animation = renderer_.animation();
     if (clip_names_.empty()) {
-      clip_names_ = renderer_.animation().clipNames(root);
+      clip_names_ = animation.clipNames(root);
     }
     if (joint_names_.empty()) {
-      joint_names_ = renderer_.animation().twoBoneIKEndJoints(root);
+      joint_names_ = animation.twoBoneIKEndJoints(root);
     }
 
     characters_.push_back({
@@ -878,8 +907,8 @@ class SampleApp final : public Application {
 
   void placeCharacter(Character const& c) {
     auto& reg = renderer_.scene().registry;
-    reg.get<ecs::component::Transform>(c.root).translation =
-      vec3(c.x, GroundHeight(c.x, c.z), c.z);
+    auto& T = reg.get<ecs::component::Transform>(c.root);
+    T.translation = vec3(c.x, GroundHeight(c.x, c.z), c.z);
   }
 
   void play(Character const& c) {
@@ -973,15 +1002,9 @@ class SampleApp final : public Application {
   }
 
   void drawIKTargets(DebugDraw& debug) {
-    auto& animation = renderer_.animation();
-
     for (auto const& c : characters_) {
       for (auto const& entry : c.ik) {
-        drawCross(
-          debug,
-          (c.foot_ik && entry.foot) ? animation.ikTarget(c.root, entry.id) : entry.target,
-          kTargetColor
-        );
+        drawCross(debug, entry.target, kTargetColor);
         if (entry.use_pole) {
           drawCross(debug, entry.pole, kPoleColor);
         }
@@ -991,12 +1014,12 @@ class SampleApp final : public Application {
 
   void drawChainTargets(DebugDraw& debug) {
     auto& animation = renderer_.animation();
-
     for (auto const& [root, ui] : chains_) {
       if (!ui.id.valid()) {
         continue;
       }
-      drawCross(debug, animation.chainIKTarget(root, ui.id), kTargetColor);
+      auto* ik = animation.get<ecs::ChainIK>(root, ui.id);
+      drawCross(debug, ik->target, kTargetColor);
       if (ui.use_pole) {
         drawCross(debug, ui.pole, kPoleColor);
       }
@@ -1006,7 +1029,6 @@ class SampleApp final : public Application {
   /* The target, and the aim axis of the head (which should point out of the face). */
   void drawLookTargets(DebugDraw& debug) {
     auto& animation = renderer_.animation();
-
     for (auto const& c : characters_) {
       for (auto const& entry : c.look) {
         drawCross(debug, entry.target, kLookColor);
@@ -1035,17 +1057,16 @@ class SampleApp final : public Application {
   float ik_fade_{0.2f};
   bool  ik_free_on_kick_{false};
 
-  // Chain IK (one per instance)
-  std::map<entt::entity, ChainUI> chains_{};
-
   // Foot IK
-  bool  show_ground_{true};
-  bool  foot_dirty_{false};
+  bool  foot_align_{true};
+  int   foot_joint_{0};
   float foot_probe_{0.5f};
   float foot_blend_{0.15f};
   float foot_smooth_{12.0f};
-  bool  foot_align_{true};
   float foot_max_angle_{35.0f};
+
+  // Chain IK (one per instance)
+  std::map<entt::entity, ChainUI> chains_{};
 
   // Look-at
   int   look_joint_{5};
@@ -1057,6 +1078,7 @@ class SampleApp final : public Application {
   bool  look_orbit_{false};
 
   // Display
+  bool  show_ground_{true};
   bool  show_skeleton_{false};
   bool  show_markers_{true};
   float bone_thickness_{2.0f};

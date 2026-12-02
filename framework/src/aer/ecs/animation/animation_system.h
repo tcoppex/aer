@@ -1,6 +1,7 @@
 #ifndef AER_ECS_ANIMATION_SYSTEM_H_
 #define AER_ECS_ANIMATION_SYSTEM_H_
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -13,8 +14,12 @@
 
 #include "aer/core/common.h"
 #include "aer/animation/graph.h"
-#include "aer/animation/ik.h"
 #include "aer/animation/pose_cache.h"
+#include "aer/animation/ik.h"
+#include "aer/ecs/animation/modifiers/look_at.h"
+#include "aer/ecs/animation/modifiers/two_bone_ik.h"
+#include "aer/ecs/animation/modifiers/foot_ik.h"
+#include "aer/ecs/animation/modifiers/chain_ik.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -41,7 +46,7 @@ class AnimationSystem {
  public:
   struct State {
     std::string_view clip{};  // animation or tree name
-    std::string_view machine_state{};
+    std::string_view name{};
     float time{};
     float duration{};
     float speed{1.0f};
@@ -59,56 +64,11 @@ class AnimationSystem {
     float value{};
   };
 
-  // --------------------------------
-  struct TwoBoneIKDesc {
-    std::string_view root{};
-    std::string_view mid{};
-    std::string_view end{};
-    float weight{1.0f};
-  };
-
-  struct ChainLimitDesc {
-    float max_angle{180.0f};  // degrees from the reference direction (180 = free)
-    bool hinge{false};        // bend only about the animated bend axis, never backward
-  };
-
-  struct ChainIKDesc {
-    std::string_view end{};
-    uint32_t length{3};       // bones from `end` toward the root (>= 2)
-    float weight{1.0f};
-    FABRIKParams params{};
-    std::vector<ChainLimitDesc> limits{};   // per bone from the root, missing = free
-  };
-
-  struct FootIKDesc {
-    std::vector<IKId> feet{};
-    std::string_view pelvis{};
-    FootRig::Params params{
-      // ankle_height: when negative will measure it from the current pose
-      // max_angle: in degrees
-    };
-  };
-
-  struct LookAtDesc {
-    std::string_view head{};
-    uint32_t length{3};       // ancestors sharing the rotation
-    LookAt::Params params{
-      // max_angle, fade_angle in degrees
-    };
-  };
-
-  struct LookAtAim {
-    vec3 origin{};
-    vec3 direction{};
-  };
-  // --------------------------------
-
  public:
   void setup(Hierarchy& scene) {
     scene_ = &scene;
   }
 
-  // -------------------------------
   // --- Frame ---
 
   void preUpdate(float elapsed_time);
@@ -117,7 +77,6 @@ class AnimationSystem {
 
   void advance(float dt);
 
-  // -------------------------------
   // --- Controls ---
 
   /* Play `clip_name` from its start on every skeleton of the instance having it.
@@ -172,7 +131,6 @@ class AnimationSystem {
     return events_;
   }
 
-  // -------------------------------
   // --- Animation Graph ---
 
   /* Assign a graph to every animator of the instance and enter its initial state.
@@ -190,7 +148,6 @@ class AnimationSystem {
     float fade_duration = 0.0f
   );
 
-  // -------------------------------
   // --- Parameters ---
 
   /* Handles are the same for every instance using the same graph. */
@@ -217,7 +174,6 @@ class AnimationSystem {
   bool resetTrigger(entt::entity instance_root, ParamId id);
   bool resetTrigger(entt::entity instance_root, std::string_view name);
 
-  // -------------------------------
   // --- States ---
 
   [[nodiscard]]
@@ -231,111 +187,53 @@ class AnimationSystem {
   [[nodiscard]]
   std::vector<std::string> stateNames(entt::entity instance_root) const;
 
-  // -------------------------------
-  // --- Two Bones IK ---
+  // --- Modifiers ---
 
-  /* Add a two-bone chain to every animator of the instance having its joints.
-   * Chains are solved after the hierarchy update on top of the active motion,
-   * a stopped animator has no IK.
-   * Returns an invalid id if no animator has the chain. */
+  //  Solved after the hierarchy update. A modifier is added to every animator of the
+  //  instance having its joints, under one id; they need an active motion.
+
+  template<typename T>
   [[nodiscard]]
-  IKId addTwoBoneIK(entt::entity instance_root, TwoBoneIKDesc const& desc);
+  ModifierId add(entt::entity instance_root, typename T::Desc const& desc) {
+    return addModifier(instance_root, [&](entt::registry const& reg, component::Skin const& skin)
+      -> std::unique_ptr<Modifier> {
+      return T::Create(reg, skin, desc);
+    });
+  }
 
-  bool removeIK(entt::entity instance_root, IKId id);
+  bool remove(entt::entity instance_root, ModifierId id);
 
-  /* World space target of the end joint. */
-  bool setIKTarget(entt::entity instance_root, IKId id, vec3 const& world_position);
-
-  /* [0, 1] blend between the animated pose and the IK solution.
-   * [TODO] add a start_time for non linear blending.  */
-  bool setIKWeight(entt::entity instance_root, IKId id, float weight, float blend_seconds = 0.0f);
-
-  /* Make the bend plane face a world space position. */
-  bool setIKPole(entt::entity instance_root, IKId id, vec3 const& world_position);
-
-  bool clearIKPole(entt::entity instance_root, IKId id);
-
+  /* The modifier of the first animator that has `id`, nullptr if none or not a T.
+   * Valid until the stack changes. */
+  template<typename T>
   [[nodiscard]]
-  float ikWeight(entt::entity instance_root, IKId id) const;
+  T* get(entt::entity instance_root, ModifierId id) const {
+    return As<T>(findModifier(instance_root, id));
+  }
 
-  [[nodiscard]]
-  vec3 ikPole(entt::entity instance_root, IKId id) const;
+  /* Calls fn(T&) in every animator having `id`, returns how many. */
+  template<typename T, typename Fn>
+  uint32_t forEach(entt::entity instance_root, ModifierId id, Fn&& fn) {
+    uint32_t count = 0u;
+    forEachModifier(instance_root, id, [&](Modifier& modifier) {
+      if (auto* typed = As<T>(&modifier)) {
+        fn(*typed);
+        ++count;
+      }
+    });
+    return count;
+  }
 
+  /* Head position and where its aim axis points (for debug drawing). */
   [[nodiscard]]
-  vec3 ikTarget(entt::entity instance_root, IKId id) const;
+  std::optional<LookAt::Aim> lookAim(entt::entity instance_root, ModifierId id) const;
 
   [[nodiscard]]
   std::vector<std::string> twoBoneIKEndJoints(entt::entity instance_root) const;
 
-  // -------------------------------
-  // --- Chain IK (FABRIK) ---
-
-  /* N-bone chain ending at `desc.end` and going up `desc.length` bones. The root joint stays
-   * in place, the others rotate so the end reaches the target (a target out of reach
-   * straightens the chain, bones are never stretched). The target starts on the current end. */
-  [[nodiscard]]
-  ChainIKId addChainIK(entt::entity instance_root, ChainIKDesc const& desc);
-
-  bool removeChainIK(entt::entity instance_root, ChainIKId id);
-
-  bool setChainIKTarget(entt::entity instance_root, ChainIKId id, vec3 const& world_position);
-
-  /* Same fade rules as setIKWeight. */
-  bool setChainIKWeight(entt::entity instance_root, ChainIKId id, float weight, float blend_seconds = 0.0f);
-
-  /* Twist the inner joints about the root -> end axis so they face a world space position. */
-  bool setChainIKPole(entt::entity instance_root, ChainIKId id, vec3 const& world_position);
-
-  bool clearChainIKPole(entt::entity instance_root, ChainIKId id);
-
-  /* Replace the limits of a chain (same layout as ChainIKDesc::limits). */
-  bool setChainIKLimits(
-    entt::entity instance_root,
-    ChainIKId id,
-    std::vector<ChainLimitDesc> const& limits
-  );
-
-  [[nodiscard]]
-  vec3 chainIKTarget(entt::entity instance_root, ChainIKId id) const;
-
-  [[nodiscard]]
-  float chainIKWeight(entt::entity instance_root, ChainIKId id) const;
-
-  // -------------------------------
-  // --- Foot IK ---
-
   /* Ground height provider shared by every foot rig. */
-  void setGroundQuery(GroundQuery query);
+  void setCollisionQuery(CollisionQuery query);
 
-  /* Place the feet of the instance on the ground. */
-  bool setFootIK(entt::entity instance_root, FootIKDesc const& desc);
-
-  void clearFootIK(entt::entity instance_root);
-
-  [[nodiscard]]
-  float footIKAnkleHeight(entt::entity instance_root) const;
-
-  // -------------------------------
-  // --- Look-at ---
-
-  /* Added to every animator of the instance having the joints. The target starts straight ahead
-   * of the head, so nothing moves. Needs an active motion, like IK. */
-  [[nodiscard]]
-  LookId addLookAt(entt::entity instance_root, LookAtDesc const& desc);
-
-  bool removeLookAt(entt::entity instance_root, LookId id);
-
-  bool setLookTarget(entt::entity instance_root, LookId id, vec3 const& world_position);
-
-  /* Same fade rules as setIKWeight. */
-  bool setLookWeight(entt::entity instance_root, LookId id, float weight, float blend_seconds = 0.0f);
-
-  [[nodiscard]]
-  vec3 lookTarget(entt::entity instance_root, LookId id) const;
-
-  /* Head position and where its aim axis points (for debug drawing). */
-  [[nodiscard]]
-  std::optional<LookAtAim> lookAim(entt::entity instance_root, LookId id) const;
 
  private:
   /* Registry of the scene if `instance_root` is an instance root, else nullptr. */
@@ -348,6 +246,18 @@ class AnimationSystem {
     std::shared_ptr<GraphDesc const> const& desc,
     Skeleton const& skeleton
   );
+
+  using ModifierFactory = std::function<
+    std::unique_ptr<Modifier>(entt::registry const&, component::Skin const&)
+  >;
+
+  ModifierId addModifier(entt::entity instance_root, ModifierFactory const& make);
+
+  Modifier* findModifier(entt::entity instance_root, ModifierId id) const;
+
+  void forEachModifier(
+    entt::entity instance_root, ModifierId id, std::function<void(Modifier&)> const& fn
+  ) const;
 
  private:
   using GraphKey = std::pair<GraphDesc const*, Skeleton const*>;
@@ -362,10 +272,8 @@ class AnimationSystem {
   std::optional<float> last_elapsed_time_{};
   float last_dt_{0.0f};
 
-  GroundQuery ground_query_{};
-  uint32_t next_ik_id_{0u};
-  uint32_t next_chain_id_{0u};
-  uint32_t next_look_id_{0u};
+  CollisionQuery ground_query_{};
+  uint32_t next_modifier_id_{0u};
 };
 
 } // namespace "ecs"

@@ -8,8 +8,8 @@
 
 #include "aer/core/common.h"
 #include "aer/animation/skeleton.h"
-#include "aer/animation/ik.h"
 #include "aer/animation/nodes.h"
+#include "aer/ecs/animation/modifiers/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -58,10 +58,7 @@ struct Animator {
   std::vector<float> parameters{};                // values, indexed by ParamId
   StateId state{};                                // current graph state (invalid = manual control)
 
-  std::vector<TwoBoneIK> ik{};                    // (solved after the hierarchy update)
-  std::vector<ChainIK> chain{};
-  std::optional<FootRig> foot{};
-  std::vector<LookAt> look{};
+  std::vector<std::unique_ptr<Modifier>> modifiers{};
 };
 
 /* -------------------------------------------------------------------------- */

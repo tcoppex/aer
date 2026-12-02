@@ -1,6 +1,7 @@
 #include "aer/ecs/animation/private/helpers.h"
 
 #include <cmath>
+#include <algorithm>
 
 /* -------------------------------------------------------------------------- */
 
@@ -76,6 +77,17 @@ quat WorldDeltaToLocal(quat const& parent_world, quat const& delta, quat const& 
 uint32_t ParentOf(Skeleton const& skeleton, uint32_t joint) {
   return (joint < skeleton.parents.size()) ? skeleton.parents[joint]
                                            : kInvalidIndexU32;
+}
+
+// ----------------------------------------------------------------------------
+
+void AddModifier(Animator& animator, std::unique_ptr<Modifier> modifier) {
+  auto const order = SolveOrder(modifier->kind());
+  auto const where = std::ranges::upper_bound(
+    animator.modifiers, order, {},
+    [](auto const& m) { return SolveOrder(m->kind()); }
+  );
+  animator.modifiers.insert(where, std::move(modifier));
 }
 
 // ----------------------------------------------------------------------------

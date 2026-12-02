@@ -12,15 +12,6 @@
 
 namespace animation {
 
-struct IKTag;
-using IKId = Handle<IKTag>;
-
-struct ChainTag;
-using ChainIKId = Handle<ChainTag>;
-
-struct LookTag;
-using LookId = Handle<LookTag>;
-
 // [TODO? make it non linear]
 /* Blend weight [0, 1] of a solver, optionally faded over time. */
 struct WeightRamp {
@@ -35,16 +26,7 @@ struct WeightRamp {
   void step(float dt);
 };
 
-struct TwoBoneIK {
-  uint32_t id{kInvalidIndexU32};              // IKId::index
-  uint32_t root{kInvalidIndexU32};
-  uint32_t mid{kInvalidIndexU32};
-  uint32_t end{kInvalidIndexU32};
-  vec3 target{};
-  vec3 pole{};
-  bool use_pole{false};
-  WeightRamp blend{};                         // animated pose <-> solution
-};
+// ----------------------------------------------------------------------------
 
 struct TwoBoneIKResult {
   quat root{lina::identity};
@@ -81,18 +63,6 @@ struct FABRIKLimit {
   bool hinge{false};                        // keep the animated bend plane, never fold backward
 };
 
-struct ChainIK {
-  uint32_t id{kInvalidIndexU32};            // ChainIKId::index
-  std::vector<uint32_t> joints{};           // root-most first, the last one is the end
-  vec3 target{};                            // world space
-  vec3 pole{};
-  bool use_pole{false};
-  WeightRamp blend{};
-  FABRIKParams params{};
-  std::vector<FABRIKLimit> limits{};        // per bone from the root, empty = free
-  //FABRIKResult result{};
-};
-
 /* Solve an N-joint chain (root-most first) in place, from its world space positions.
  * Bone lengths are kept and the root does not move. A target out of reach straightens
  * the chain toward it. With a `pole` (3+ joints), the interior joints are twisted about the
@@ -115,63 +85,16 @@ void ComputeChainDeltas(
 
 // ----------------------------------------------------------------------------
 
-struct FootRig {
-  struct Foot {
-    uint32_t chain{kInvalidIndexU32};       // TwoBoneIK::id
-    float offset{0.0f};                     // smoothed height change of the ground (m)
-    vec3 normal{0.0f, 1.0f, 0.0f};          // smoothed ground normal
-    float planted{0.0f};
-  };
-
-  struct Params {
-    float ankle_height{0.0f};
-    float probe_height{0.5f};
-    float probe_depth{0.5f};
-    float blend_height{0.15f};
-    float smooth{12.0f};
-    bool align{true};
-    float max_angle{lina::kPi / 5.0f};      // in radians
-  };
-
-  std::vector<Foot> feet{};
-  uint32_t pelvis{kInvalidIndexU32};        // joint index, ancestor of the chains' roots
-  float pelvis_offset{0.0f};                // smoothed vertical offset (<= 0)
-  Params params{};
-};
-
-struct GroundHit {
+struct CollisionHit {
   vec3 position{};
   vec3 normal{0.0f, 1.0f, 0.0f};
 };
 
-using GroundQuery = std::function<
-  bool(vec3 const& origin, float max_distance, GroundHit& hit)
+using CollisionQuery = std::function<
+  bool(vec3 const& origin, float max_distance, CollisionHit& hit)
 >;
 
 // ----------------------------------------------------------------------------
-
-struct LookAt {
-  struct Link {
-    uint32_t joint{kInvalidIndexU32};
-    float weight{0.0f};
-  };
-
-  struct Params {
-    vec3 aim{0.0f, 0.0f, 1.0f};           // local axis of the last joint that looks at the target
-    float weight{1.0f};                   // initial weight [0, 1], live one is in LookAt::blend
-    float max_angle{1.22f};               // in radians
-    float fade_angle{0.7f};               // in radians
-    float smooth{10.0f};
-  };
-
-  uint32_t id{kInvalidIndexU32};          // LookId::index, unique per AnimationSystem
-  std::vector<Link> links{};              // root-most first, the last one aims
-  vec3 target{};                          // world space
-  Params params;
-  WeightRamp blend{};
-  vec3 direction{};                       // smoothed world aim direction
-  bool has_direction{false};
-};
 
 /* Direction a look-at ends up with, from the current aim toward the desired direction (both unit).
  * The swing is limited to `max_angle` then fades back to zero over `fade_angle`.
