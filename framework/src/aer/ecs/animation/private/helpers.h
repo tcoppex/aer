@@ -13,7 +13,7 @@
 #include "aer/animation/nodes.h"      // PoseNode, PoseCache
 #include "aer/animation/ik.h"         // GroundQuery
 #include "aer/ecs/scene_components.h"
-#include "aer/ecs/animation_components.h"
+#include "aer/ecs/animation/animation_components.h"
 
 /* -------------------------------------------------------------------------- */
 

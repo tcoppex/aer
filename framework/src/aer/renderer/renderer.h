@@ -13,9 +13,9 @@
 
 #include "aer/scene/load_options.h"
 #include "aer/ecs/hierarchy.h"
-#include "aer/ecs/animation_system.h"
-#include "aer/ecs/physics_system.h"
-#include "aer/ecs/ragdoll_system.h"
+#include "aer/ecs/animation/animation_system.h"
+#include "aer/ecs/physics/physics_system.h"
+#include "aer/ecs/ragdoll/ragdoll_system.h"
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/gpu_pool.h"

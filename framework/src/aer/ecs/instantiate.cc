@@ -4,9 +4,9 @@
 #include "aer/ecs/instantiate.h"
 
 #include "aer/core/common.h"
-#include "aer/ecs/animation_system.h"
+#include "aer/ecs/animation/animation_system.h"
 #include "aer/ecs/scene_components.h"
-#include "aer/ecs/animation_components.h"
+#include "aer/ecs/animation/animation_components.h"
 #include "aer/scene/asset.h"
 
 namespace ecs {

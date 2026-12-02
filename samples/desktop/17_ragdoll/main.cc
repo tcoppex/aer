@@ -15,10 +15,10 @@
 #include "aer/core/events.h"
 
 #include "aer/scene/asset.h"
-#include "aer/ecs/animation_system.h"
-#include "aer/ecs/physics_components.h"
-#include "aer/ecs/ragdoll_components.h"
-#include "aer/ecs/ragdoll_system.h"
+#include "aer/ecs/animation/animation_system.h"
+#include "aer/ecs/physics/physics_components.h"
+#include "aer/ecs/ragdoll/ragdoll_components.h"
+#include "aer/ecs/ragdoll/ragdoll_system.h"
 
 /* -------------------------------------------------------------------------- */
 
