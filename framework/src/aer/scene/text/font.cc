@@ -1,7 +1,7 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
 
-#include "aer/scene/font.h"
+#include "aer/scene/text/font.h"
 
 namespace scene {
 

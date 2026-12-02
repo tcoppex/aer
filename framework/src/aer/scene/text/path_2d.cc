@@ -1,6 +1,6 @@
 #include <algorithm>
 
-#include "aer/scene/path_2d.h"
+#include "aer/scene/text/path_2d.h"
 #include "aer/scene/mesh.h"
 
 #pragma GCC diagnostic push

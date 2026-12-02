@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_POLYLINE_H_
-#define AER_SCENE_POLYLINE_H_
+#ifndef AER_SCENE_TEXT_POLYLINE_H_
+#define AER_SCENE_TEXT_POLYLINE_H_
 
 #include "aer/core/common.h"
 #include "aer/scene/geometry.h" // (for Geometry::AttributeInfo)
@@ -138,4 +138,4 @@ class Polyline {
 
 } // namespace "scene"
 
-#endif // AER_SCENE_POLYLINE_H_
+#endif // AER_SCENE_TEXT_POLYLINE_H_

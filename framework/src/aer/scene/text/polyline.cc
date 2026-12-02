@@ -1,5 +1,6 @@
 #include <algorithm>
-#include "aer/scene/polyline.h"
+
+#include "aer/scene/text/polyline.h"
 
 namespace scene {
 

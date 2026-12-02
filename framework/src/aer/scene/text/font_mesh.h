@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_FONT_MESH_H_
-#define AER_SCENE_FONT_MESH_H_
+#ifndef AER_SCENE_TEXT_FONT_MESH_H_
+#define AER_SCENE_TEXT_FONT_MESH_H_
 
 #include <span>
 #include <string>
@@ -8,7 +8,7 @@
 
 #include "aer/core/common.h"
 #include "aer/scene/mesh.h"
-#include "aer/scene/font.h"
+#include "aer/scene/text/font.h"
 
 namespace scene {
 
@@ -63,4 +63,4 @@ class FontMesh : public Mesh {
 
 } // namespace "scene"
 
-#endif // AER_SCENE_FONT_MESH_H_
+#endif // AER_SCENE_TEXT_FONT_MESH_H_

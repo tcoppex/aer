@@ -16,9 +16,9 @@
 #include "aer/application.h"
 #include "aer/core/arcball_controller.h"
 
-#include "aer/scene/font.h"
-#include "aer/scene/font_mesh.h"
-#include "aer/scene/font_atlas.h"
+#include "aer/scene/text/font.h"
+#include "aer/scene/text/font_mesh.h"
+#include "aer/scene/text/font_atlas.h"
 #include "aer/renderer/vertex_layout.h"
 
 namespace shader_interop {

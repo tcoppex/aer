@@ -1,4 +1,4 @@
-#include "aer/scene/font_atlas.h"
+#include "aer/scene/text/font_atlas.h"
 
 #include <algorithm>
 #include <bit>

@@ -1,9 +1,9 @@
-#ifndef AER_SCENE_FONT_H_
-#define AER_SCENE_FONT_H_
+#ifndef AER_SCENE_TEXT_FONT_H_
+#define AER_SCENE_TEXT_FONT_H_
 
 #include "aer/core/common.h"
 #include "aer/core/utils.h"     // (for utils::FileReader)
-#include "aer/scene/path_2d.h"
+#include "aer/scene/text/path_2d.h"
 
 #include <stb/stb_truetype.h>
 
@@ -94,4 +94,4 @@ class Font {
 
 } // namespace "scene"
 
-#endif // AER_SCENE_FONT_H_
+#endif // AER_SCENE_TEXT_FONT_H_
