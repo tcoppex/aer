@@ -6,7 +6,7 @@
 #include "aer/platform/vulkan/command_encoder.h"
 #include "aer/scene/camera.h"
 #include "aer/scene/skin_vertex.h"              // for material_shader_interop::SkinVertex
-#include "aer/scene/ecs/animation_components.h" // for component::Skin
+#include "aer/ecs/animation/animation_components.h" // for component::Skin
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/vertex_layout.h"         // for material_shader_interop::FrameData
 #include "aer/renderer/renderer_flags.h"
@@ -107,7 +107,7 @@ void SceneRenderer::release() {
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::update(
-  scene::Hierarchy& scene,
+  ecs::Hierarchy& scene,
   Camera const& camera,
   float elapsed_time,
   RendererFlags flags
@@ -326,7 +326,7 @@ bool SceneRenderer::ensureSliceBuffer(
 
 // ----------------------------------------------------------------------------
 
-void SceneRenderer::buildSkinning(scene::Hierarchy& scene) {
+void SceneRenderer::buildSkinning(ecs::Hierarchy& scene) {
   skinning_jobs_.clear();
   skinned_first_job_.clear();
   palette_staging_.clear();
@@ -336,7 +336,7 @@ void SceneRenderer::buildSkinning(scene::Hierarchy& scene) {
     return;
   }
 
-  using namespace scene::component;
+  using namespace ecs::component;
 
   // static_assert(
   //   static_cast<uint32_t>(SkinningMode::Linear) == skinning_shader_interop::kSkinningModeLinear
@@ -569,7 +569,7 @@ void SceneRenderer::computeSkinning(CommandEncoder const& cmd) {
 
 // ----------------------------------------------------------------------------
 
-void SceneRenderer::buildDrawLists(scene::Hierarchy& scene, Camera const& camera) {
+void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) {
   for (auto& lookup : lookups_) {
     lookup.clear();
   }
@@ -583,7 +583,7 @@ void SceneRenderer::buildDrawLists(scene::Hierarchy& scene, Camera const& camera
   vec3 const camera_dir = camera.direction();
 
   // -- Retrieve submeshes associated to each MaterialFx --
-  using namespace scene::component;
+  using namespace ecs::component;
 
   scene.registry.view<GlobalTransform, Renderable>().each(
     [&](entt::entity entity, GlobalTransform const& global, Renderable const& renderable) {
@@ -664,11 +664,11 @@ void SceneRenderer::set_ray_tracing_enabled(bool enabled) {
 
 // ----------------------------------------------------------------------------
 
-void SceneRenderer::collectRayTracingInstances(scene::Hierarchy& scene) {
+void SceneRenderer::collectRayTracingInstances(ecs::Hierarchy& scene) {
   if (!rt_.enabled) {
     return;
   }
-  using namespace scene::component;
+  using namespace ecs::component;
 
   // Keep last frame's content to detect changes, reuse its storage.
   std::swap(rt_.instances,  rt_.prev_instances);

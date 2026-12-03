@@ -23,7 +23,7 @@
 #include "aer/core/arcball_controller.h"
 
 #include "aer/scene/asset.h"
-#include "aer/scene/ecs/physics_components.h"
+#include "aer/ecs/physics/physics_components.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -234,7 +234,7 @@ class SampleApp final : public Application {
     float friction,
     scene::MaterialProxy const& material
   ) {
-    using namespace scene::component;
+    using namespace ecs::component;
 
     auto const e = instantiateShape(shape, material);
     if (e == entt::null) {
@@ -318,7 +318,7 @@ class SampleApp final : public Application {
     scene::MaterialProxy look = CrateLook(),
     float density = 1000.0f
   ) {
-    using namespace scene::component;
+    using namespace ecs::component;
 
     if (bodies_.size() >= kMaxBodies) {
       return;
@@ -357,7 +357,7 @@ class SampleApp final : public Application {
 
   /* Destroying the instance destroys its body. */
   void removeFallenBodies() {
-    using namespace scene::component;
+    using namespace ecs::component;
     auto& scene = renderer_.scene();
 
     std::erase_if(bodies_, [&](entt::entity e) {
