@@ -3,10 +3,11 @@
 
 /* -------------------------------------------------------------------------- */
 
+#include <string>
 #include <string_view>
+#include <functional>
 #include <future>
 #include <optional>
-#include <string>
 #include <vector>
 
 #include "aer/core/common.h"
@@ -78,6 +79,8 @@ class Renderer {
     void swapIndex() { index = (index + 1u) % swapchain().image_count(); }
   };
 
+  using LoadCallback = std::function<void(entt::entity root, bool success)>;
+
  public:
   Renderer() = default;
   ~Renderer() = default;
@@ -133,18 +136,33 @@ class Renderer {
     scene::LoadOptions = {}
   );
 
-  /* Returns right away an empty instance root the caller can already
-   * move, parent to or destroy. If the loading fails, the root is destroyed. */
+  /* Asynchronous version of `load`.
+   *
+   * Returns right away an empty instance root the caller can move,
+   * parent to or destroy. The file is parsed on a worker thread, then its
+   * content is uploaded and instantiated under that root from `update()`.
+   *
+   * `on_loaded` is called once when done, success or not. It is not called if
+   * the root is destroyed before the load completes. */
   entt::entity loadAsync(
     std::string_view filename,
     entt::entity parent = entt::null,
     mat4 const& local = lina::identity,
-    scene::LoadOptions = {}
+    scene::LoadOptions = {},
+    LoadCallback on_loaded = {}
   );
-  // ----
-  // std::future<std::optional<Asset>> asyncLoad(std::string file); // workers
-  // AssetHandle commit(std::future<...>&); // main thread
-  // ----
+
+  /* True while the instance root is waiting for its async load. */
+  [[nodiscard]]
+  bool isLoading(entt::entity instance_root) const {
+    auto const& reg = scene_tree_.registry;
+    return reg.valid(instance_root)
+        && reg.all_of<ecs::component::Loading>(instance_root);
+  }
+
+  /* Number of async loads not committed yet. */
+  [[nodiscard]]
+  size_t pending_load_count() const noexcept { return pending_loads_.size(); }
 
  public:
   // --- Getters ---
@@ -294,8 +312,9 @@ class Renderer {
 
   /* Assets being loaded by workers, committed from `update()`. */
   struct PendingLoad {
-    entt::entity root{entt::null};      // placeholder instance root
+    entt::entity root{entt::null};
     std::string filename{};
+    LoadCallback on_loaded{};
     std::future<std::optional<scene::Asset>> future{};
   };
   std::vector<PendingLoad> pending_loads_{};

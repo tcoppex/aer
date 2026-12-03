@@ -415,7 +415,8 @@ entt::entity Renderer::loadAsync(
   std::string_view filename,
   entt::entity parent,
   mat4 const& local,
-  scene::LoadOptions options
+  scene::LoadOptions options,
+  LoadCallback on_loaded
 ) {
   auto& reg = scene_tree_.registry;
 
@@ -430,14 +431,16 @@ entt::entity Renderer::loadAsync(
     auto& t = reg.get<ecs::component::Transform>(root);
     lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
     reg.emplace<ecs::component::Instance>(root); // (no asset yet)
+    reg.emplace<ecs::component::Loading>(root);
   }
 
   /* The worker owns its copy of the filename. */
   std::string file(filename);
   pending_loads_.push_back({
-    .root     = root,
-    .filename = file,
-    .future   = utils::RunTaskGeneric<std::optional<scene::Asset>>(
+    .root      = root,
+    .filename  = file,
+    .on_loaded = std::move(on_loaded),
+    .future    = utils::RunTaskGeneric<std::optional<scene::Asset>>(
       [file = std::move(file), options] {
         return scene::LoadGLTF(file, options);
       }
@@ -451,10 +454,16 @@ entt::entity Renderer::loadAsync(
 
 void Renderer::commitPendingLoads() {
   auto& reg = scene_tree_.registry;
-  uint32_t commits = 0u;
+
+  struct Completed {
+    entt::entity root;
+    LoadCallback on_loaded;
+    bool success;
+  };
+  std::vector<Completed> completed{};
 
   for (auto it = pending_loads_.begin();
-       it != pending_loads_.end() && commits < kMaxLoadCommitsPerFrame;
+       it != pending_loads_.end() && completed.size() < kMaxLoadCommitsPerFrame;
   ) {
     if (it->future.wait_for(std::chrono::seconds::zero()) != std::future_status::ready) {
       ++it;
@@ -467,34 +476,42 @@ void Renderer::commitPendingLoads() {
 
     auto asset = job.future.get();
 
-    /* The instance was destroyed while loading: just drop the host data. */
+    /* The instance was destroyed while loading: drop the host data, no notification. */
     if (!reg.valid(job.root)) {
       continue;
     }
 
-    ++commits;
-
+    bool success = false;
     if (!asset) {
       LOGE("[Renderer] loadAsync: failed to load \"{}\".", job.filename);
-      destroyInstance(job.root);
-      continue;
-    }
+    } else {
+      auto const ah = gpu_pool_.uploadAsset(std::move(*asset));
+      auto* da = gpu_pool_.find(ah);
 
-    auto const ah = gpu_pool_.uploadAsset(std::move(*asset));
-    auto* da = gpu_pool_.find(ah);
-
-    if (!da
-     || !da->prefab
-     || !ecs::InstantiateInto(scene_tree_, *da->prefab, ah, job.root))
-    {
-      LOGE("[Renderer] loadAsync: failed to commit \"{}\".", job.filename);
-      if (ah.valid()) {
-        releaseAsset(ah);
+      if (da && da->prefab
+       && ecs::InstantiateInto(scene_tree_, *da->prefab, ah, job.root)) {
+        ++da->instance_count;
+        reg.remove<ecs::component::Loading>(job.root);
+        success = true;
+      } else {
+        LOGE("[Renderer] loadAsync: failed to commit \"{}\".", job.filename);
+        if (ah.valid()) {
+          releaseAsset(ah);
+        }
       }
-      destroyInstance(job.root);
-      continue;
     }
-    ++da->instance_count;
+
+    completed.push_back({job.root, std::move(job.on_loaded), success});
+  }
+
+  /* Notify once the list is stable: callbacks may start new loads or destroy instances. */
+  for (auto& c : completed) {
+    if (c.on_loaded) {
+      c.on_loaded(c.root, c.success);
+    }
+    if (!c.success && reg.valid(c.root)) {
+      destroyInstance(c.root);
+    }
   }
 }
 

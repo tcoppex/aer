@@ -52,6 +52,11 @@ struct Instance {
 
 // ----------------------------------------------------------------------------
 
+/* Tag on an instance root whose asset is still being loaded (see Renderer::loadAsync). */
+struct Loading {};
+
+// ----------------------------------------------------------------------------
+
 struct Renderable {
   AssetHandle asset{};
   uint32_t mesh_index{};
