@@ -7,7 +7,7 @@
 ## Add a sample target and setup their properties.
 function(add_sample dirname)
   set(SAMPLE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/${dirname})
-  set(target ${dirname})
+  get_filename_component(target "${dirname}" NAME)
 
   file(GLOB Source
     ${SAMPLE_PATH}/*.cc
