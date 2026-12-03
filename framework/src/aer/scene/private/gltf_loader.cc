@@ -118,16 +118,55 @@ void ExtractImages(
 
   stbi_set_flip_vertically_on_load(false);
   for (cgltf_size i = 0; i < data->images_count; ++i) {
+    auto const& gl_img = data->images[i];
     auto& image = images.emplace_back();
 
-    cgltf_buffer_view const* view = data->images[i].buffer_view;
-    if (!view || !view->buffer || !view->buffer->data) {
-      LOGW("[GLTF] image {} has no embedded data (external URIs unsupported).", uint32_t(i));
+    cgltf_buffer_view const* view = gl_img.buffer_view;
+    char const* uri = gl_img.uri;
+
+    if (!(view && view->buffer) && !uri) {
+      LOGW("[GLTF] image {} has no buffer or uri.", uint32_t(i));
       continue;
     }
 
-    auto const* bytes = reinterpret_cast<stbi_uc const*>(view->buffer->data) + view->offset;
-    image.asyncLoad(bytes, static_cast<uint32_t>(view->size));
+    if (uri && uri[0] != '\0') {
+      std::string_view uri_view(uri);
+      if (!uri_view.starts_with("data:")) {
+        LOGW("[GLTF] image {} has external URI (unsupported): {}", uint32_t(i), uri);
+        continue;
+      }
+
+      auto const comma = uri_view.find(',');
+      if ( (comma == std::string_view::npos)
+        || !uri_view.substr(0, comma).ends_with(";base64")) {
+        LOGW("[GLTF] image {} has invalid data URI.", uint32_t(i));
+        continue;
+      }
+
+      auto const payload = uri_view.substr(comma + 1);
+      cgltf_size const suffix_size = payload.ends_with("==") ? 2 : payload.ends_with("=") ? 1 : 0;
+      cgltf_size const decoded_size = (payload.size() / 4) * 3 - suffix_size;
+
+      cgltf_options options{};
+      void* decoded = nullptr;
+      auto res = cgltf_load_buffer_base64(&options, decoded_size, payload.data(), &decoded);
+      if (res != cgltf_result_success) {
+        LOGW("[GLTF] image {} failed to decode data URI.", uint32_t(i));
+        continue;
+      }
+      std::vector<uint8_t> bytes(
+        static_cast<uint8_t const*>(decoded),
+        static_cast<uint8_t const*>(decoded) + decoded_size
+      );
+      image.asyncLoad(std::move(bytes));
+      free(decoded);
+    } else if (view->buffer->data) {
+      auto const* bytes = reinterpret_cast<stbi_uc const*>(view->buffer->data) + view->offset;
+      image.asyncLoad(bytes, static_cast<uint32_t>(view->size));
+    } else {
+      LOGW("[GLTF] image {} has no embedded data.", uint32_t(i));
+      continue;
+    }
   }
 }
 
