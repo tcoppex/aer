@@ -27,9 +27,10 @@ class SampleApp final : public Application {
   // A walking cycle of the genan asset.
   static constexpr size_t kDefaultClip    = 19u;
   static constexpr float  kClipFade       = 0.25f;
-  static constexpr float  kFloorHalfSize  = 0.75f;
+  static constexpr float  kFloorHalfSize  = 1.5f;
   static constexpr float  kBallRadius     = 0.12f;
   static constexpr float  kKillHeight     = -20.0f;
+  static constexpr float  kHitMargin      = 0.015f;
   static constexpr size_t kMaxBalls       = 24u;
 
   static
@@ -145,7 +146,7 @@ class SampleApp final : public Application {
     return createCharacter();
   }
 
-  void update(float const) final {
+  void update(float const dt) final {
     if (Events::Get().keyPressed(Key_R)) {
       auto& ragdoll = renderer_.ragdoll();
       if (!ragdoll.isActive(character_)) {
@@ -157,6 +158,9 @@ class SampleApp final : public Application {
 
     if (Events::Get().keyPressed(Key_Space)) {
       shoot();
+    }
+    if (lethal_balls_) {
+      activateOnBallHit(dt);
     }
     removeFallenBalls();
   }
@@ -232,7 +236,8 @@ class SampleApp final : public Application {
 
       ImGui::SeparatorText("Shoot (Space)");
       ImGui::SliderFloat("Speed (m/s)", &shoot_speed_, 2.0f, 40.0f, "%.1f");
-      if (ImGui::Button("Shoot")) {
+      ImGui::Checkbox("Lethal balls", &lethal_balls_);
+      if (ImGui::Button("Shoot (space)")) {
         shoot();
       }
 
@@ -298,6 +303,7 @@ class SampleApp final : public Application {
       .friction = 0.6f,
     });
     hierarchy.registry.emplace<RigidBody>(e, RigidBody{
+      .quality = physics::MotionQuality::Continuous,
       .density = 2000.0f,
       .linear_velocity = shoot_speed_ * direction,
     });
@@ -315,6 +321,48 @@ class SampleApp final : public Application {
       renderer_.destroyInstance(e);
     }
     balls_.clear();
+  }
+
+  /* Activates the ragdoll when a ball is about to touch one of its bodies.
+   *
+   * The ball is swept along its path over the coming physics step. Activating
+   * one step *before* the contact lets the ball meet dynamic bodies, so the
+   * solver gives them its momentum. */
+  void activateOnBallHit(float dt) {
+    using namespace ecs::component;
+
+    auto& registry = renderer_.scene().registry;
+    auto& ragdoll = renderer_.ragdoll();
+    if (!hasRagdoll() || ragdoll.isActive(character_)) {
+      return;
+    }
+
+    auto const& world = renderer_.physics().world();
+    float const look_ahead = std::max(dt, physics::WorldSettings{}.fixed_timestep);
+
+    // The bodies of a ragdoll carry their instance as user data.
+    auto const owner = static_cast<uint64_t>(entt::to_integral(character_));
+
+    for (auto const e : balls_) {
+      auto const* body = registry.try_get<PhysicsBody>(e);
+      if (!body || body->id == physics::kInvalidBodyId) {
+        continue;   // not simulated yet
+      }
+
+      auto const hits = world.sweepBody(
+        body->id, look_ahead * world.linearVelocity(body->id), kHitMargin
+      );
+      bool const hit_character = std::any_of(hits.begin(), hits.end(), [&](auto const& hit) {
+        return world.userData(hit.body) == owner;
+      });
+
+      if (hit_character) {
+        if (!ragdoll.activate(character_)) {
+          LOGW("The ragdoll could not be activated.");
+        }
+        return;
+      }
+    }
   }
 
   void removeFallenBalls() {
@@ -377,6 +425,7 @@ class SampleApp final : public Application {
   AssetHandle ball_asset_{};
   std::vector<entt::entity> balls_{};
   float shoot_speed_{18.0f};
+  bool lethal_balls_{true};
 
   AssetHandle asset_{};
   entt::entity character_{entt::null};
@@ -385,7 +434,7 @@ class SampleApp final : public Application {
   int clip_{0};
   float speed_{1.0f};
 
-  float radius_scale_{1.0f};
+  float radius_scale_{1.25f};
 };
 
 // ----------------------------------------------------------------------------
