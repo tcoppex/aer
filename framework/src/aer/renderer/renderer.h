@@ -4,6 +4,10 @@
 /* -------------------------------------------------------------------------- */
 
 #include <string_view>
+#include <future>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
@@ -12,6 +16,8 @@
 #include "aer/platform/vulkan/command_encoder.h"
 
 #include "aer/scene/load_options.h"
+#include "aer/scene/asset.h"
+
 #include "aer/ecs/hierarchy.h"
 #include "aer/ecs/animation/animation_system.h"
 #include "aer/ecs/physics/physics_system.h"
@@ -44,6 +50,9 @@ class Renderer {
   static constexpr VkClearValue kDefaultColorClearValue{{
     .float32 = {1.0f, 0.25f, 0.75f, 1.0f}
   }};
+
+  /* Max number of finished async loads uploaded to the GPU per frame. */
+  static constexpr uint32_t kMaxLoadCommitsPerFrame = 1u;
 
  public:
   struct FrameHandler {
@@ -124,6 +133,14 @@ class Renderer {
     scene::LoadOptions = {}
   );
 
+  /* Returns right away an empty instance root the caller can already
+   * move, parent to or destroy. If the loading fails, the root is destroyed. */
+  entt::entity loadAsync(
+    std::string_view filename,
+    entt::entity parent = entt::null,
+    mat4 const& local = lina::identity,
+    scene::LoadOptions = {}
+  );
   // ----
   // std::future<std::optional<Asset>> asyncLoad(std::string file); // workers
   // AssetHandle commit(std::future<...>&); // main thread
@@ -234,6 +251,9 @@ class Renderer {
 
   void updatePhysicsDebugDraw(Camera const& camera);
 
+  /* Upload and instantiate the async loads completed by the workers. */
+  void commitPendingLoads();
+
   /* Blit the main rt color to the swapchain */
   void blitColorToSwapchain(FrameHandler const& frame_handler);
 
@@ -271,6 +291,14 @@ class Renderer {
   Tonemapping tonemapping_{Tonemapping::PBRNeutral};
 
   // --- Scene ---
+
+  /* Assets being loaded by workers, committed from `update()`. */
+  struct PendingLoad {
+    entt::entity root{entt::null};      // placeholder instance root
+    std::string filename{};
+    std::future<std::optional<scene::Asset>> future{};
+  };
+  std::vector<PendingLoad> pending_loads_{};
 
   /* Scene shaders + materials parameters */
   MaterialFxRegistry material_fx_registry_{};

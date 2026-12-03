@@ -1,4 +1,5 @@
 #include <cmath>
+#include <chrono>
 
 #include "aer/renderer/renderer.h"
 #include "aer/renderer/render_context.h"
@@ -160,7 +161,11 @@ void Renderer::release() {
     return;
   }
   context_ptr_->deviceWaitIdle();
-  if (skybox_initialized_) { skybox_.release(); }
+
+  pending_loads_.clear();
+  if (skybox_initialized_) {
+    skybox_.release();
+  }
   debug_draw_.release();
   ragdoll_system_.release();
   physics_system_.release();
@@ -406,8 +411,100 @@ entt::entity Renderer::load(
 
 // ----------------------------------------------------------------------------
 
+entt::entity Renderer::loadAsync(
+  std::string_view filename,
+  entt::entity parent,
+  mat4 const& local,
+  scene::LoadOptions options
+) {
+  auto& reg = scene_tree_.registry;
+
+  if (parent != entt::null && !reg.valid(parent)) {
+    LOGE("[Renderer] loadAsync: invalid parent entity.");
+    return entt::null;
+  }
+
+  /* Placeholder: an empty instance root, filled once the asset is committed. */
+  auto const root = scene_tree_.createStagingEntity<>(parent);
+  {
+    auto& t = reg.get<ecs::component::Transform>(root);
+    lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
+    reg.emplace<ecs::component::Instance>(root); // (no asset yet)
+  }
+
+  /* The worker owns its copy of the filename. */
+  std::string file(filename);
+  pending_loads_.push_back({
+    .root     = root,
+    .filename = file,
+    .future   = utils::RunTaskGeneric<std::optional<scene::Asset>>(
+      [file = std::move(file), options] {
+        return scene::LoadGLTF(file, options);
+      }
+    ),
+  });
+
+  return root;
+}
+
+// ----------------------------------------------------------------------------
+
+void Renderer::commitPendingLoads() {
+  auto& reg = scene_tree_.registry;
+  uint32_t commits = 0u;
+
+  for (auto it = pending_loads_.begin();
+       it != pending_loads_.end() && commits < kMaxLoadCommitsPerFrame;
+  ) {
+    if (it->future.wait_for(std::chrono::seconds::zero()) != std::future_status::ready) {
+      ++it;
+      continue;
+    }
+
+    /* Take the job out of the list before touching the scene. */
+    PendingLoad job = std::move(*it);
+    it = pending_loads_.erase(it);
+
+    auto asset = job.future.get();
+
+    /* The instance was destroyed while loading: just drop the host data. */
+    if (!reg.valid(job.root)) {
+      continue;
+    }
+
+    ++commits;
+
+    if (!asset) {
+      LOGE("[Renderer] loadAsync: failed to load \"{}\".", job.filename);
+      destroyInstance(job.root);
+      continue;
+    }
+
+    auto const ah = gpu_pool_.uploadAsset(std::move(*asset));
+    auto* da = gpu_pool_.find(ah);
+
+    if (!da
+     || !da->prefab
+     || !ecs::InstantiateInto(scene_tree_, *da->prefab, ah, job.root))
+    {
+      LOGE("[Renderer] loadAsync: failed to commit \"{}\".", job.filename);
+      if (ah.valid()) {
+        releaseAsset(ah);
+      }
+      destroyInstance(job.root);
+      continue;
+    }
+    ++da->instance_count;
+  }
+}
+
+// ----------------------------------------------------------------------------
+
 void Renderer::update(Camera const& camera, float elapsed_time) {
   RendererFlags renderer_flags{};
+
+  /* Instantiate the assets finished loading in the background. */
+  commitPendingLoads();
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);

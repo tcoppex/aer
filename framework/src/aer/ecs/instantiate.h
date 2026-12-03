@@ -22,6 +22,18 @@ entt::entity Instantiate(
   int scene_index = -1
 );
 
+/* Populate an existing entity with the prefab nodes and mark it as an instance
+ * of `asset` (replacing any previous Instance component, e.g. a loading placeholder).
+ * Returns false on failure, in which case the entity is left untouched. */
+[[nodiscard]]
+bool InstantiateInto(
+  Hierarchy&,
+  scene::Prefab const&,
+  AssetHandle,
+  entt::entity instance_root,
+  int scene_index = -1
+);
+
 } // namespace "ecs"
 
 #endif // AER_ECS_INSTANTIATE_H_
