@@ -42,6 +42,7 @@ cmake --build build --config Release
  * libfmt 12.0.0
  * ImGUI v1.92.3-docking
  * cgltf 1.15
+ * meshoptimizer v1.3
  * miniply 1.10
  * MikkTSpace
  * linalg v2.2

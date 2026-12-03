@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include "aer/scene/private/gltf_loader.h"
+#include "aer/scene/private/decompress_helpers.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -30,6 +31,13 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
   result = cgltf_load_buffers(&options, data, filename.data());
   if (cgltf_result_success != result) {
     LOGE("GLTF: failed to load buffers in \"{}\" {}.\n", basename, (int)result);
+    cgltf_free(data);
+    return {};
+  }
+
+  // Inflate EXT_meshopt_compression views so the loader only sees regular buffer views.
+  if (!internal::gltf_loader::DecompressMeshoptBufferViews(data)) {
+    LOGE("GLTF: failed to decompress buffer views in \"{}\".\n", basename);
     cgltf_free(data);
     return {};
   }
