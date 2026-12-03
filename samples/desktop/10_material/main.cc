@@ -31,7 +31,19 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/rogland_clear_night_2k.hdr");
 
     /* Load a glTF Scene. */
-    renderer_.load(ASSETS_DIR "models/AlphaBlendModeTest.glb");
+#if 0
+    model = renderer_.load(ASSETS_DIR "models/AlphaBlendModeTest.glb");
+#else
+    model_ = renderer_.loadAsync(
+      ASSETS_DIR "models/AlphaBlendModeTest.glb",
+      entt::null,
+      lina::identity,
+      {},
+      [](entt::entity, bool success) {
+        LOGI("AlphaBlendModeTest: {}", success ? "ready" : "failed");
+      }
+    );
+#endif
 
     return true;
   }
@@ -80,12 +92,18 @@ class SampleApp final : public Application {
       if (ImGui::SliderFloat("Sky intensity", &sky_intensity, 0.0f, 4.0f)) {
         renderer_.skybox().set_hdr_intensity(sky_intensity);
       }
+
+      ImGui::Separator();
+      if (renderer_.isLoading(model_)) {
+        ImGui::TextUnformatted("Loading model...");
+      }
     }
     ImGui::End();
   }
 
  private:
   ArcBallController arcball_controller_{};
+  entt::entity model_{entt::null};
 };
 
 // ----------------------------------------------------------------------------
