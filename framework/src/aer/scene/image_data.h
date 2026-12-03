@@ -71,6 +71,7 @@ struct ImageData {
       pixels_.reset(pixels_data);
       comp_bytesize_ = 1u;
     }
+    clearInternals();
     return nullptr != pixels_data;
   }
 
@@ -89,6 +90,7 @@ struct ImageData {
       pixels_.reset(pixels_data);
       comp_bytesize_ = 4u;
     }
+    clearInternals();
     return nullptr != pixels_data;
   }
 
@@ -112,6 +114,14 @@ struct ImageData {
         return load(buffer_data, buffer_size);
       });
     }
+  }
+
+  void asyncLoad(std::vector<uint8_t>&& encoded_bytes) {
+    encoded_bytes_ = std::move(encoded_bytes);
+    asyncLoad(
+      encoded_bytes_.data(),
+      static_cast<uint32_t>(encoded_bytes_.size())
+    );
   }
 
   bool getAsyncResult() {
@@ -145,10 +155,16 @@ struct ImageData {
   bool retrieveImageInfo(stbi_uc const *buffer_data, int buffer_size) {
     return 0 < stbi_info_from_memory(buffer_data, buffer_size, &width, &height, &channels);
   }
+  
+  void clearInternals() {
+    encoded_bytes_.clear();
+  }
 
   std::unique_ptr<uint8_t, decltype(&stbi_image_free)> pixels_{nullptr, stbi_image_free}; //
   std::future<bool> async_result_;
   uint32_t comp_bytesize_{1u};
+
+  std::vector<uint8_t> encoded_bytes_{};
 };
 
 /* -------------------------------------------------------------------------- */
