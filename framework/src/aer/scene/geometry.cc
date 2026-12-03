@@ -74,6 +74,9 @@ class Builder {
     uint32_t const base   = static_cast<uint32_t>(samples_.size());
     uint32_t const stride = cols + 1u;
 
+    samples_.reserve((rows+1) * (cols+1));
+    indices_.reserve(2u * rows * cols);
+
     for (uint32_t r = 0; r <= rows; ++r) {
       for (uint32_t c = 0; c <= cols; ++c) {
         samples_.push_back(fn(static_cast<float>(c) / cols, static_cast<float>(r) / rows));
@@ -89,7 +92,7 @@ class Builder {
     }
   }
 
-  void finish(Geometry& geo) const;
+  void finish(Geometry& geo, bool build_tangents = true) const;
 
  private:
   /* Front faces follow the vertex normal of `a`; degenerate triangles are dropped. */
@@ -112,7 +115,9 @@ class Builder {
   std::vector<uint32_t> indices_{};
 };
 
-void Builder::finish(Geometry& geo) const {
+// ----------------------------------------------------------------------------
+
+void Builder::finish(Geometry& geo, bool build_tangents) const {
   std::vector<Vertex_t> vertices{};
   vertices.reserve(samples_.size());
   for (auto const& s : samples_) {
@@ -154,7 +159,10 @@ void Builder::finish(Geometry& geo) const {
     },
   });
 
-  geo.recalculateTangents();
+  // [costly]
+  if (build_tangents) {
+    geo.recalculateTangents();
+  }
 }
 
 } // namespace
@@ -196,7 +204,7 @@ void Geometry::MakePlane(Geometry &geo, float size, uint32_t resx, uint32_t resy
     Vec3 const p{ size * (u - 0.5f), 0.0f, size * (v - 0.5f) };
     return Sample{ p, { 0.0f, 1.0f, 0.0f }, { u, 1.0f - v } };
   });
-  b.finish(geo);
+  b.finish(geo, false);
 }
 
 // ----------------------------------------------------------------------------
