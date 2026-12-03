@@ -15,6 +15,11 @@
 #include "aer/physics/private/jolt_shapes.h"
 #include "aer/physics/private/jolt_debug_renderer.h"
 
+#include <Jolt/Physics/Body/BodyFilter.h>
+#include <Jolt/Physics/Body/BodyLock.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
+#include <Jolt/Physics/Collision/Shape/Shape.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
@@ -85,6 +90,11 @@ JPH::EMotionType ToJolt(MotionType motion) {
     case MotionType::Dynamic:   return JPH::EMotionType::Dynamic;
   }
   return JPH::EMotionType::Static;
+}
+
+JPH::EMotionQuality ToJolt(MotionQuality quality) {
+  return (quality == MotionQuality::Continuous) ? JPH::EMotionQuality::LinearCast
+                                                : JPH::EMotionQuality::Discrete;
 }
 
 /* Unit axis and a normal made perpendicular to it. */
@@ -409,6 +419,7 @@ BodyId PhysicsWorld::createBody(BodyDesc const& desc) {
     ToJolt(desc.motion),
     is_static ? layers::kStatic : layers::kMoving
   );
+  settings.mMotionQuality  = ToJolt(desc.quality);
   settings.mLinearVelocity = ToJolt(desc.linear_velocity);
   settings.mFriction       = desc.friction;
   settings.mRestitution    = desc.restitution;
@@ -566,6 +577,57 @@ bool PhysicsWorld::isActive(BodyId id) const {
 
 uint64_t PhysicsWorld::userData(BodyId id) const {
   return (impl_ && id != kInvalidBodyId) ? impl_->bodies().GetUserData(ToJolt(id)) : 0u;
+}
+
+// ----------------------------------------------------------------------------
+
+std::vector<SweepHit> PhysicsWorld::sweepBody(
+  BodyId id,
+  vec3 const& displacement,
+  float margin
+) const {
+  std::vector<SweepHit> hits{};
+  if (!impl_ || id == kInvalidBodyId) {
+    return hits;
+  }
+
+  // The shape and the pose are copied, so the body is not locked during the query.
+  JPH::RefConst<JPH::Shape> shape{};
+  JPH::RMat44 transform = JPH::RMat44::sIdentity();
+  {
+    JPH::BodyLockRead lock(impl_->system.GetBodyLockInterface(), ToJolt(id));
+    if (!lock.Succeeded()) {
+      return hits;
+    }
+    shape     = lock.GetBody().GetShape();
+    transform = lock.GetBody().GetWorldTransform();
+  }
+
+  auto const cast = JPH::RShapeCast::sFromWorldTransform(
+    shape.GetPtr(), JPH::Vec3::sReplicate(1.0f), transform, ToJolt(displacement)
+  );
+
+  JPH::ShapeCastSettings settings{};
+  settings.mExtraConvexRadius = std::max(margin, 0.0f);
+  settings.mBackFaceModeConvex = JPH::EBackFaceMode::CollideWithBackFaces;
+
+  JPH::AllHitCollisionCollector<JPH::CastShapeCollector> collector{};
+  impl_->system.GetNarrowPhaseQuery().CastShape(
+    cast,
+    settings,
+    cast.mCenterOfMassStart.GetTranslation(),
+    collector,
+    JPH::BroadPhaseLayerFilter{},
+    JPH::ObjectLayerFilter{},
+    JPH::IgnoreSingleBodyFilter(ToJolt(id))
+  );
+  collector.Sort();
+
+  hits.reserve(collector.mHits.size());
+  for (auto const& hit : collector.mHits) {
+    hits.push_back({ hit.mBodyID2.GetIndexAndSequenceNumber(), hit.mFraction });
+  }
+  return hits;
 }
 
 // ----------------------------------------------------------------------------

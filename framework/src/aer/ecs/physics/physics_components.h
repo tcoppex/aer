@@ -24,6 +24,7 @@ struct Collider {
 /* Makes the entity move (absent = static). */
 struct RigidBody {
   physics::MotionType motion{physics::MotionType::Dynamic};
+  physics::MotionQuality quality{physics::MotionQuality::Discrete};   // Continuous for fast bodies
   float density{1000.0f};   // kg/m^3
   vec3 linear_velocity{};   // initial velocity
 };

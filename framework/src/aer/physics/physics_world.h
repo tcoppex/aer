@@ -2,6 +2,7 @@
 #define AER_PHYSICS_PHYSICS_WORLD_H_
 
 #include <memory>
+#include <vector>
 
 #include "aer/core/common.h"
 #include "aer/physics/physics_types.h"
@@ -96,6 +97,17 @@ class PhysicsWorld {
 
   [[nodiscard]]
   uint64_t userData(BodyId id) const;
+
+  // --- Queries ---
+
+  /* Casts the shape of a body along `displacement` and returns the bodies
+   * it would meet, nearest first. */
+  [[nodiscard]]
+  std::vector<SweepHit> sweepBody(
+    BodyId id,
+    vec3 const& displacement,
+    float margin = 0.0f
+  ) const;
 
   // --- Constraints ---
 

@@ -104,6 +104,7 @@ void PhysicsSystem::createPendingBodies() {
 
     if (auto const* rigid = reg.try_get<component::RigidBody>(e)) {
       desc.motion          = rigid->motion;
+      desc.quality         = rigid->quality;
       desc.density         = rigid->density;
       desc.linear_velocity = rigid->linear_velocity;
     } else {

@@ -79,6 +79,12 @@ enum class MotionType : uint8_t {
   Dynamic,    // fully simulated
 };
 
+/* How well a moving body detects collisions at high velocity. */
+enum class MotionQuality : uint8_t {
+  Discrete,     // cheapest (but fast bodies can pass through thin bodies)
+  Continuous,   // costlier
+};
+
 // ----------------------------------------------------------------------------
 
 struct BoxShape {
@@ -101,6 +107,7 @@ using ShapeDesc = std::variant<BoxShape, SphereShape, CapsuleShape>;
 struct BodyDesc {
   ShapeDesc         shape{BoxShape{}};
   MotionType        motion{MotionType::Dynamic};
+  MotionQuality     quality{MotionQuality::Discrete};
   vec3              position{};
   quat              rotation{lina::identity};
   vec3              linear_velocity{};
@@ -115,6 +122,11 @@ struct BodyDesc {
 struct BodyPose {
   vec3 position{};
   quat rotation{lina::identity};
+};
+
+struct SweepHit {
+  BodyId body{kInvalidBodyId};
+  float  fraction{0.0f};    // along the displacement (0 = touching)
 };
 
 // ----------------------------------------------------------------------------
