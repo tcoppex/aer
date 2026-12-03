@@ -351,16 +351,18 @@ bool AppendPrimitiveIndices(
     LOGW("[GLTF] Invalid buffer view for indices.");
     return false;
   }
-  if (view->has_meshopt_compression) {
-    HLOGW("[GLTF] EXT_meshopt_compression is not supported.");
+
+  auto const* view_data = cgltf_buffer_view_data(view);
+  if (!view_data) {
+    LOGW("[GLTF] Indices buffer view has no data.");
     return false;
   }
 
   size_t const index_size = cgltf_component_size(accessor->component_type);
-  size_t const stride     = accessor->stride ? accessor->stride : index_size;
+  size_t const stride = accessor->stride ? accessor->stride : index_size;
 
-  auto const* src = reinterpret_cast<std::byte const*>(view->buffer->data)
-                  + view->offset + accessor->offset;
+  auto const* src = reinterpret_cast<std::byte const*>(view_data)
+                  + accessor->offset;
 
   primitive.indexCount = static_cast<uint32_t>(accessor->count);
 
@@ -368,13 +370,17 @@ bool AppendPrimitiveIndices(
     std::vector<uint32_t> indices(accessor->count);
     for (size_t i = 0; i < accessor->count; ++i) {
       if (format == Geometry::IndexFormat::U16) {
-        uint16_t v; std::memcpy(&v, src + i * stride, sizeof(v)); indices[i] = v;
+        uint16_t v;
+        std::memcpy(&v, src + i * stride, sizeof(v));
+        indices[i] = v;
       } else {
         indices[i] = static_cast<uint8_t>(src[i * stride]);
       }
     }
     mesh.set_index_format(Geometry::IndexFormat::U32);
-    primitive.indexOffset = mesh.addIndicesData(std::as_bytes(std::span(indices)));
+    primitive.indexOffset = mesh.addIndicesData(
+      std::as_bytes(std::span(indices))
+    );
   } else {
     if (mesh.index_count() > 0 && mesh.index_format() != format) {
       LOGW("[GLTF] Primitives of a mesh use different index formats.");
@@ -407,7 +413,9 @@ bool AppendPrimitiveRestructured(
     if (prim.indices) {
       mesh.set_index_format(Geometry::IndexFormat::U32);
       primitive.indexCount  = static_cast<uint32_t>(indices.size());
-      primitive.indexOffset = mesh.addIndicesData(std::as_bytes(std::span(indices)));
+      primitive.indexOffset = mesh.addIndicesData(
+        std::as_bytes(std::span(indices))
+      );
     }
   } else {
     ExtractPrimitiveVertices(prim, vertices);
@@ -489,13 +497,14 @@ bool AppendPrimitiveRaw(
       continue;
     }
     auto const* accessor = attribute.data;
-    auto const* view     = accessor->buffer_view;
     primitive.vertexCount = static_cast<uint32_t>(accessor->count);
 
     uint64_t offset{};
     if (is_flat(accessor)) {
-      auto const* base = reinterpret_cast<std::byte const*>(view->buffer->data)
-                       + view->offset + accessor->offset;
+      auto const* view = accessor->buffer_view;
+      auto const* view_data = cgltf_buffer_view_data(view);
+      auto const* base = reinterpret_cast<std::byte const*>(view_data)
+                       + accessor->offset;
       offset = mesh.addVerticesData(std::span(base, view->size - accessor->offset));
       accessor_offsets[accessor] = offset;
     } else {

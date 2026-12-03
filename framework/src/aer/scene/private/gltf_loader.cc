@@ -129,7 +129,10 @@ void ExtractImages(
       continue;
     }
 
-    if (uri && uri[0] != '\0') {
+    if (uri && uri[0] != '\0')
+    {
+      // > Data is encoded inside the URI (not externally).
+
       std::string_view uri_view(uri);
       if (!uri_view.starts_with("data:")) {
         LOGW("[GLTF] image {} has external URI (unsupported): {}", uint32_t(i), uri);
@@ -160,10 +163,15 @@ void ExtractImages(
       );
       image.asyncLoad(std::move(bytes));
       free(decoded);
-    } else if (view->buffer->data) {
-      auto const* bytes = reinterpret_cast<stbi_uc const*>(view->buffer->data) + view->offset;
+    }
+    else if (auto const* bytes = view ? cgltf_buffer_view_data(view) : nullptr)
+    {
+      // > Data is inside the buffer view.
+
       image.asyncLoad(bytes, static_cast<uint32_t>(view->size));
-    } else {
+    }
+    else
+    {
       LOGW("[GLTF] image {} has no embedded data.", uint32_t(i));
       continue;
     }
