@@ -8,6 +8,7 @@
 #include <functional>
 #include <future>
 #include <optional>
+#include <unordered_map>
 #include <vector>
 
 #include "aer/core/common.h"
@@ -259,6 +260,24 @@ class Renderer {
   bool setSkybox(std::string_view hdr_filename, float hdr_intensity = 1.0f);
 
  private:
+  /* Cache key of the assets loaded by `load` / `loadAsync`. */
+  struct AssetKey {
+    std::string filename{};
+    scene::LoadOptions options{};
+    bool operator==(AssetKey const&) const = default;
+  };
+
+  struct AssetKeyHash {
+    size_t operator()(AssetKey const& k) const noexcept {
+      size_t h = std::hash<std::string>{}(k.filename);
+      h = utils::HashCombine(h, k.options.keep_raw_attributes);
+      h = utils::HashCombine(h, k.options.keep_indexing_format);
+      h = utils::HashCombine(h, k.options.load_animations);
+      h = utils::HashCombine(h, k.options.animation_framerate);
+      return h;
+    }
+  };
+
   void initViewResources();
 
   void releaseViewResources();
@@ -267,6 +286,10 @@ class Renderer {
 
   /* Upload and instantiate the async loads completed by the workers. */
   void commitPendingLoads(float time);
+
+  /* Handle of the cached asset for `key`, invalid if none (or released since). */
+  [[nodiscard]]
+  AssetHandle findCachedAsset(AssetKey const& key);
 
   /* Blit the main rt color to the swapchain */
   void blitColorToSwapchain(FrameHandler const& frame_handler);
@@ -314,11 +337,15 @@ class Renderer {
   /* Assets being loaded by workers, committed from `update()`. */
   struct PendingLoad {
     entt::entity root{entt::null};
-    std::string filename{};
+    AssetKey key{};
     LoadCallback on_loaded{};
+    AssetHandle cached{};
     std::future<std::optional<scene::Asset>> future{};
   };
   std::vector<PendingLoad> pending_loads_{};
+
+  /* Assets loaded by `load` / `loadAsync`, by (filename, options). */
+  std::unordered_map<AssetKey, AssetHandle, AssetKeyHash> asset_cache_{};
 
   /* Scene shaders + materials parameters */
   MaterialFxRegistry material_fx_registry_{};
