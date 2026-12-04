@@ -119,7 +119,13 @@ class SampleApp final : public Application {
     auto const& E = Events::Get();
     for (auto const& fn : E.droppedFilenames()) {
       if (fn.ends_with(".glb")) {
-        renderer_.loadAsync(fn);
+        mat4 placement = lina::identity;
+        placement[3] = vec4(next_x_, 0.0f, 0.0f, 1.0f);
+        model_ = renderer_.loadAsync(fn, entt::null, placement, {},
+          [this](entt::entity e, bool success) {
+            if (success) { next_x_ += 2.0f; }
+          }
+        );
       }
     }
   }
@@ -127,6 +133,7 @@ class SampleApp final : public Application {
  private:
   ArcBallController arcball_controller_{};
   entt::entity model_{entt::null};
+  float next_x_{0.0f};
 };
 
 // ----------------------------------------------------------------------------
