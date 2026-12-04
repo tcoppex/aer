@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "aer/application.h"
+#include "aer/core/events.h"
 #include "aer/core/arcball_controller.h"
 #include "aer/ecs/animation/animation_components.h"
 #include "aer/ecs/animation/animation_system.h"
@@ -251,6 +252,7 @@ class SampleApp final : public Application {
       // ---------------------
       // Hands    : joints 28 / 29
       // Foot     : joints 3 / 6
+      // Spring   : joint 30 (end 31)
       // Idle     : clips 0-18
       // Walking  : clips 19-36
       // Running  : clips 37-49
@@ -268,17 +270,37 @@ class SampleApp final : public Application {
   }
 
   void update(float const /*dt*/) final {
-    auto& debug = renderer_.debug_draw();
+    // Register debug drawings.
+    {
+      auto& debug = renderer_.debug_draw();
 
-    if (show_ground_) {
-      drawGround(debug);
+      if (show_ground_) {
+        drawGround(debug);
+      }
+      if (show_skeleton_) {
+        drawSkeleton(debug);
+      }
+      drawIKTargets(debug);
+      drawChainTargets(debug);
+      drawLookTargets(debug);
     }
-    if (show_skeleton_) {
-      drawSkeleton(debug);
+
+    auto const& E = Events::Get();
+
+    // Cycle through animation clips.
+    {
+      auto& c = characters_[current_];
+
+      int sign = static_cast<int>(E.keyPressed(Key_K))
+               - static_cast<int>(E.keyPressed(Key_J));
+
+      if (sign != 0) {
+        c.clip = static_cast<int>(
+          (clip_names_.size() + c.clip + sign) % clip_names_.size()
+        );
+        play(c);
+      }
     }
-    drawIKTargets(debug);
-    drawChainTargets(debug);
-    drawLookTargets(debug);
   }
 
   void buildUI() final {
