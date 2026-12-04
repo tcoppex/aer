@@ -94,21 +94,22 @@ void Skybox::init(RenderContext& context) {
 
   /* Create the render pipeline */
   {
-    auto shaders{context.createShaderModules(FRAMEWORK_COMPILED_SHADERS_DIR "skybox/", {
-      "skybox.vert.glsl",
-      "skybox.frag.glsl",
-    })};
+    auto shader = context.createShaderModule(
+      FRAMEWORK_COMPILED_SHADERS_DIR "skybox/skybox.slang"
+    );
 
     /* Setup the graphics pipeline. */
     graphics_pipeline_ = context.createGraphicsPipeline(pipeline_layout_, {
       .vertex = {
-        .module = shaders[0u].handle,
+        .module = shader.handle,
+        .entryPoint = "vertexMain",
         .buffers = CreatePipelineVertexBufferDescriptors(cube_, {
           { Geometry::AttributeType::Position, shader_interop::skybox::kAttribLocation_Position },
         }),
       },
       .fragment = {
-        .module = shaders[1u].handle,
+        .module = shader.handle,
+        .entryPoint = "fragmentMain",
         .targets = {
           {
             .writeMask = VK_COLOR_COMPONENT_R_BIT
@@ -129,7 +130,7 @@ void Skybox::init(RenderContext& context) {
       }
     });
 
-    context.releaseShaderModules(shaders);
+    context.releaseShaderModule(shader);
   }
 }
 
@@ -263,7 +264,7 @@ void Skybox::computeSpecularBRDFLookup() {
     }
 
     std::string shader_name() const final {
-      return FRAMEWORK_COMPILED_SHADERS_DIR "skybox/integrate_brdf.comp.glsl";
+      return FRAMEWORK_COMPILED_SHADERS_DIR "skybox/integrate_brdf.slang";
     }
 
     std::vector<VkPushConstantRange> push_constant_ranges() const final {
