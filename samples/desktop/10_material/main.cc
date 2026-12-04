@@ -8,6 +8,7 @@
 
 #include "aer/application.h"
 #include "aer/core/arcball_controller.h"
+#include "aer/core/events.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -53,12 +54,7 @@ class SampleApp final : public Application {
     {
       ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
       ImGui::Separator();
-
-      /* Display transform. */
-      float ev = renderer_.exposure();
-      if (ImGui::SliderFloat("Exposure (EV)", &ev, -6.0f, 6.0f)) {
-        renderer_.set_exposure(ev);
-      }
+      // ----------------------------------
 
       struct Operator { char const* name; Tonemapping value; };
       static constexpr Operator kOperators[] = {
@@ -87,18 +83,45 @@ class SampleApp final : public Application {
         ImGui::EndCombo();
       }
 
+      float ev = renderer_.exposure();
+      if (ImGui::SliderFloat("Exposure (EV)", &ev, -6.0f, 6.0f)) {
+        renderer_.set_exposure(ev);
+      }
+
       /* Background only brightness (the lighting is not affected). */
       float sky_intensity = renderer_.skybox().hdr_intensity();
       if (ImGui::SliderFloat("Sky intensity", &sky_intensity, 0.0f, 4.0f)) {
         renderer_.skybox().set_hdr_intensity(sky_intensity);
       }
-
       ImGui::Separator();
+      // ----------------------------------
+
+      /* Screen-door fade of the geometry close to the camera. */
+      {
+        auto fade = renderer_.near_fade();
+        bool changed = ImGui::SliderFloat("Fade hidden dist.",  &fade.x, 0.0f, 10.0f);
+        changed     |= ImGui::SliderFloat("Fade visible dist.", &fade.y, 0.0f, 10.0f);
+        if (changed) {
+          renderer_.set_near_fade(fade.x, fade.y);
+        }
+      }
+      ImGui::Separator();
+      // ----------------------------------
+
       if (renderer_.isLoading(model_)) {
         ImGui::TextUnformatted("Loading model...");
       }
     }
     ImGui::End();
+  }
+
+  void update(float const /*dt*/) {
+    auto const& E = Events::Get();
+    for (auto const& fn : E.droppedFilenames()) {
+      if (fn.ends_with(".glb")) {
+        renderer_.loadAsync(fn);
+      }
+    }
   }
 
  private:
