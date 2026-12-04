@@ -66,14 +66,49 @@ class Hierarchy {
     >(parent);
   }
 
-  template<typename... Components>
+  template<typename... Components> [[nodiscard]]
   decltype(auto) get(entt::entity e) {
     return registry.get<Components...>(e);
   }
 
-  template<typename... Components>
+  template<typename... Components> [[nodiscard]]
   decltype(auto) get(entt::entity e) const {
     return registry.get<Components...>(e);
+  }
+  template <typename Component> [[nodiscard]]
+  bool hasComponent() const noexcept {
+    auto const* pool = registry.storage<Component>();
+    return pool != nullptr && !pool->empty();
+  }
+
+  template<typename Component> [[nodiscard]]
+  Component* findComponent(entt::entity e) {
+    for (; e != entt::null; e = registry.get<ecs::component::Node>(e).parent) {
+      if (auto* comp = registry.try_get<Component>(e)) {
+        return comp;
+      }
+    }
+    return nullptr;
+  }
+
+  template<typename Component> [[nodiscard]]
+  Component const* findComponent(entt::entity e) const {
+    for (; e != entt::null; e = registry.get<ecs::component::Node>(e).parent) {
+      if (auto const* comp = registry.try_get<Component>(e)) {
+        return comp;
+      }
+    }
+    return nullptr;
+  }
+
+  template <typename Component>
+  decltype(auto) setComponent(entt::entity e, Component component) {
+    return registry.emplace_or_replace<Component>(e, std::move(component));
+  }
+
+  template <typename Component>
+  bool removeComponent(entt::entity e) {
+    return registry.remove<Component>(e) > 0;
   }
 
   /* Move an entity to a new parent or the root when newParent is null. */
