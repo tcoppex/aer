@@ -1,12 +1,13 @@
-#ifndef SHADERS_SHARED_DITHER_GLSL_
-#define SHADERS_SHARED_DITHER_GLSL_
+module dither;
+
+namespace dither {
 
 /* -------------------------------------------------------------------------- */
 
 // Bayer matrix threshold in ]0, 1[ for a pixel coordinate.
 // (computed by bit interleaving of (x ^ y) and y, no lookup table)
 
-float bayer8x8(uvec2 pixel) {
+float bayer8x8(uint2 pixel) {
   pixel &= 7u;
   const uint a = pixel.x ^ pixel.y;
   const uint y = pixel.y;
@@ -16,7 +17,7 @@ float bayer8x8(uvec2 pixel) {
   return (float(v) + 0.5) / 64.0;
 }
 
-float bayer16x16(uvec2 pixel) {
+float bayer16x16(uint2 pixel) {
   pixel &= 15u;
   const uint a = pixel.x ^ pixel.y;
   const uint y = pixel.y;
@@ -30,10 +31,10 @@ float bayer16x16(uvec2 pixel) {
 // ----------------------------------------------------------------------------
 
 // Screen-door transparency : true when the fragment must be dropped.
-bool screen_door_discard(float visibility, vec2 fragCoord) {
-  return visibility <= bayer16x16(uvec2(fragCoord));
+public bool screen_door_discard(float visibility, float2 fragCoord) {
+  return visibility <= bayer16x16(uint2(fragCoord));
 }
 
 /* -------------------------------------------------------------------------- */
 
-#endif // SHADERS_SHARED_DITHER_GLSL_
+}

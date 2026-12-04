@@ -23,12 +23,16 @@ class PBRMetallicRoughnessFx final : public TMaterialFx<PBRMetallicRoughnessMate
 
  private:
   std::string shader_name() const final {
-    return FRAMEWORK_COMPILED_SHADERS_DIR "material/pbr_metallic_roughness/scene.frag.glsl";
+    return FRAMEWORK_COMPILED_SHADERS_DIR
+           "material/pbr_metallic_roughness/scene.slang";
   }
 
-  std::string vertex_shader_name() const final {
-    return FRAMEWORK_COMPILED_SHADERS_DIR "material/pbr_metallic_roughness/scene.vert.glsl";
-  }
+  std::string entry_point() const final { return "fragmentMain"; }
+
+  // ---------------------------------
+  std::string vertex_shader_name() const final { return shader_name(); }
+  std::string vertex_entry_point() const final { return "vertexMain"; }
+  // ---------------------------------
 
   std::vector<VkPushConstantRange> push_constant_ranges() const final {
     return {

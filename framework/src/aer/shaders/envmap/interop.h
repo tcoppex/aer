@@ -1,36 +1,48 @@
 #ifndef SHADERS_ENVMAP_INTEROP_H_
 #define SHADERS_ENVMAP_INTEROP_H_
 
-// ----------------------------------------------------------------------------
+#if !defined(STATIC_CONST)
 
-const uint kAttribLocation_Position = 0;
-const uint kAttribLocation_Normal   = 1;
-const uint kAttribLocation_Texcoord = 2;
+#if defined(_GLSL_)
+#define STATIC_CONST const
+#define float4    vec4
+#define float4x4  mat4
+#else
+#define STATIC_CONST static const
+#endif
 
-// ----------------------------------------------------------------------------
-
-const uint kDescriptorSetBinding_Sampler                            = 0;
-const uint kDescriptorSetBinding_StorageImage                       = 1;
-const uint kDescriptorSetBinding_StorageImageArray                  = 2;
-
-const uint kDescriptorSetBinding_IrradianceSHCoeff_StorageBuffer    = 3;
-const uint kDescriptorSetBinding_IrradianceSHMatrices_StorageBuffer = 4;
+#endif
 
 // ----------------------------------------------------------------------------
 
-const uint kCompute_SphericalTransform_kernelSize_x = 16u;
-const uint kCompute_SphericalTransform_kernelSize_y = 16u;
+STATIC_CONST uint kAttribLocation_Position = 0;
+STATIC_CONST uint kAttribLocation_Normal   = 1;
+STATIC_CONST uint kAttribLocation_Texcoord = 2;
 
-const uint kCompute_IrradianceSHCoeff_kernelSize_x = 16u;
-const uint kCompute_IrradianceSHCoeff_kernelSize_y = 16u;
+// ----------------------------------------------------------------------------
 
-const uint kCompute_IrradianceReduceSHCoeff_kernelSize_x = 256u;
+STATIC_CONST uint kDescriptorSetBinding_Sampler                            = 0;
+STATIC_CONST uint kDescriptorSetBinding_StorageImage                       = 1;
+STATIC_CONST uint kDescriptorSetBinding_StorageImageArray                  = 2;
 
-const uint kCompute_Irradiance_kernelSize_x = 16u;
-const uint kCompute_Irradiance_kernelSize_y = 16u;
+STATIC_CONST uint kDescriptorSetBinding_IrradianceSHCoeff_StorageBuffer    = 3;
+STATIC_CONST uint kDescriptorSetBinding_IrradianceSHMatrices_StorageBuffer = 4;
 
-const uint kCompute_Specular_kernelSize_x = 16u;
-const uint kCompute_Specular_kernelSize_y = 16u;
+// ----------------------------------------------------------------------------
+
+STATIC_CONST uint kCompute_SphericalTransform_kernelSize_x = 16u;
+STATIC_CONST uint kCompute_SphericalTransform_kernelSize_y = 16u;
+
+STATIC_CONST uint kCompute_IrradianceSHCoeff_kernelSize_x = 16u;
+STATIC_CONST uint kCompute_IrradianceSHCoeff_kernelSize_y = 16u;
+
+STATIC_CONST uint kCompute_IrradianceReduceSHCoeff_kernelSize_x = 256u;
+
+STATIC_CONST uint kCompute_Irradiance_kernelSize_x = 16u;
+STATIC_CONST uint kCompute_Irradiance_kernelSize_y = 16u;
+
+STATIC_CONST uint kCompute_Specular_kernelSize_x = 16u;
+STATIC_CONST uint kCompute_Specular_kernelSize_y = 16u;
 
 // ----------------------------------------------------------------------------
 
@@ -39,18 +51,18 @@ const uint kCompute_Specular_kernelSize_y = 16u;
 * to be aligned we use vec4 instead, and data[0].w for sumWeight.
 * --*/
 struct SHCoeff {
-  vec4 data[9];
+  float4 data[9];
 };
 
 struct SHMatrices {
-  mat4 data[3];
+  float4x4 data[3];
 };
 
 // ----------------------------------------------------------------------------
 
 // [92 bytes < 128 bytes]
 struct PushConstant {
-  mat4 viewProjectionMatrix;
+  float4x4 viewProjectionMatrix;
   uint mapResolution;
   uint numSamples;
   uint mipLevel;
