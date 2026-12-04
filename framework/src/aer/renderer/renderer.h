@@ -221,6 +221,9 @@ class Renderer {
   ecs::Hierarchy const& scene() const noexcept { return scene_tree_; }
 
   [[nodiscard]]
+  LightManager& lights() noexcept { return scene_renderer_.light_manager(); } //
+
+  [[nodiscard]]
   ecs::AnimationSystem& animation() noexcept { return animation_system_; }
 
   [[nodiscard]]
