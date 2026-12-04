@@ -209,6 +209,9 @@ class Renderer {
   Tonemapping tonemapping() const noexcept { return tonemapping_; }
 
   [[nodiscard]]
+  vec2 near_fade() const noexcept { return near_fade_; }
+
+  [[nodiscard]]
   GpuPool& gpu_pool() noexcept { return gpu_pool_; }
 
   [[nodiscard]]
@@ -257,6 +260,10 @@ class Renderer {
 
   void set_tonemapping(Tonemapping tonemapping) noexcept { tonemapping_ = tonemapping; }
 
+  void set_near_fade(float hidden, float visible) noexcept {
+    near_fade_ = vec2(hidden, std::max(visible, hidden));
+  }
+
   bool setRayTracingEnabled(bool enabled); //
 
   /* Load an HDR environment (initializes the skybox on first call). */
@@ -304,9 +311,14 @@ class Renderer {
   /* [XR] Control whether to use fragment density map when available. */
   bool foveated_rendering_{true};
 
+  // ------------------------
   /* Display transform (the swapchain blit does the sRGB encoding). */
   float exposure_ev_{0.0f};
   Tonemapping tonemapping_{Tonemapping::PBRNeutral};
+
+  /* Near camera screen-door fade (x: hidden distance, y: visible distance, y <= 0 : off). */
+  vec2 near_fade_{0.0f, 1.0f};
+  // ------------------------
 
   // --- Scene ---
 

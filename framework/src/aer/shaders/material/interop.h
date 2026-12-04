@@ -131,6 +131,8 @@ struct FrameData {
   uint renderer_states; // (wip) (cf. renderer_flags.h)
   float exposure;       // linear exposure scale (2^EV), applied before tonemapping.
   uint tonemapping;     // TONEMAPPING_* (cf. shared/tonemapping.glsl).
+  float near_fade_min;  // distance under which geometry is fully dithered out.
+  float near_fade_max;  // distance above which it is fully visible (<= 0 : disabled).
 };
 
 // ----------------------------------------------------------------------------

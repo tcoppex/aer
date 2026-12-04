@@ -775,6 +775,8 @@ void SceneRenderer::buildFrameData(
     .renderer_states      = underlying_cast(renderer_flags),
     .exposure             = exposure_,
     .tonemapping          = tonemapping_,
+    .near_fade_min        = near_fade_.x,
+    .near_fade_max        = near_fade_.y,
   };
 
   /* Copy the multiview camera transforms (bounded by the destination size). */

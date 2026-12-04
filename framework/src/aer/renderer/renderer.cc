@@ -532,8 +532,9 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
     skybox_.update(camera);
     renderer_flags |= RendererFlags::EnableIrradiance;
   }
-
   scene_renderer_.set_display(exposure, tonemapping);
+  scene_renderer_.set_near_fade(near_fade_.x, near_fade_.y);
+
   debug_draw_.update(camera);
 
   // -------------------------------
