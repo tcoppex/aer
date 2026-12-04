@@ -116,6 +116,12 @@ class Events final : public Singleton<Events>
     return key_pressed_.empty() ? -1 : key_pressed_.top(); //
   }
 
+  /* Return the last frame dropped filenames, if any. */
+  [[nodiscard]]
+  std::vector<std::string> const& droppedFilenames() const noexcept {
+    return dropped_filenames_;
+  }
+
  public:
   /* EventCallbacks override */
 
@@ -134,6 +140,8 @@ class Events final : public Singleton<Events>
   void onMouseWheel(float dx, float dy) final;
 
   void onResize(int w, int h) final;
+
+  void onFilesDropped(int count, char const** paths) final;
 
   //----------------------
   void onGamepadAxisMove(int axe_id, float dx) {
@@ -190,6 +198,9 @@ class Events final : public Singleton<Events>
 
   // Char input.
   uint16_t last_input_char_{};
+
+  // Drag-n-dropped filenames.
+  std::vector<std::string> dropped_filenames_{};
 
   // Gamepad (Joystick 1).
   std::array<float, 6> gamepad_axis_{};

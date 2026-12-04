@@ -31,6 +31,8 @@ struct EventCallbacks {
   virtual void onMouseWheel(float dx, float dy) {}
 
   virtual void onResize(int w, int h) {}
+
+  virtual void onFilesDropped(int count, char const** paths) {}
 };
 
 /* -------------------------------------------------------------------------- */

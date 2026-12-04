@@ -82,11 +82,10 @@ void InitializeEventsCallbacks(GLFWwindow *handle) noexcept {
     LOGD("Joystick {} : {}connected", jid, (event == GLFW_CONNECTED) ? "" : "dis");
   });
 
-  // // Drag-n-drop.
-  // glfwSetDropCallback(handle, [](GLFWwindow* window, int count, char const** paths) {
-  //   LOGW( "> glfwSetDropCallback is not implemented." );
-  //   Events::Get().onFilesDropped(count, paths);
-  // });
+  // Drag-n-drop.
+  glfwSetDropCallback(handle, [](GLFWwindow* window, int count, char const** paths) {
+    Events::Get().onFilesDropped(count, paths);
+  });
 
   // Framebuffer resize.
   glfwSetFramebufferSizeCallback(handle, [](GLFWwindow *window, int w, int h) {
