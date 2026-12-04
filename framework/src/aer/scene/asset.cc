@@ -8,6 +8,12 @@
 
 namespace scene {
 
+void IntializeAssetLoaders() {
+  stbi_set_flip_vertically_on_load(false); //
+}
+
+// ----------------------------------------------------------------------------
+
 std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_options) {
   auto const basename = utils::ExtractBasename(filename);
   auto const ext      = utils::ExtractExtension(filename);
@@ -141,6 +147,8 @@ Asset CreateNamedMeshAsset(
   asset.prefab = std::move(prefab);
   return asset;
 }
+
+// ----------------------------------------------------------------------------
 
 Asset CreateMeshAsset(Mesh mesh, std::optional<MaterialProxy> material) {
   return CreateNamedMeshAsset("", mesh, material);

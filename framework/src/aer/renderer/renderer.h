@@ -3,7 +3,13 @@
 
 /* -------------------------------------------------------------------------- */
 
+#include <string>
 #include <string_view>
+#include <functional>
+#include <future>
+#include <optional>
+#include <unordered_map>
+#include <vector>
 
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
@@ -12,6 +18,8 @@
 #include "aer/platform/vulkan/command_encoder.h"
 
 #include "aer/scene/load_options.h"
+#include "aer/scene/asset.h"
+
 #include "aer/ecs/hierarchy.h"
 #include "aer/ecs/animation/animation_system.h"
 #include "aer/ecs/physics/physics_system.h"
@@ -38,14 +46,6 @@
 //
 class Renderer {
  public:
-  static constexpr uint64_t kDefaultPoolVertexCapacity = utils::MegaBytes(512u);
-  static constexpr uint64_t kDefaultPoolIndexCapacity  = utils::MegaBytes(64u);
-
-  static constexpr VkClearValue kDefaultColorClearValue{{
-    .float32 = {1.0f, 0.25f, 0.75f, 1.0f}
-  }};
-
- public:
   struct FrameHandler {
     SwapchainInterface** swapchain_pptr{};
     FrameResourcesBuffer frames{};
@@ -68,6 +68,8 @@ class Renderer {
 
     void swapIndex() { index = (index + 1u) % swapchain().image_count(); }
   };
+
+  using LoadCallback = std::function<void(entt::entity root, bool success)>;
 
  public:
   Renderer() = default;
@@ -108,7 +110,7 @@ class Renderer {
 
   bool releaseAsset(AssetHandle);
 
-  // (rename instantiate?)
+  // [rename instantiate?]
   entt::entity createInstance(
     AssetHandle,
     entt::entity parent = entt::null,
@@ -117,17 +119,47 @@ class Renderer {
 
   void destroyInstance(entt::entity instance_root);
 
+  /* Load a glTF file and instantiate it.
+   * The asset is cached by (filename, options) : loading the same file again
+   * instantiates the asset already on the device.
+   * It stays alive until `releaseAsset` (once no instance remains) or shutdown.  */
   entt::entity load(
     std::string_view filename,
     entt::entity parent = entt::null,
-    mat4 const& local = lina::identity,
+    mat4 const& local = lina::identity, // (switch to Transform?)
     scene::LoadOptions = {}
   );
 
-  // ----
-  // std::future<std::optional<Asset>> asyncLoad(std::string file); // workers
-  // AssetHandle commit(std::future<...>&); // main thread
-  // ----
+  /* Asynchronous version of `load`.
+   *
+   * Returns right away an empty instance root the caller can move,
+   * parent to or destroy. The file is parsed on a worker thread, then its
+   * content is uploaded and instantiated under that root from `update()`.
+   *
+   * `on_loaded` is called once when done, success or not. It is not called if
+   * the root is destroyed before the load completes.
+
+   * Uses the same cache as load : an asset already on the device is only instantiated.
+   */
+  entt::entity loadAsync(
+    std::string_view filename,
+    entt::entity parent = entt::null,
+    mat4 const& local = lina::identity,
+    scene::LoadOptions = {},
+    LoadCallback on_loaded = {}
+  );
+
+  /* True while the instance root is waiting for its async load. */
+  [[nodiscard]]
+  bool isLoading(entt::entity instance_root) const {
+    auto const& reg = scene_tree_.registry;
+    return reg.valid(instance_root)
+        && reg.all_of<ecs::component::Loading>(instance_root);
+  }
+
+  /* Number of async loads not committed yet. */
+  [[nodiscard]]
+  size_t pending_load_count() const noexcept { return pending_loads_.size(); }
 
  public:
   // --- Getters ---
@@ -172,6 +204,9 @@ class Renderer {
 
   [[nodiscard]]
   Tonemapping tonemapping() const noexcept { return tonemapping_; }
+
+  [[nodiscard]]
+  vec2 near_fade() const noexcept { return near_fade_; }
 
   [[nodiscard]]
   GpuPool& gpu_pool() noexcept { return gpu_pool_; }
@@ -222,17 +257,46 @@ class Renderer {
 
   void set_tonemapping(Tonemapping tonemapping) noexcept { tonemapping_ = tonemapping; }
 
+  void set_near_fade(float hidden, float visible) noexcept {
+    near_fade_ = vec2(hidden, std::max(visible, hidden));
+  }
+
   bool setRayTracingEnabled(bool enabled); //
 
   /* Load an HDR environment (initializes the skybox on first call). */
   bool setSkybox(std::string_view hdr_filename, float hdr_intensity = 1.0f);
 
  private:
+  /* Cache key of the assets loaded by `load` / `loadAsync`. */
+  struct AssetKey {
+    std::string filename{};
+    scene::LoadOptions options{};
+    bool operator==(AssetKey const&) const = default;
+  };
+
+  struct AssetKeyHash {
+    size_t operator()(AssetKey const& k) const noexcept {
+      size_t h = std::hash<std::string>{}(k.filename);
+      h = utils::HashCombine(h, k.options.keep_raw_attributes);
+      h = utils::HashCombine(h, k.options.keep_indexing_format);
+      h = utils::HashCombine(h, k.options.load_animations);
+      h = utils::HashCombine(h, k.options.animation_framerate);
+      return h;
+    }
+  };
+
   void initViewResources();
 
   void releaseViewResources();
 
   void updatePhysicsDebugDraw(Camera const& camera);
+
+  /* Upload and instantiate the async loads completed by the workers. */
+  void commitPendingLoads(float time);
+
+  /* Handle of the cached asset for `key`, invalid if none (or released since). */
+  [[nodiscard]]
+  AssetHandle findCachedAsset(AssetKey const& key);
 
   /* Blit the main rt color to the swapchain */
   void blitColorToSwapchain(FrameHandler const& frame_handler);
@@ -266,11 +330,29 @@ class Renderer {
   /* [XR] Control whether to use fragment density map when available. */
   bool foveated_rendering_{true};
 
+  // ------------------------
   /* Display transform (the swapchain blit does the sRGB encoding). */
   float exposure_ev_{0.0f};
   Tonemapping tonemapping_{Tonemapping::PBRNeutral};
 
+  /* Near camera screen-door fade (x: hidden distance, y: visible distance, y <= 0 : off). */
+  vec2 near_fade_{0.0f, 1.0f};
+  // ------------------------
+
   // --- Scene ---
+
+  /* Assets being loaded by workers, committed from `update()`. */
+  struct PendingLoad {
+    entt::entity root{entt::null};
+    AssetKey key{};
+    LoadCallback on_loaded{};
+    AssetHandle cached{};
+    std::future<std::optional<scene::Asset>> future{};
+  };
+  std::vector<PendingLoad> pending_loads_{};
+
+  /* Assets loaded by `load` / `loadAsync`, by (filename, options). */
+  std::unordered_map<AssetKey, AssetHandle, AssetKeyHash> asset_cache_{};
 
   /* Scene shaders + materials parameters */
   MaterialFxRegistry material_fx_registry_{};

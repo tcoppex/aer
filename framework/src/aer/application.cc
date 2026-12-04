@@ -85,10 +85,11 @@ void Application::drawUI(CommandEncoder const& cmd) {
 // ----------------------------------------------------------------------------
 
 bool Application::presetup(AppData_t app_data) {
-  /* Singletons. */
+  /* Singletons & Globals */
   {
     Logger::Initialize();
     Events::Initialize();
+    scene::IntializeAssetLoaders();
   }
 
   LOGD("--- Framework Setup ---");

@@ -27,31 +27,59 @@ entt::entity Instantiate(
   mat4 const& local,
   int scene_index
 ) {
-  if (prefab.scenes.empty()) {
-    LOGE("Instantiate: prefab has no scene.");
-    return entt::null;
-  }
-  if (parent != entt::null && !scene.registry.valid(parent)) {
+  auto& reg = scene.registry;
+
+  if (parent != entt::null && !reg.valid(parent)) {
     LOGE("Instantiate: invalid parent entity.");
     return entt::null;
   }
-
-  uint32_t const s = (scene_index < 0) ? prefab.default_scene
-                                       : static_cast<uint32_t>(scene_index);
-  if (s >= prefab.scenes.size()) {
-    LOGE("Instantiate: scene index {} out of range ({} scenes).", s, prefab.scenes.size());
-    return entt::null;
-  }
-
-  auto& reg = scene.registry;
 
   /* Instance root: the handle to move, reparent or destroy. */
   auto const instance_root = scene.createStagingEntity<>(parent);
   {
     auto& t = reg.get<component::Transform>(instance_root);
     lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
-    reg.emplace<component::Instance>(instance_root, component::Instance{asset_handle});
   }
+
+  if (!InstantiateInto(scene, prefab, asset_handle, instance_root, scene_index)) {
+    scene.destroySubtree(instance_root);
+    return entt::null;
+  }
+  return instance_root;
+}
+
+// ----------------------------------------------------------------------------
+
+bool InstantiateInto(
+  Hierarchy& scene,
+  scene::Prefab const& prefab,
+  AssetHandle asset_handle,
+  entt::entity instance_root,
+  int scene_index
+) {
+  auto& reg = scene.registry;
+
+  if (!reg.valid(instance_root)) {
+    LOGE("InstantiateInto: invalid instance root.");
+    return false;
+  }
+  if (prefab.scenes.empty()) {
+    LOGE("Instantiate: prefab has no scene.");
+    return false;
+  }
+
+  uint32_t const s = (scene_index < 0) ? prefab.default_scene
+                                       : static_cast<uint32_t>(scene_index);
+  if (s >= prefab.scenes.size()) {
+    LOGE("Instantiate: scene index {} out of range ({} scenes).", s, prefab.scenes.size());
+    return false;
+  }
+
+  /* The Instance component is what makes the entity an instance root. */
+  reg.emplace_or_replace<component::Instance>(
+    instance_root,
+    component::Instance{asset_handle}
+  );
 
   std::vector<char> is_root(prefab.nodes.size(), 0);
   for (uint32_t r : prefab.scenes[s]) {
@@ -138,7 +166,57 @@ entt::entity Instantiate(
     }
   }
 
-  return instance_root;
+  return true;
+}
+
+// ----------------------------------------------------------------------------
+
+void AddDissolveTween(
+  Hierarchy& scene,
+  entt::entity e,
+  float start_time,
+  float duration
+) {
+  auto& reg = scene.registry;
+  reg.get_or_emplace<ecs::component::Dissolve>(e).amount = 1.0f;
+  reg.emplace_or_replace<ecs::component::DissolveTween>(
+    e,
+    ecs::component::DissolveTween{
+      .from       = 1.0f,
+      .to         = 0.0f,
+      .start_time = start_time,
+      .duration   = duration,
+    }
+  );
+}
+
+// ----------------------------------------------------------------------------
+
+void UpdateDissolveTweens(
+  Hierarchy& scene,
+  float time
+) {
+  auto& reg = scene.registry;
+  std::vector<entt::entity> finished{};
+  reg.view<component::Dissolve, component::DissolveTween>().each(
+    [&](entt::entity e, component::Dissolve& dissolve, component::DissolveTween const& tween) {
+      float const t = (tween.duration > 0.0f)
+                    ? (time - tween.start_time) / tween.duration
+                    : 1.0f;
+      float const dt = animation::Ease(tween.easing, t);
+      dissolve.amount = tween.from  + dt * (tween.to - tween.from);
+      if (t >= 1.0f) {
+        finished.push_back(e);
+      }
+    }
+  );
+  for (auto const e : finished) {
+    reg.remove<component::DissolveTween>(e);
+    auto const& dissolve = reg.get<component::Dissolve>(e);
+    if (dissolve.amount <= 0.0f) {
+      reg.remove<component::Dissolve>(e);
+    }
+  }
 }
 
 /* -------------------------------------------------------------------------- */

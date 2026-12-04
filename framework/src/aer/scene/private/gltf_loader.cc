@@ -116,7 +116,6 @@ void ExtractImages(
   LOG_CHECK(images.capacity() >= data->images_count);
   LOG_CHECK(images.empty());
 
-  stbi_set_flip_vertically_on_load(false);
   for (cgltf_size i = 0; i < data->images_count; ++i) {
     auto const& gl_img = data->images[i];
     auto& image = images.emplace_back();

@@ -1,6 +1,8 @@
 #include <cmath>
+#include <chrono>
 
 #include "aer/renderer/renderer.h"
+
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/descriptor_registry.h"
 #include "aer/renderer/vertex_layout.h"
@@ -8,6 +10,25 @@
 #include "aer/scene/asset.h"
 #include "aer/scene/camera.h"
 #include "aer/ecs/instantiate.h"
+
+/* -------------------------------------------------------------------------- */
+
+namespace {
+
+static constexpr uint64_t kDefaultPoolVertexCapacity = utils::MegaBytes(512u);
+static constexpr uint64_t kDefaultPoolIndexCapacity  = utils::MegaBytes(64u);
+
+static constexpr VkClearValue kDefaultColorClearValue{{
+  .float32 = {1.0f, 0.25f, 0.75f, 1.0f}
+}};
+
+/* Max number of finished async loads uploaded to the GPU per frame. */
+static constexpr uint32_t kMaxLoadCommitsPerFrame{ 1u };
+
+/* Duration of the async load fade-in (in seconds). */
+static constexpr float kAsyncLoadFadeIn{0.25f};
+
+}
 
 /* -------------------------------------------------------------------------- */
 
@@ -160,7 +181,12 @@ void Renderer::release() {
     return;
   }
   context_ptr_->deviceWaitIdle();
-  if (skybox_initialized_) { skybox_.release(); }
+
+  pending_loads_.clear();
+  asset_cache_.clear();
+  if (skybox_initialized_) {
+    skybox_.release();
+  }
   debug_draw_.release();
   ragdoll_system_.release();
   physics_system_.release();
@@ -340,7 +366,27 @@ AssetHandle Renderer::loadAsset(std::string_view filename, scene::LoadOptions op
 // ----------------------------------------------------------------------------
 
 bool Renderer::releaseAsset(AssetHandle ah) {
-  return gpu_pool_.releaseAsset(ah);
+  if (!gpu_pool_.releaseAsset(ah)) {
+    return false;
+  }
+  std::erase_if(asset_cache_, [ah](auto const& entry) {
+    return entry.second == ah;
+  });
+  return true;
+}
+
+// ----------------------------------------------------------------------------
+
+AssetHandle Renderer::findCachedAsset(AssetKey const& key) {
+  auto const it = asset_cache_.find(key);
+  if (it == asset_cache_.end()) {
+    return {};
+  }
+  if (gpu_pool_.find(it->second)) {
+    return it->second;
+  }
+  asset_cache_.erase(it);
+  return {};
 }
 
 // ----------------------------------------------------------------------------
@@ -394,20 +440,169 @@ entt::entity Renderer::load(
   mat4 const& local,
   scene::LoadOptions options
 ) {
-  auto const ah = loadAsset(filename, options);
+  AssetKey key{std::string(filename), options};
+
+  auto ah = findCachedAsset(key);
+  bool const from_cache = ah.valid();
+  if (!from_cache) {
+    ah = loadAsset(filename, options);
+  }
+
   if (ah.valid()) {
     if (auto e = createInstance(ah, parent, local); e != entt::null) {
+      if (!from_cache) {
+        asset_cache_[std::move(key)] = ah;
+      }
       return e;
     }
-    releaseAsset(ah);
+    if (!from_cache) {
+      releaseAsset(ah);
+    }
   }
   return entt::null;
 }
 
 // ----------------------------------------------------------------------------
 
+entt::entity Renderer::loadAsync(
+  std::string_view filename,
+  entt::entity parent,
+  mat4 const& local,
+  scene::LoadOptions options,
+  LoadCallback on_loaded
+) {
+  auto& reg = scene_tree_.registry;
+
+  if (parent != entt::null && !reg.valid(parent)) {
+    LOGE("[Renderer] loadAsync: invalid parent entity.");
+    return entt::null;
+  }
+
+  /* Placeholder: an empty instance root, filled once the asset is committed. */
+  auto const root = scene_tree_.createStagingEntity<>(parent);
+  {
+    auto& t = reg.get<ecs::component::Transform>(root);
+    lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
+    reg.emplace<ecs::component::Instance>(root); // (no asset yet)
+    reg.emplace<ecs::component::Loading>(root);
+  }
+
+  PendingLoad job{
+    .root      = root,
+    .key       = {std::string(filename), options},
+    .on_loaded = std::move(on_loaded),
+  };
+
+  if (auto const ah = findCachedAsset(job.key); ah.valid()) {
+    job.cached = ah;
+  } else {
+    job.future = utils::RunTaskGeneric<std::optional<scene::Asset>>(
+      [file = job.key.filename, options] {
+        return scene::LoadGLTF(file, options);
+      }
+    );
+  }
+
+  pending_loads_.push_back(std::move(job));
+  return root;
+}
+
+// ----------------------------------------------------------------------------
+
+void Renderer::commitPendingLoads(float time) {
+  auto& reg = scene_tree_.registry;
+
+  struct Completed {
+    entt::entity root;
+    LoadCallback on_loaded;
+    bool success;
+  };
+  std::vector<Completed> completed{};
+  uint32_t uploads = 0u;
+
+  for (auto it = pending_loads_.begin();
+       it != pending_loads_.end() && uploads < kMaxLoadCommitsPerFrame;
+  ) {
+    bool const ready = it->cached.valid()
+                    || it->future.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
+    if (!ready) {
+      ++it;
+      continue;
+    }
+
+    /* Take the job out of the list before touching the scene. */
+    PendingLoad job = std::move(*it);
+    it = pending_loads_.erase(it);
+
+    std::optional<scene::Asset> asset{};
+    if (job.future.valid()) {
+      asset = job.future.get();
+    }
+
+    /* The instance was destroyed while loading: drop the host data, no notification. */
+    if (!reg.valid(job.root)) {
+      continue;
+    }
+
+    auto ah = job.cached;
+    bool uploaded = false;
+    if (!ah.valid()) {
+      ah = findCachedAsset(job.key);
+    }
+    if (!ah.valid()) {
+      if (asset) {
+        ++uploads;
+        ah = gpu_pool_.uploadAsset(std::move(*asset));
+        uploaded = ah.valid();
+        if (uploaded) {
+          asset_cache_[job.key] = ah;
+        }
+      } else {
+        LOGE("[Renderer] loadAsync: failed to load \"{}\".", job.key.filename);
+      }
+    }
+
+    bool success = false;
+    auto* da = gpu_pool_.find(ah);
+    if (da && da->prefab
+     && ecs::InstantiateInto(scene_tree_, *da->prefab, ah, job.root)) {
+      ++da->instance_count;
+      reg.remove<ecs::component::Loading>(job.root);
+
+      /* Fade the content in (a Dissolve set on the placeholder is kept). */
+      if constexpr (kAsyncLoadFadeIn > 0.0f) {
+        ecs::AddDissolveTween(scene_tree_, job.root, time, kAsyncLoadFadeIn);
+      }
+      success = true;
+    } else if (ah.valid()) {
+      LOGE("[Renderer] loadAsync: failed to commit \"{}\".", job.key.filename);
+      if (uploaded) {
+        releaseAsset(ah);
+      }
+    }
+
+    completed.push_back({job.root, std::move(job.on_loaded), success});
+  }
+
+  /* Notify once the list is stable: callbacks may start new loads or destroy instances. */
+  for (auto& c : completed) {
+    if (c.on_loaded) {
+      c.on_loaded(c.root, c.success);
+    }
+    if (!c.success && reg.valid(c.root)) {
+      destroyInstance(c.root);
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+
 void Renderer::update(Camera const& camera, float elapsed_time) {
   RendererFlags renderer_flags{};
+
+  /* Instantiate the assets finished loading in the background. */
+  commitPendingLoads(elapsed_time);
+  ecs::UpdateDissolveTweens(scene_tree_, elapsed_time);
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);
@@ -418,8 +613,9 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
     skybox_.update(camera);
     renderer_flags |= RendererFlags::EnableIrradiance;
   }
-
   scene_renderer_.set_display(exposure, tonemapping);
+  scene_renderer_.set_near_fade(near_fade_.x, near_fade_.y);
+
   debug_draw_.update(camera);
 
   // -------------------------------

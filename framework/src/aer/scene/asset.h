@@ -59,6 +59,9 @@ struct Asset {
 
 // ----------------------------------------------------------------------------
 
+// To call once in the main thread
+void IntializeAssetLoaders();
+
 // thread-safe: writes only its own Asset
 std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions = {});
 

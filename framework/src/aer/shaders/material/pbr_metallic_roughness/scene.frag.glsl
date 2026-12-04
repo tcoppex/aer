@@ -5,6 +5,7 @@
 // ----------------------------------------------------------------------------
 
 #include <shared/maths.glsl>
+#include <shared/dither.glsl>
 #include <shared/lighting/pbr.glsl>
 #include <shared/tonemapping.glsl>
 
@@ -80,6 +81,22 @@ vec3 calculate_world_space_normal(in vec3 normalWS, in vec4 tangentWS, in vec3 n
 #else
   return vNormalWS;
 #endif
+}
+
+float calculate_near_visibility(in FrameData frameData, in vec3 posWS) {
+  const float lo = frameData.near_fade_min;
+  const float hi = frameData.near_fade_max;
+  if (hi <= 0.0) {
+    return 1.0;
+  }
+  const float d = distance(posWS, frameData.cameraPos_Time.xyz);
+  return saturate((d - lo) / max(hi - lo, 1e-4));
+}
+
+float calculate_visibility(in FrameData frameData, in vec3 posWS) {
+  float visibility = 1.0 - saturate(pushConstant.generic.dissolve);
+  visibility *= calculate_near_visibility(frameData, posWS);
+  return visibility;
 }
 
 FragInfo_t calculate_world_space_frag_info(
@@ -184,6 +201,14 @@ void main() {
   if (constant_kUseAlphaCutoff)
   {
     if (mainColor.a <= mat.alpha_cutoff) {
+      discard;
+    }
+  }
+
+  /* Screen-door fade (instance dissolve + geometry too close to the camera). */
+  {
+    const float visibility = calculate_visibility(frameData, vPositionWS);
+    if (visibility < 1.0 && screen_door_discard(visibility, gl_FragCoord.xy)) {
       discard;
     }
   }

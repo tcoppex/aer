@@ -73,6 +73,7 @@ class SceneRenderer {
     uint32_t              transform_slot{};
     uint64_t              skinned_offset{kInvalidIndexU64};
     float                 sort_key{};
+    float                 dissolve{};
   };
 
   using FxHashPair        = std::pair<MaterialFx*, scene::MaterialStates>;
@@ -100,6 +101,12 @@ class SceneRenderer {
   void set_display(float exposure, uint32_t tonemapping) noexcept {
     exposure_ = exposure;
     tonemapping_ = tonemapping;
+  }
+
+  /* Screen-door fade of the lit materials close to the camera :
+   * fully hidden under `hidden`, fully visible above `visible` (disabled if visible <= 0). */
+  void set_near_fade(float hidden, float visible) noexcept {
+    near_fade_ = vec2(hidden, visible);
   }
 
   void upload(uint32_t frame_index);
@@ -151,8 +158,11 @@ class SceneRenderer {
   uint32_t frames_in_flight_{};
   uint64_t frame_counter_{}; //
 
+  // ------------------------
   float    exposure_{1.0f};
   uint32_t tonemapping_{};
+  vec2     near_fade_{0.0f, 0.0f};
+  // ------------------------
 
   backend::Buffer frame_sbo_{};
   VkDeviceSize    frame_data_stride_{};

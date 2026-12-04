@@ -33,12 +33,15 @@ void Events::prepareNextFrame() {
   has_resized_        = false;
   last_input_char_    = 0;
   mouse_wheel_delta_  = 0.0f;
+  dropped_filenames_.clear();
 
   // Detect if any mouse buttons are still "Pressed" or "Down".
-  mouse_button_down_ = std::any_of(buttons_.cbegin(), buttons_.cend(), [](auto const& btn) {
-    auto const state(btn.second);
-    return (state == KeyState::Down) || (state == KeyState::Pressed);
-  });
+  mouse_button_down_ = std::any_of(buttons_.cbegin(), buttons_.cend(),
+    [](auto const& btn) {
+      auto const state(btn.second);
+      return (state == KeyState::Down) || (state == KeyState::Pressed);
+    }
+  );
 
   // Update "Pressed" states to "Down", "Released" states to "Up".
   auto const update_state{ [](auto& btn) {
@@ -118,6 +121,13 @@ void Events::onResize(int w, int h) {
   has_resized_ = true;
 
   EVENTS_DISPATCH_SIGNAL(onResize, w, h);
+}
+
+void Events::onFilesDropped(int count, char const** paths) {
+  for (int i = 0; i < count; ++i) {
+    dropped_filenames_.push_back(std::string(paths[i]));
+  }
+  EVENTS_DISPATCH_SIGNAL(onFilesDropped, count, paths);
 }
 
 // ----------------------------------------------------------------------------
