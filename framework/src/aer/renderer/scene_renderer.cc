@@ -14,6 +14,13 @@
 
 /* -------------------------------------------------------------------------- */
 
+static_assert(
+  (offsetof(material_shader_interop::FrameData, lighting_address) % 8u) == 0u,
+  "FrameData::lighting_address must be 8-bytes aligned."
+);
+
+/* -------------------------------------------------------------------------- */
+
 namespace {
 
 // Vulkan expects a row-major 3x4 matrix, lina is column-major.
@@ -75,6 +82,10 @@ bool SceneRenderer::setup(
     return false;
   }
 
+  if (!light_manager_.setup(ctx, frames_in_flight)) {
+    return false;
+  }
+
   // Transforms SBO (growable)
   return growTransforms(kInitialRenderableCapacity);
 }
@@ -86,6 +97,7 @@ void SceneRenderer::release() {
     return;
   }
 
+  light_manager_.release();
   releaseRayTracing();
 
   if (skinning_layout_ != VK_NULL_HANDLE) {
@@ -117,7 +129,9 @@ void SceneRenderer::update(
 
   buildSkinning(scene);
   buildDrawLists(scene, camera);
+  light_manager_.update(scene);
   buildFrameData(camera, elapsed_time, flags);
+
   collectRayTracingInstances(scene);
 
   pending_upload_ = true;
@@ -143,6 +157,7 @@ void SceneRenderer::upload(uint32_t frame_index) {
     return;
   }
 
+  light_manager_.upload(frame_index);
   writeFrameData();
   uploadTransforms();
   uploadSkinning();
@@ -786,6 +801,7 @@ void SceneRenderer::buildFrameData(
     .renderer_states      = underlying_cast(renderer_flags),
     .exposure             = exposure_,
     .tonemapping          = tonemapping_,
+    // .lighting_address     = light_manager_.address(), // (not available yet)
     .near_fade_min        = near_fade_.x,
     .near_fade_max        = near_fade_.y,
   };
@@ -803,6 +819,9 @@ void SceneRenderer::buildFrameData(
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::writeFrameData() {
+  // The address might just have changed, so we update it here.
+  frame_data_.lighting_address = light_manager_.address();
+
   VkDeviceSize const offset = VkDeviceSize(ring_slot_) * frame_data_stride_;
   context_ptr_->writeBuffer(frame_sbo_, offset, &frame_data_, 0u, sizeof(frame_data_));
   frame_data_current_address_ = frame_sbo_.address + offset;

@@ -1,6 +1,7 @@
 #include <material/pbr_metallic_roughness/interop.h>
 #include <material/renderer_flags.h>
 
+import shared.lighting.lighting;
 import shared.lighting.pbr;
 import shared.tonemapping;
 import shared.dither;
@@ -107,8 +108,13 @@ float CalculateVisibility(FrameData *frame, float3 posWS) {
 
 // ----------------------------------------------------------------------------
 
-pbr::FragInfo GetFragInfo(float3 eyeWS, float3 posWS, float3 normalWS, float2 uv) {
-  pbr::FragInfo f;
+lighting::FragInfo GetFragInfo(
+  float3 eyeWS,
+  float3 posWS,
+  float3 normalWS,
+  float2 uv
+) {
+  lighting::FragInfo f;
   f.P       = posWS;
   f.N       = normalWS;
   f.V       = normalize(eyeWS - posWS);
@@ -118,7 +124,12 @@ pbr::FragInfo GetFragInfo(float3 eyeWS, float3 posWS, float3 normalWS, float2 uv
   return f;
 }
 
-pbr::Surface CalculateSurface(FrameData* frame, pbr::FragInfo frag, Material mat, float3 mainColor) {
+pbr::Surface CalculateSurface(
+  FrameData* frame,
+  lighting::FragInfo frag,
+  Material mat,
+  float3 mainColor
+) {
   pbr::Surface s;
 
   s.color = mainColor;
@@ -181,7 +192,9 @@ float4 fragmentMain(VSOutput input) : SV_Target0 {
 
   let frag    = GetFragInfo(frame->cameraPos_Time.xyz, input.positionWS, normalWS, input.texcoord);
   let surface = CalculateSurface(frame, frag, mat, mainColor.rgb);
-  var color   = pbr::shade(frag, surface);
+
+  let lighting_data = (LightingData*)frame->lighting_address;
+  var color = pbr::shade(lighting::BruteForceGrid(lighting_data), frag, surface);
 
   color = tonemapping::to_linear(
     color, frame->exposure, tonemapping::Mode(frame->tonemapping)

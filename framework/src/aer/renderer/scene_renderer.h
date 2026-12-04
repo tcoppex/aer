@@ -15,6 +15,7 @@
 #include "aer/renderer/vertex_layout.h" //
 #include "aer/renderer/ray_tracing_view.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
+#include "aer/renderer/lighting/light_manager.h"
 
 class Camera;
 class RenderContext;
@@ -117,6 +118,9 @@ class SceneRenderer {
 
   // void onFramesInFlightChanged(uint32_t frames_in_fligh);
 
+  /* Lighting (scene lights and technique). */
+  LightManager& light_manager() noexcept { return light_manager_; }
+
  private:
   bool growTransforms(uint32_t min_count);
 
@@ -178,9 +182,6 @@ class SceneRenderer {
   VkDeviceAddress   transforms_current_address_{};
   std::vector<mat4> transforms_staging_{};
 
-  // -- Draw Lists --
-  EnumArray<FxDrawablesLookup, AlphaMode> lookups_{};
-
   // -- GPU Skinning (CPU side) --
   std::vector<SkinningJob> skinning_jobs_{};
   std::vector<mat4>        palette_staging_{};
@@ -192,6 +193,9 @@ class SceneRenderer {
   bool                     skinning_pending_{};
 
   std::unordered_map<entt::entity, uint32_t> skinned_first_job_{};
+
+  LightManager light_manager_{};
+  EnumArray<FxDrawablesLookup, AlphaMode> lookups_{};
 
   // -- Ray tracing (CPU side) --
  public:
