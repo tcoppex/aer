@@ -110,7 +110,7 @@ class Renderer {
 
   bool releaseAsset(AssetHandle);
 
-  // (rename instantiate?)
+  // [rename instantiate?]
   entt::entity createInstance(
     AssetHandle,
     entt::entity parent = entt::null,
@@ -119,10 +119,14 @@ class Renderer {
 
   void destroyInstance(entt::entity instance_root);
 
+  /* Load a glTF file and instantiate it.
+   * The asset is cached by (filename, options) : loading the same file again
+   * instantiates the asset already on the device.
+   * It stays alive until `releaseAsset` (once no instance remains) or shutdown.  */
   entt::entity load(
     std::string_view filename,
     entt::entity parent = entt::null,
-    mat4 const& local = lina::identity,
+    mat4 const& local = lina::identity, // (switch to Transform?)
     scene::LoadOptions = {}
   );
 
@@ -133,7 +137,10 @@ class Renderer {
    * content is uploaded and instantiated under that root from `update()`.
    *
    * `on_loaded` is called once when done, success or not. It is not called if
-   * the root is destroyed before the load completes. */
+   * the root is destroyed before the load completes.
+
+   * Uses the same cache as load : an asset already on the device is only instantiated.
+   */
   entt::entity loadAsync(
     std::string_view filename,
     entt::entity parent = entt::null,
