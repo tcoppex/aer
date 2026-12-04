@@ -45,17 +45,6 @@
 //
 class Renderer {
  public:
-  static constexpr uint64_t kDefaultPoolVertexCapacity = utils::MegaBytes(512u);
-  static constexpr uint64_t kDefaultPoolIndexCapacity  = utils::MegaBytes(64u);
-
-  static constexpr VkClearValue kDefaultColorClearValue{{
-    .float32 = {1.0f, 0.25f, 0.75f, 1.0f}
-  }};
-
-  /* Max number of finished async loads uploaded to the GPU per frame. */
-  static constexpr uint32_t kMaxLoadCommitsPerFrame = 1u;
-
- public:
   struct FrameHandler {
     SwapchainInterface** swapchain_pptr{};
     FrameResourcesBuffer frames{};
@@ -277,7 +266,7 @@ class Renderer {
   void updatePhysicsDebugDraw(Camera const& camera);
 
   /* Upload and instantiate the async loads completed by the workers. */
-  void commitPendingLoads();
+  void commitPendingLoads(float time);
 
   /* Blit the main rt color to the swapchain */
   void blitColorToSwapchain(FrameHandler const& frame_handler);

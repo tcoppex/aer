@@ -34,6 +34,15 @@ bool InstantiateInto(
   int scene_index = -1
 );
 
+void AddDissolveTween(
+  Hierarchy& scene,
+  entt::entity e,
+  float start_time,
+  float duration
+);
+
+void UpdateDissolveTweens(Hierarchy& scene, float time);
+
 } // namespace "ecs"
 
 #endif // AER_ECS_INSTANTIATE_H_

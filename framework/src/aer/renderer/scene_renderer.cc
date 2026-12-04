@@ -161,8 +161,8 @@ void SceneRenderer::render(RenderPassEncoder const& pass) {
 
   // Skinned submeshes read the current slice of the skinned buffer.
   bool const skinned_ready = (skinned_.current_address != 0u);
-  VkDeviceSize const skinned_slice = static_cast<VkDeviceSize>(ring_slot_) * skinned_.stride;
-
+  VkDeviceSize const skinned_slice = static_cast<VkDeviceSize>(ring_slot_)
+                                   * skinned_.stride;
   uint32_t instance_index = 0u;
 
   for (auto& lookup : lookups_) {
@@ -181,6 +181,8 @@ void SceneRenderer::render(RenderPassEncoder const& pass) {
           .frame_buffer_address     = frame_data_current_address_,
           .transform_buffer_address = transforms_current_address_,
           .material_buffer_address  = material_buffer_address,
+          // .flags                    = item.draw_flags,
+          .dissolve                 = item.dissolve,
           .transform_index          = item.transform_slot,
           .material_index           = mat->material_index,
           .instance_index           = instance_index++,
@@ -584,6 +586,7 @@ void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) 
 
   // -- Retrieve submeshes associated to each MaterialFx --
   using namespace ecs::component;
+  bool const has_dissolve = scene.hasComponent<Dissolve>();
 
   scene.registry.view<GlobalTransform, Renderable>().each(
     [&](entt::entity entity, GlobalTransform const& global, Renderable const& renderable) {
@@ -599,6 +602,13 @@ void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) 
 
       vec3 const pos = lina::to_vec3(global.worldMatrix.w);
       float const sort_key = lina::dot(camera_dir, camera_pos - pos);
+
+      float dissolve = 0.0f;
+      if (has_dissolve) {
+        if (auto const* d = scene.findComponent<Dissolve>(entity)) {
+          dissolve = d->amount;
+        }
+      }
 
       // Skinned submeshes of this entity map to consecutive jobs.
       uint32_t next_job = kInvalidIndexU32;
@@ -628,6 +638,7 @@ void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) 
             .transform_slot = slot,
             .skinned_offset = skinned_offset,
             .sort_key = sort_key,
+            .dissolve = dissolve,
           });
       }
     }

@@ -2,6 +2,7 @@
 #include <chrono>
 
 #include "aer/renderer/renderer.h"
+
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/descriptor_registry.h"
 #include "aer/renderer/vertex_layout.h"
@@ -9,6 +10,25 @@
 #include "aer/scene/asset.h"
 #include "aer/scene/camera.h"
 #include "aer/ecs/instantiate.h"
+
+/* -------------------------------------------------------------------------- */
+
+namespace {
+
+static constexpr uint64_t kDefaultPoolVertexCapacity = utils::MegaBytes(512u);
+static constexpr uint64_t kDefaultPoolIndexCapacity  = utils::MegaBytes(64u);
+
+static constexpr VkClearValue kDefaultColorClearValue{{
+  .float32 = {1.0f, 0.25f, 0.75f, 1.0f}
+}};
+
+/* Max number of finished async loads uploaded to the GPU per frame. */
+static constexpr uint32_t kMaxLoadCommitsPerFrame{ 1u };
+
+/* Duration of the async load fade-in (in seconds). */
+static constexpr float kAsyncLoadFadeIn{0.25f};
+
+}
 
 /* -------------------------------------------------------------------------- */
 
@@ -452,7 +472,7 @@ entt::entity Renderer::loadAsync(
 
 // ----------------------------------------------------------------------------
 
-void Renderer::commitPendingLoads() {
+void Renderer::commitPendingLoads(float time) {
   auto& reg = scene_tree_.registry;
 
   struct Completed {
@@ -477,7 +497,7 @@ void Renderer::commitPendingLoads() {
     auto asset = job.future.get();
 
     /* The instance was destroyed while loading: drop the host data, no notification. */
-    if (!reg.valid(job.root)) {
+    if (!scene_tree_.registry.valid(job.root)) {
       continue;
     }
 
@@ -488,11 +508,16 @@ void Renderer::commitPendingLoads() {
       auto const ah = gpu_pool_.uploadAsset(std::move(*asset));
       auto* da = gpu_pool_.find(ah);
 
-      if (da && da->prefab
+      if (da
+       && da->prefab
        && ecs::InstantiateInto(scene_tree_, *da->prefab, ah, job.root)) {
         ++da->instance_count;
-        reg.remove<ecs::component::Loading>(job.root);
+        scene_tree_.removeComponent<ecs::component::Loading>(job.root);
         success = true;
+
+        if (kAsyncLoadFadeIn > 0.0f) {
+          ecs::AddDissolveTween(scene_tree_, job.root, time, kAsyncLoadFadeIn);
+        }
       } else {
         LOGE("[Renderer] loadAsync: failed to commit \"{}\".", job.filename);
         if (ah.valid()) {
@@ -513,6 +538,8 @@ void Renderer::commitPendingLoads() {
       destroyInstance(c.root);
     }
   }
+
+  ecs::UpdateDissolveTweens(scene_tree_, time);
 }
 
 // ----------------------------------------------------------------------------
@@ -521,7 +548,7 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
   RendererFlags renderer_flags{};
 
   /* Instantiate the assets finished loading in the background. */
-  commitPendingLoads();
+  commitPendingLoads(elapsed_time);
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);

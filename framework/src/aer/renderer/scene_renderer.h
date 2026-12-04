@@ -73,6 +73,7 @@ class SceneRenderer {
     uint32_t              transform_slot{};
     uint64_t              skinned_offset{kInvalidIndexU64};
     float                 sort_key{};
+    float                 dissolve{};
   };
 
   using FxHashPair        = std::pair<MaterialFx*, scene::MaterialStates>;

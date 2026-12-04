@@ -17,7 +17,9 @@ struct PushConstant_Generic {
   uint64_t frame_buffer_address;
   uint64_t transform_buffer_address;
   uint64_t material_buffer_address;
-  uint _pad0[2];
+  // ----
+  uint flags; //
+  float dissolve;
   // ----
   uint transform_index;
   uint material_index;

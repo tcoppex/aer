@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "aer/animation/easing.h"
+
 /* -------------------------------------------------------------------------- */
 
 namespace {
@@ -170,7 +172,7 @@ void FadeNode::evaluate(PoseContext const& ctx, Pose& out) {
   }
 
   float const alpha = std::clamp(time_ / duration_, 0.0f, 1.0f);
-  float const smooth = alpha * alpha * (3.0f - 2.0f * alpha); // smoothstep
+  float const smooth = Ease(Easing::SmoothStep, alpha);
   BlendPoses(*from_, out, smooth, out);
 }
 

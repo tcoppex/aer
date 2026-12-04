@@ -93,6 +93,12 @@ float calculate_near_visibility(in FrameData frameData, in vec3 posWS) {
   return saturate((d - lo) / max(hi - lo, 1e-4));
 }
 
+float calculate_visibility(in FrameData frameData, in vec3 posWS) {
+  float visibility = 1.0 - saturate(pushConstant.generic.dissolve);
+  visibility *= calculate_near_visibility(frameData, posWS);
+  return visibility;
+}
+
 FragInfo_t calculate_world_space_frag_info(
   in vec3 eyeWS,
   in vec3 posWS,
@@ -199,9 +205,9 @@ void main() {
     }
   }
 
-  /* Screen-door fade of the geometry too close to the camera. */
+  /* Screen-door fade (instance dissolve + geometry too close to the camera). */
   {
-    const float visibility = calculate_near_visibility(frameData, vPositionWS);
+    const float visibility = calculate_visibility(frameData, vPositionWS);
     if (visibility < 1.0 && screen_door_discard(visibility, gl_FragCoord.xy)) {
       discard;
     }

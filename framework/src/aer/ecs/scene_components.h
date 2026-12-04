@@ -7,6 +7,7 @@
 
 #include "aer/core/common.h"
 #include "aer/core/transform.h"
+#include "aer/animation/easing.h"
 #include "aer/scene/asset_handle.h"
 
 /* -------------------------------------------------------------------------- */
@@ -60,6 +61,26 @@ struct Loading {};
 struct Renderable {
   AssetHandle asset{};
   uint32_t mesh_index{};
+};
+
+// ----------------------------------------------------------------------------
+
+/* Screen-door control of the renderables of an entity subtree.
+ * The nearest ancestor (or the entity itself) holding it applies. */
+struct Dissolve {
+  float amount{0.0f};     // 0: intact, 1: fully dithered out
+};
+
+// ----------------------------------------------------------------------------
+
+/* Animates the Dissolve of the same entity over time (cf. ecs::UpdateDissolveTweens).
+ * Removed when finished, along with the Dissolve if it became neutral. */
+struct DissolveTween {
+  float from{1.0f};
+  float to{0.0f};
+  float start_time{};
+  float duration{0.5f};   // in seconds
+  animation::Easing easing{animation::Easing::EaseIn};
 };
 
 /* -------------------------------------------------------------------------- */
