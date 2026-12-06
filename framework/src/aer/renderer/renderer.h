@@ -339,7 +339,7 @@ class Renderer {
   Tonemapping tonemapping_{Tonemapping::PBRNeutral};
 
   /* Near camera screen-door fade (x: hidden distance, y: visible distance, y <= 0 : off). */
-  vec2 near_fade_{0.0f, 1.0f};
+  vec2 near_fade_{};
   // ------------------------
 
   // --- Scene ---

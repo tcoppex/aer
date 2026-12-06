@@ -25,6 +25,9 @@ static constexpr VkClearValue kDefaultColorClearValue{{
 /* Max number of finished async loads uploaded to the GPU per frame. */
 static constexpr uint32_t kMaxLoadCommitsPerFrame{ 1u };
 
+/* Distance to camera for full visibility. */
+static constexpr float kCameraFadInMaxDistance{0.25f};
+
 /* Duration of the async load fade-in (in seconds). */
 static constexpr float kAsyncLoadFadeIn{0.25f};
 
@@ -41,6 +44,7 @@ bool Renderer::init(
 
   context_ptr_ = &context;
   default_frame_handler_.swapchain_pptr = swapchain_pptr;
+  near_fade_.y = kCameraFadInMaxDistance;
 
   initViewResources();
 
