@@ -6,7 +6,7 @@ import shared.lighting.pbr;
 import shared.tonemapping;
 import shared.dither;
 
-// ----------------------------------------------------------------------------
+/* -------------------------------------------------------------------------- */
 
 [[vk::constant_id(0)]]
 const bool kUseAlphaCutoff = false;
@@ -82,10 +82,41 @@ VSOutput vertexMain(VSInput input, uint viewIndex : SV_ViewID) {
 
 // ----------------------------------------------------------------------------
 
-float3 CalculateWorldNormal(float3 normalWS, float4 tangentWS, float3 normalTS) {
+float3 CalculateWorldNormal(
+  float3 normalWS,
+  float4 tangentWS,
+  float3 normalTS,
+  float3 posWS,
+  float2 uv
+) {
+  // Screen-space derivatives [must stay out of any branch].
+  let dp1  = ddx(posWS);
+  let dp2  = ddy(posWS);
+  let duv1 = ddx(uv);
+  let duv2 = ddy(uv);
+
   let N = normalize(normalWS);
-  let T = normalize(tangentWS.xyz);
-  let B = cross(N, T) * tangentWS.w;
+  float3 T = tangentWS.xyz;
+  float  w = tangentWS.w;
+
+  if (dot(T, T) > 1e-10) {
+    T = normalize(T);
+  } else {
+    // (when no tangents available we derive the frame from the uv gradients)
+    let det = duv1.x * duv2.y - duv2.x * duv1.y;
+    if (abs(det) < 1e-12) {
+      return N;
+    }
+    T = (duv2.y * dp1 - duv1.y * dp2) / det;
+    T = T - N * dot(N, T);
+    if (dot(T, T) < 1e-20) {
+      return N;
+    }
+    T = normalize(T);
+    w = 1.0;
+  }
+
+  let B = cross(N, T) * w;
   return normalize(T * normalTS.x
                  + B * normalTS.y
                  + N * normalTS.z);
@@ -188,7 +219,9 @@ float4 fragmentMain(VSOutput input) : SV_Target0 {
 
   // Detailed normal.
   let normalTS = normalize(GetTexture(mat.normal_texture_id).Sample(input.texcoord).rgb * 2.0 - 1.0);
-  let normalWS = CalculateWorldNormal(input.normalWS, input.tangentWS, normalTS);
+  let normalWS = CalculateWorldNormal(
+    input.normalWS, input.tangentWS, normalTS, input.positionWS, input.texcoord
+  );
 
   let frag    = GetFragInfo(frame->cameraPos_Time.xyz, input.positionWS, normalWS, input.texcoord);
   let surface = CalculateSurface(frame, frag, mat, mainColor.rgb);
@@ -202,3 +235,5 @@ float4 fragmentMain(VSOutput input) : SV_Target0 {
 
   return float4(color, mainColor.a);
 }
+
+/* -------------------------------------------------------------------------- */
