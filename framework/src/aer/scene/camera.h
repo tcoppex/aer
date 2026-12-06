@@ -15,8 +15,8 @@
 class Camera {
  public:
   static constexpr float kDefaultFOV = lina::radians(60.0f);
-  static constexpr float kDefaultNear = 0.1f;
-  static constexpr float kDefaultFar = 500.0f;
+  static constexpr float kDefaultNear = 0.01f;
+  static constexpr float kDefaultFar = 750.0f;
   static constexpr uint32_t kDefaultSize = 512u;
 
   struct Transform {
