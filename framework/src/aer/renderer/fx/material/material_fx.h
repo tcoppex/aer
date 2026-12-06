@@ -63,9 +63,17 @@ class MaterialFx {
   }
 
  protected:
+  virtual std::string shader_name() const = 0;
+
+  // [tmp][deprecated]
+  // ---------------------------------
   virtual std::string vertex_shader_name() const = 0;
 
-  virtual std::string shader_name() const = 0;
+  /* Entry points of the vertex and fragment shaders.
+   * ("main" for GLSL, explicit names for Slang, cf. -fvk-use-entrypoint-name). */
+  virtual std::string vertex_entry_point() const { return "main"; }
+  virtual std::string entry_point() const { return "main"; }
+  // ---------------------------------
 
   [[nodiscard]]
   virtual backend::ShaderMap createShaderModules() const;

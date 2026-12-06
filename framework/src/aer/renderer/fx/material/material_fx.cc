@@ -124,9 +124,11 @@ GraphicsPipelineDescriptor_t MaterialFx::graphics_pipeline_descriptor(
     },
     .vertex = {
       .module = shaders.at(backend::ShaderStage::Vertex).handle,
+      .entryPoint = vertex_entry_point(),
     },
     .fragment = {
       .module = shaders.at(backend::ShaderStage::Fragment).handle,
+      .entryPoint = entry_point(),
       .specializationConstants = {
         { 0u, VK_FALSE },  // <=> kUseAlphaCutoff
       },

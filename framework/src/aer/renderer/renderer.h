@@ -221,6 +221,9 @@ class Renderer {
   ecs::Hierarchy const& scene() const noexcept { return scene_tree_; }
 
   [[nodiscard]]
+  LightManager& lights() noexcept { return scene_renderer_.light_manager(); } //
+
+  [[nodiscard]]
   ecs::AnimationSystem& animation() noexcept { return animation_system_; }
 
   [[nodiscard]]
@@ -336,7 +339,7 @@ class Renderer {
   Tonemapping tonemapping_{Tonemapping::PBRNeutral};
 
   /* Near camera screen-door fade (x: hidden distance, y: visible distance, y <= 0 : off). */
-  vec2 near_fade_{0.0f, 1.0f};
+  vec2 near_fade_{};
   // ------------------------
 
   // --- Scene ---

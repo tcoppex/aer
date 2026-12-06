@@ -27,19 +27,19 @@ typealias vec2 = float2;
 // ----------------------------------------------------------------------------
 
 #if !defined(STATIC_CONST)
-
 #if defined(_GLSL_)
 #define STATIC_CONST const
 #else
 #define STATIC_CONST static const
 #endif
-
 #endif
 
+#if !defined(SLANG_PUBLIC)
 #if defined(__SLANG__)
 #define SLANG_PUBLIC public
 #else
 #define SLANG_PUBLIC
+#endif
 #endif
 
 // ----------------------------------------------------------------------------
@@ -131,6 +131,7 @@ struct FrameData {
   uint renderer_states; // (wip) (cf. renderer_flags.h)
   float exposure;       // linear exposure scale (2^EV), applied before tonemapping.
   uint tonemapping;     // TONEMAPPING_* (cf. shared/tonemapping.glsl).
+  uint64_t lighting_address;  // LightingData (cf. shared/lighting/interop.h), keep 8-bytes aligned.
   float near_fade_min;  // distance under which geometry is fully dithered out.
   float near_fade_max;  // distance above which it is fully visible (<= 0 : disabled).
 };

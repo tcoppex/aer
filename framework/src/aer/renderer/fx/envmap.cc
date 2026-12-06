@@ -147,14 +147,22 @@ void Envmap::init(RenderContext const& context) {
   /* Create the compute pipelines. */
   {
     auto shaders{context_ptr_->createShaderModules(FRAMEWORK_COMPILED_SHADERS_DIR "envmap", {
-      "spherical_to_cubemap.comp.glsl",
-      "irradiance_calculate_coeff.comp.glsl",
-      "irradiance_reduce_step.comp.glsl",
-      "irradiance_transfer_coeff.comp.glsl",
-      "irradiance_convolution.comp.glsl",
-      "specular_convolution.comp.glsl",
+      "spherical_to_cubemap.slang",
+      "irradiance.slang",
+      "specular_convolution.slang",
     })};
-    context_ptr_->createComputePipelines(pipeline_layout_, shaders, compute_pipelines_.data());
+    context_ptr_->createComputePipelines(
+      pipeline_layout_,
+      {
+        { shaders[0], "spherical_to_cubemap" },
+        { shaders[1], "irradiance_calculate_coeff" },
+        { shaders[1], "irradiance_reduce_step" },
+        { shaders[1], "irradiance_transfer_coeff" },
+        { shaders[1], "irradiance_convolution" },
+        { shaders[2], "specular_convolution" },
+      },
+      compute_pipelines_.data()
+    );
     context_ptr_->releaseShaderModules(shaders);
   }
 
@@ -171,7 +179,9 @@ void Envmap::init(RenderContext const& context) {
       .anisotropyEnable = VK_FALSE,
       .maxLod = 0,
     };
-    CHECK_VK( vkCreateSampler(context_ptr_->device(), &sampler_create_info, nullptr, &sampler_) );
+    CHECK_VK(vkCreateSampler(
+      context_ptr_->device(), &sampler_create_info, nullptr, &sampler_
+    ));
   }
 }
 
