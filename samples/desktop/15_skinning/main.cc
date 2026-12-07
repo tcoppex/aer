@@ -12,7 +12,7 @@
 
 #include "aer/application.h"
 #include "aer/core/events.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 #include "aer/ecs/animation/animation_components.h"
 #include "aer/ecs/animation/animation_system.h"
 

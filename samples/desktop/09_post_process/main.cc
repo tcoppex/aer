@@ -7,7 +7,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 #include "aer/renderer/fx/postprocess/post_fx_pipeline.h"
 #include "aer/renderer/fx/postprocess/compute/impl/depth_minmax.h"
 #include "aer/renderer/fx/postprocess/fragment/impl/normaldepth_edge.h"

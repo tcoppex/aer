@@ -1,7 +1,7 @@
 #ifndef AER_CORE_FLY_VIEW_CONTROLLER_H_
 #define AER_CORE_FLY_VIEW_CONTROLLER_H_
 
-#include "aer/core/view_controller_interface.h"
+#include "aer/core/camera/view_controller_interface.h"
 
 /* -------------------------------------------------------------------------- */
 

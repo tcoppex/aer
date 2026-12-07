@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "aer/scene/camera.h"
+#include "aer/core/camera/camera.h"
 
 /* -------------------------------------------------------------------------- */
 

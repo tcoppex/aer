@@ -1,7 +1,7 @@
-#ifndef AER_CORE_ARCBALL_CONTROLLER_H_
-#define AER_CORE_ARCBALL_CONTROLLER_H_
+#ifndef AER_CORE_CAMERA_ARCBALL_CONTROLLER_H_
+#define AER_CORE_CAMERA_ARCBALL_CONTROLLER_H_
 
-#include "aer/core/view_controller_interface.h"
+#include "aer/core/camera/view_controller_interface.h"
 
 #ifndef ABC_USE_CUSTOM_TARGET
 #define ABC_USE_CUSTOM_TARGET   1
@@ -209,4 +209,4 @@ class ArcBallController : public ViewControllerInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_CORE_ARCBALL_CONTROLLER_H_
+#endif // AER_CORE_CAMERA_ARCBALL_CONTROLLER_H_

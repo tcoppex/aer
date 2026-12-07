@@ -1,11 +1,10 @@
-#ifndef AER_SCENE_CAMERA_H_
-#define AER_SCENE_CAMERA_H_
+#ifndef AER_CORE_CAMERA_CAMERA_H_
+#define AER_CORE_CAMERA_CAMERA_H_
 
 #include "aer/core/common.h"
-#include "aer/core/view_controller_interface.h"
-
 #include "aer/core/math/frustum.h"
 #include "aer/core/math/ray.h"
+#include "aer/core/camera/view_controller_interface.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -338,4 +337,4 @@ class Camera {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_CAMERA_H_
+#endif // AER_CORE_CAMERA_CAMERA_H_

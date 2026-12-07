@@ -1,5 +1,5 @@
-#ifndef AER_CORE_VIEW_CONTROLLER_INTERFACE_H_
-#define AER_CORE_VIEW_CONTROLLER_INTERFACE_H_
+#ifndef AER_CORE_CAMERA_VIEW_CONTROLLER_INTERFACE_H_
+#define AER_CORE_CAMERA_VIEW_CONTROLLER_INTERFACE_H_
 
 #include "aer/core/common.h"
 
@@ -24,4 +24,4 @@ class ViewControllerInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_CORE_VIEW_CONTROLLER_INTERFACE_H_
+#endif // AER_CORE_CAMERA_VIEW_CONTROLLER_INTERFACE_H_

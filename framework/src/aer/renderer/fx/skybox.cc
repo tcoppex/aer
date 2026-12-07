@@ -3,7 +3,7 @@
 #include "aer/renderer/fx/skybox.h"
 
 #include "aer/platform/vulkan/command_encoder.h"
-#include "aer/scene/camera.h"
+#include "aer/core/camera/camera.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/pipeline.h"
 #include "aer/renderer/vertex_layout.h"
