@@ -19,7 +19,7 @@ class Camera {
   static constexpr uint32_t kDefaultSize = 512u;
 
   // [might alias core/math/transform.h, rename?]
-  struct Transform {
+  struct Matrices {
     mat4 projection{lina::identity};
     mat4 projection_inverse{lina::identity};
     mat4 view{lina::translation_matrix(vec3(0.0f, 0.0f, -1.0f))};
@@ -108,10 +108,10 @@ class Camera {
 
   // Rebuild all matrices.
   void rebuild(bool bRetrieveView = true) {
-    LOG_CHECK(view_count() <= transforms_.size());
+    LOG_CHECK(view_count() <= matrices_.size());
     {
       auto const view_id = 0u;
-      auto &T = transforms_[view_id];
+      auto &T = matrices_[view_id];
       if (controller_ && bRetrieveView) {
         controller_->calculateViewMatrix(&T.view, view_id);
       }
@@ -121,7 +121,7 @@ class Camera {
     if (view_count() == 2u)
     {
       auto const view_id = 1u;
-      auto &T = transforms_[view_id];
+      auto &T = matrices_[view_id];
       if (controller_ && bRetrieveView) {
         controller_->calculateViewMatrix(&T.view, view_id);
       }
@@ -140,8 +140,8 @@ class Camera {
   }
 
   void set_projection(mat4 const& projection, uint32_t view_id = 0u) {
-    LOG_CHECK(view_id < transforms_.size());
-    auto &T = transforms_[view_id];
+    LOG_CHECK(view_id < matrices_.size());
+    auto &T = matrices_[view_id];
     T.projection = projection;
     T.projection_inverse = lina::inverse(T.projection);
     need_rebuild_ = true;
@@ -204,31 +204,31 @@ class Camera {
   // -------------------------------
 
   [[nodiscard]]
-  Transform const& transform(uint32_t view_id = 0u) const {
-    LOG_CHECK(view_id < transforms_.size());
-    return transforms_[view_id];
+  Matrices const& matrices(uint32_t view_id = 0u) const {
+    LOG_CHECK(view_id < matrices_.size());
+    return matrices_[view_id];
   }
 
   [[nodiscard]]
-  auto const& transforms() const noexcept {
-    return transforms_;
+  auto const& matrices_array() const noexcept {
+    return matrices_;
   }
 
   // -------------------------------
 
   [[nodiscard]]
   mat4 const& proj(uint32_t view_id = 0u) const {
-    return transforms_[view_id].projection;
+    return matrices_[view_id].projection;
   }
 
   [[nodiscard]]
   mat4 const& view(uint32_t view_id = 0u) const {
-    return transforms_[view_id].view;
+    return matrices_[view_id].view;
   }
 
   [[nodiscard]]
   mat4 const& viewproj(uint32_t view_id = 0u) const noexcept {
-    return transforms_[view_id].view_projection;
+    return matrices_[view_id].view_projection;
   }
 
   [[nodiscard]]
@@ -238,7 +238,7 @@ class Camera {
 
   [[nodiscard]]
   Ray screenToWorldRay(vec2 const& mouse_pos, uint32_t view_id = 0u) const {
-    auto const& T = transform(view_id);
+    auto const& M = matrices(view_id);
 
     // 1. Convert screen coordinates (in pixels)
     //  to Normalized Device Coordinates (NDC) ranging from [-1, 1].
@@ -250,14 +250,14 @@ class Camera {
     vec4 const ray_clip_far (x, y, 1.0f, 1.0f);
 
     // 3. Unproject from clip space to eye (view) space.
-    vec4 ray_eye_near = lina::mul(T.projection_inverse, ray_clip_near);
-    vec4 ray_eye_far  = lina::mul(T.projection_inverse, ray_clip_far);
+    vec4 ray_eye_near = lina::mul(M.projection_inverse, ray_clip_near);
+    vec4 ray_eye_far  = lina::mul(M.projection_inverse, ray_clip_far);
     ray_eye_near = ray_eye_near / ray_eye_near.w;
     ray_eye_far  = ray_eye_far / ray_eye_far.w;
 
     // 4. Transform from eye space to world space using the camera's world matrix
-    vec4 const ray_world_near = lina::mul(T.world, ray_eye_near);
-    vec4 const ray_world_far  = lina::mul(T.world, ray_eye_far);
+    vec4 const ray_world_near = lina::mul(M.world, ray_eye_near);
+    vec4 const ray_world_far  = lina::mul(M.world, ray_eye_far);
 
     vec3 const origin = lina::to_vec3(ray_world_near);
     vec3 const direction = lina::normalize(lina::to_vec3(ray_world_far) - origin);
@@ -269,12 +269,12 @@ class Camera {
 
   [[nodiscard]]
   vec3 position(uint32_t view_id = 0u) const {
-    return transform(view_id).position(); // XXX
+    return matrices(view_id).position(); // XXX
   }
 
   [[nodiscard]]
   vec3 direction(uint32_t view_id = 0u) const {
-    return transform(view_id).direction(); // XXX
+    return matrices(view_id).direction(); // XXX
   }
 
   [[nodiscard]]
@@ -318,7 +318,7 @@ class Camera {
   vec4 linear_params_{};
 
   // Transform transform_{};
-  std::array<Transform, 2u> transforms_{};
+  std::array<Matrices, 2u> matrices_{};
 
   bool need_rebuild_{true};
   bool rebuilt_{false};

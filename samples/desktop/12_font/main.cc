@@ -392,10 +392,10 @@ class SampleApp final : public Application {
 
     updateResources();
 
-    auto const& C = camera_.transform();
+    auto const& M = camera_.matrices();
     host_data_.camera = {
-      .viewMatrix = C.view,
-      .projectionMatrix = C.projection,
+      .viewMatrix       = M.view,
+      .projectionMatrix = M.projection,
     };
     host_data_.fillColor = vec4(ui_.fillColor, 1.0f);
     host_data_.outlineColor = vec4(ui_.outlineColor, 1.0f);

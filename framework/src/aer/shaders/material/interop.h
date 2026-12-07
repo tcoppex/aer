@@ -110,7 +110,7 @@ STATIC_CONST uint kDescriptorSet_RayTracing_TLAS           = 0;
 // ----------------------------------------------------------------------------
 // -- Utility structs & constants --
 
-// [hacky] the order *must* match the Camera::Transform struct.
+// [hacky] the order *must* match the Camera::Matrices struct.
 struct CameraData {
   mat4 projectionMatrix;
   mat4 invProjectionMatrix;
