@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_ANIMATION_MODIFIERS_LOOK_AT_H_
-#define AER_WORLD_ECS_ANIMATION_MODIFIERS_LOOK_AT_H_
+#ifndef AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_LOOK_AT_H_
+#define AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_LOOK_AT_H_
 
 #include <memory>
 #include <optional>
@@ -8,7 +8,7 @@
 
 #include "entt/entt.hpp"
 
-#include "aer/world/ecs/animation/modifier.h"
+#include "aer/world/animation/system/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -74,4 +74,4 @@ struct LookAt final : Modifier {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ECS_ANIMATION_MODIFIERS_LOOK_AT_H_
+#endif // AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_LOOK_AT_H_

@@ -1,6 +1,6 @@
-#include "aer/world/ecs/animation/animation_system.h"
-#include "aer/world/ecs/animation/animation_components.h"
-#include "aer/world/ecs/animation/private/helpers.h"
+#include "aer/world/animation/system/animation_system.h"
+#include "aer/world/animation/system/animation_components.h"
+#include "aer/world/animation/system/private/helpers.h"
 
 /* -------------------------------------------------------------------------- */
 

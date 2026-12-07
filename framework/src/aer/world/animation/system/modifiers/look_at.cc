@@ -1,12 +1,12 @@
-#include "aer/world/ecs/animation/modifiers/look_at.h"
+#include "aer/world/animation/system/modifiers/look_at.h"
 
 #include <algorithm>
 #include <cmath>
 
 #include "aer/world/animation/ik.h"
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/world/ecs/animation/animation_components.h"
-#include "aer/world/ecs/animation/private/helpers.h"
+#include "aer/world/animation/system/animation_components.h"
+#include "aer/world/animation/system/private/helpers.h"
 
 /* -------------------------------------------------------------------------- */
 

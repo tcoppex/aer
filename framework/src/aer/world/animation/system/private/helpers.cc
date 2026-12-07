@@ -1,4 +1,4 @@
-#include "aer/world/ecs/animation/private/helpers.h"
+#include "aer/world/animation/system/private/helpers.h"
 
 #include <cmath>
 #include <algorithm>

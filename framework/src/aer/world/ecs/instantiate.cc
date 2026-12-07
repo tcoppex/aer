@@ -5,7 +5,7 @@
 
 #include "aer/core/common.h"
 #include "aer/world/ecs/scene_components.h"
-#include "aer/world/ecs/animation/animation_components.h"
+#include "aer/world/animation/system/animation_components.h"
 #include "aer/assets/prefab.h"
 
 namespace ecs {

@@ -13,8 +13,8 @@
 #include "aer/application.h"
 #include "aer/core/events.h"
 #include "aer/core/camera/arcball_controller.h"
-#include "aer/world/ecs/animation/animation_components.h"
-#include "aer/world/ecs/animation/animation_system.h"
+#include "aer/world/animation/system/animation_components.h"
+#include "aer/world/animation/system/animation_system.h"
 
 /* -------------------------------------------------------------------------- */
 
