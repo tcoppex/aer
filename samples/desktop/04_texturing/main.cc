@@ -8,7 +8,7 @@
 
 #include "aer/application.h"
 #include "aer/scene/geometry.h"
-#include "aer/renderer/vertex_layout.h" //
+#include "aer/renderer/vertex_input.h" // for GetPipelineVertexBufferDescriptors
 
 namespace shader_interop {
 #include "shaders/interop.h"
@@ -55,7 +55,7 @@ class SampleApp final : public Application {
     });
 #else
     // Use the default internal one (must match shader definition).
-    buffer_descriptors = VertexInternal_t::GetPipelineVertexBufferDescriptors(cube_);
+    buffer_descriptors = GetPipelineVertexBufferDescriptors(cube_);
 #endif
 
     /* Create Buffers & Image(s). */

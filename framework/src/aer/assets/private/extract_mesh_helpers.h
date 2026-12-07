@@ -6,10 +6,8 @@
 #include "aer/scene/geometry.h"
 #include "aer/scene/mesh.h"
 #include "aer/scene/skin_vertex.h"
+#include "aer/scene/vertex_layout.h"
 #include "aer/assets/private/cgltf_wrapper.h"
-
-// [LAYOUT] temporary: 'scene' should not depend on 'renderer' long term.
-#include "aer/renderer/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */
 

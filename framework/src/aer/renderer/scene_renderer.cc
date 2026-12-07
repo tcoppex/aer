@@ -8,7 +8,7 @@
 #include "aer/scene/skin_vertex.h"              // for material_shader_interop::SkinVertex
 #include "aer/world/animation/system/animation_components.h" // for component::Skin
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/vertex_layout.h"         // for material_shader_interop::FrameData
+#include "aer/scene/vertex_layout.h"         // for material_shader_interop::FrameData
 #include "aer/renderer/renderer_flags.h"
 #include "aer/renderer/blas_builder.h"          // for accel::Destroy
 
