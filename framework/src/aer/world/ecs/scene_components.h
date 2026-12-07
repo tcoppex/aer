@@ -80,7 +80,7 @@ struct DissolveTween {
   float to{0.0f};
   float start_time{};
   float duration{0.5f};   // in seconds
-  animation::Easing easing{animation::Easing::EaseIn};
+  Easing easing{Easing::EaseIn};
 };
 
 /* -------------------------------------------------------------------------- */
