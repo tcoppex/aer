@@ -2,8 +2,8 @@
 
 #include <iostream>
 
-#include "aer/assets/private/gltf_loader.h"
-#include "aer/assets/private/decompress_helpers.h"
+#include "aer/assets/loaders/gltf/gltf_loader.h"
+#include "aer/assets/loaders/gltf/decompress.h"
 
 namespace assets {
 
@@ -44,18 +44,18 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
     return {};
   }
 
-  // Inflate EXT_meshopt_compression views so the loader only sees regular buffer views.
-  if (!internal::gltf_loader::DecompressMeshoptBufferViews(data)) {
-    LOGE("GLTF: failed to decompress buffer views in \"{}\".\n", basename);
-    cgltf_free(data);
-    return {};
-  }
-
   Asset A{};
 
   /* Extract data */
   {
     using namespace internal::gltf_loader;
+
+    // Inflate EXT_meshopt_compression views so the loader only sees regular buffer views.
+    if (!DecompressMeshoptBufferViews(data)) {
+      LOGE("GLTF: failed to decompress buffer views in \"{}\".\n", basename);
+      cgltf_free(data);
+      return A;
+    }
 
     // All scenes of the file are described in Asset::prefab (one root list each).
     // Resources are shared by every scene and extracted once.

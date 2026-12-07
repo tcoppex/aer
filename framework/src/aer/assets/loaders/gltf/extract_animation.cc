@@ -1,4 +1,4 @@
-#include "aer/assets/private/extract_animation_helpers.h"
+#include "aer/assets/loaders/gltf/extract_animation.h"
 
 #include <algorithm>
 #include <cmath>

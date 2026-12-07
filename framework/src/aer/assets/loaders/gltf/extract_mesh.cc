@@ -1,4 +1,4 @@
-#include "aer/assets/private/extract_mesh_helpers.h"
+#include "aer/assets/loaders/gltf/extract_mesh.h"
 
 #include <algorithm>
 #include <iterator>

@@ -7,7 +7,7 @@
 #include "aer/core/common.h"
 #include "aer/assets/asset.h"
 #include "aer/assets/load_options.h"
-#include "aer/assets/private/cgltf_wrapper.h"
+#include "aer/assets/loaders/gltf/cgltf_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 
