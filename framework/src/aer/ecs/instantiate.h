@@ -1,7 +1,7 @@
 #ifndef AER_ECS_INSTANTIATE_H_
 #define AER_ECS_INSTANTIATE_H_
 
-#include "aer/assets/asset_handle.h"
+#include "aer/scene/asset_handle.h"
 #include "aer/ecs/hierarchy.h"
 
 namespace assets {

@@ -4,8 +4,8 @@
 #include "aer/core/common.h"
 #include "aer/core/view_controller_interface.h"
 
-#include "aer/scene/frustum.h"
-#include "aer/scene/ray.h"
+#include "aer/core/math/frustum.h"
+#include "aer/core/math/ray.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -19,6 +19,7 @@ class Camera {
   static constexpr float kDefaultFar = 750.0f;
   static constexpr uint32_t kDefaultSize = 512u;
 
+  // [might alias core/math/transform.h, rename?]
   struct Transform {
     mat4 projection{lina::identity};
     mat4 projection_inverse{lina::identity};
@@ -247,7 +248,7 @@ class Camera {
   }
 
   [[nodiscard]]
-  scene::Ray screenToWorldRay(vec2 const& mouse_pos, uint32_t view_id = 0u) const {
+  Ray screenToWorldRay(vec2 const& mouse_pos, uint32_t view_id = 0u) const {
     auto const& T = transform(view_id);
 
     // 1. Convert screen coordinates (in pixels)
@@ -272,7 +273,7 @@ class Camera {
     vec3 const origin = lina::to_vec3(ray_world_near);
     vec3 const direction = lina::normalize(lina::to_vec3(ray_world_far) - origin);
 
-    return scene::Ray{ origin, direction };
+    return Ray{ origin, direction };
   }
 
   // -------------------------------

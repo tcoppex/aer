@@ -6,7 +6,7 @@
 
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/types.h"  //~ for backend::Image
-#include "aer/assets/asset_handle.h"
+#include "aer/scene/asset_handle.h"
 #include "aer/scene/geometry.h"
 #include "aer/scene/image_data.h"
 #include "aer/renderer/device_asset.h"

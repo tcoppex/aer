@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/core/transform.h"
+#include "aer/core/math/transform.h"
 
 /* -------------------------------------------------------------------------- */
 
