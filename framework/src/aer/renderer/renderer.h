@@ -17,13 +17,10 @@
 #include "aer/platform/vulkan/swapchain.h"
 #include "aer/platform/vulkan/command_encoder.h"
 
+ //[tmp]
 #include "aer/assets/load_options.h"
 #include "aer/assets/asset.h"
-
-#include "aer/world/ecs/hierarchy.h"
-#include "aer/world/ecs/animation/animation_system.h"
-#include "aer/world/ecs/physics/physics_system.h"
-#include "aer/world/ecs/ragdoll/ragdoll_system.h"
+#include "aer/world/world.h"
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/gpu_pool.h"
@@ -151,11 +148,7 @@ class Renderer {
 
   /* True while the instance root is waiting for its async load. */
   [[nodiscard]]
-  bool isLoading(entt::entity instance_root) const {
-    auto const& reg = scene_tree_.registry;
-    return reg.valid(instance_root)
-        && reg.all_of<ecs::component::Loading>(instance_root);
-  }
+  bool isLoading(entt::entity instance_root) const;
 
   /* Number of async loads not committed yet. */
   [[nodiscard]]
@@ -215,22 +208,24 @@ class Renderer {
   GpuPool const& gpu_pool() const noexcept { return gpu_pool_; }
 
   [[nodiscard]]
-  ecs::Hierarchy& scene() noexcept { return scene_tree_; }
-
-  [[nodiscard]]
-  ecs::Hierarchy const& scene() const noexcept { return scene_tree_; }
-
-  [[nodiscard]]
   LightManager& lights() noexcept { return scene_renderer_.light_manager(); } //
 
+  // --------------------
   [[nodiscard]]
-  ecs::AnimationSystem& animation() noexcept { return animation_system_; }
+  ecs::Hierarchy& scene() noexcept { return world_.scene(); }
 
   [[nodiscard]]
-  ecs::PhysicsSystem& physics() noexcept { return physics_system_; }
+  ecs::Hierarchy const& scene() const noexcept { return world_.scene(); }
 
   [[nodiscard]]
-  ecs::RagdollSystem& ragdoll() noexcept { return ragdoll_system_; }
+  ecs::AnimationSystem& animation() noexcept { return world_.animation(); }
+
+  [[nodiscard]]
+  ecs::PhysicsSystem& physics() noexcept { return world_.physics(); }
+
+  [[nodiscard]]
+  ecs::RagdollSystem& ragdoll() noexcept { return world_.ragdoll(); }
+  // --------------------
 
   [[nodiscard]]
   DebugDraw& debug_draw() noexcept { return debug_draw_; }
@@ -363,20 +358,8 @@ class Renderer {
   /* Scene device memory: vertex/index buffers, images + texture array, .. */
   GpuPool gpu_pool_{};
 
-  // [integrate to Hierarchy ?]
-  // -----------------
-  /* Scene hierarchy */
-  ecs::Hierarchy scene_tree_{};
-
-  /* Scene skeletal animations */
-  ecs::AnimationSystem animation_system_{};
-
-  /* Scene rigid body physics */
-  ecs::PhysicsSystem physics_system_{};
-
-  /* Scene ragdolls (physics bodies following skinned instances) */
-  ecs::RagdollSystem ragdoll_system_{};
-  // -----------------
+  // [tmp]
+  World world_{};
 
   /* Rendering subsystems */
   SceneRenderer scene_renderer_{};

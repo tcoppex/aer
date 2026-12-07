@@ -52,22 +52,10 @@ bool Renderer::init(
   LOGD(" > Material Fx Registry");
   material_fx_registry_.init(context);
 
-  LOGD(" > Scene Hierarchy");
-  scene_tree_.setup();
-
-  LOGD(" > Animation");
-  animation_system_.setup(scene_tree_);
-
-  LOGD(" > Physics");
-  if (!physics_system_.setup(scene_tree_)) {
-    LOGE("PhysicsSystem failed to initialize.");
+  if (! world_.setup()) {
     return false;
   }
 
-  LOGD(" > Ragdoll");
-  ragdoll_system_.setup(scene_tree_, physics_system_.simulation(), animation_system_);
-
-  // --------------------------------------
   LOGD(" > GPU Pool");
   auto const &F = context.features();
   auto const pool_settings = GpuPool::Settings{
@@ -88,7 +76,6 @@ bool Renderer::init(
     LOGE("SceneRenderer failed to initialize.");
     return false;
   }
-  // --------------------------------------
 
   LOGD(" > Debug Draw");
   if (!debug_draw_.init(context, frames_in_flight())) {
@@ -155,9 +142,11 @@ void Renderer::releaseViewResources() {
 // ----------------------------------------------------------------------------
 
 void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
-  auto const& options = physics_system_.debug();
+  auto & ph = physics();
+
+  auto const& options = ph.debug();
   if (!options.enabled) {
-    physics_system_.set_debug_stats(0.0f, 0u);
+    ph.set_debug_stats(0.0f, 0u);
     return;
   }
 
@@ -167,16 +156,15 @@ void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
   uint32_t lines = 0u;
   auto const t0 = physics::Clock::now();
 
-  physics_system_.simulation().submitDebugDraw(
+  world_.submitDebugDraw(
     camera.transform().position(),
-    options,
     [&](vec3 const& a, vec3 const& b, vec3 const& color) {
       ++lines;
       debug_draw_.line(a, b, color, options.line_width, depth);
     }
   );
 
-  physics_system_.set_debug_stats(physics::ElapsedMs(t0), lines);
+  ph.set_debug_stats(physics::ElapsedMs(t0), lines);
 }
 
 // ----------------------------------------------------------------------------
@@ -193,8 +181,7 @@ void Renderer::release() {
     skybox_.release();
   }
   debug_draw_.release();
-  ragdoll_system_.release();
-  physics_system_.release();
+  world_.release();
   scene_renderer_.release();
   gpu_pool_.release();
   material_fx_registry_.release();
@@ -408,7 +395,7 @@ entt::entity Renderer::createInstance(
   }
   int const scene_index = -1; //
   auto const root = ecs::Instantiate(
-    scene_tree_, *da->prefab, ah, parent, local, scene_index
+    scene(), *da->prefab, ah, parent, local, scene_index
   );
   if (root != entt::null) {
     ++da->instance_count;
@@ -419,7 +406,7 @@ entt::entity Renderer::createInstance(
 // ----------------------------------------------------------------------------
 
 void Renderer::destroyInstance(entt::entity instance_root) {
-  auto& reg = scene_tree_.registry;
+  auto& reg = scene().registry;
   if (!reg.valid(instance_root) || !reg.all_of<ecs::component::Instance>(instance_root)) {
     LOGE("[Renderer] destroyInstance: entity is not an instance root.");
     return;
@@ -427,14 +414,14 @@ void Renderer::destroyInstance(entt::entity instance_root) {
 
   /* As the subtree may contain nested instances (children instantiated under it)
    * we release every count, not just the root's. */
-  for (auto const e : scene_tree_.collectSubtree(instance_root)) {
+  for (auto const e : scene().collectSubtree(instance_root)) {
     if (auto const* inst = reg.try_get<ecs::component::Instance>(e)) {
       if (auto* da = gpu_pool_.find(inst->asset); da && da->instance_count > 0u) {
         --da->instance_count;
       }
     }
   }
-  scene_tree_.destroySubtree(instance_root);
+  scene().destroySubtree(instance_root);
 }
 
 // ----------------------------------------------------------------------------
@@ -476,7 +463,7 @@ entt::entity Renderer::loadAsync(
   assets::LoadOptions options,
   LoadCallback on_loaded
 ) {
-  auto& reg = scene_tree_.registry;
+  auto& reg = scene().registry;
 
   if (parent != entt::null && !reg.valid(parent)) {
     LOGE("[Renderer] loadAsync: invalid parent entity.");
@@ -484,7 +471,7 @@ entt::entity Renderer::loadAsync(
   }
 
   /* Placeholder: an empty instance root, filled once the asset is committed. */
-  auto const root = scene_tree_.createStagingEntity<>(parent);
+  auto const root = scene().createStagingEntity<>(parent);
   {
     auto& t = reg.get<ecs::component::Transform>(root);
     lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
@@ -514,8 +501,16 @@ entt::entity Renderer::loadAsync(
 
 // ----------------------------------------------------------------------------
 
+bool Renderer::isLoading(entt::entity instance_root) const {
+  auto const& reg = scene().registry;
+  return reg.valid(instance_root)
+      && reg.all_of<ecs::component::Loading>(instance_root);
+}
+
+// ----------------------------------------------------------------------------
+
 void Renderer::commitPendingLoads(float time) {
-  auto& reg = scene_tree_.registry;
+  auto& reg = scene().registry;
 
   struct Completed {
     entt::entity root;
@@ -570,13 +565,13 @@ void Renderer::commitPendingLoads(float time) {
     bool success = false;
     auto* da = gpu_pool_.find(ah);
     if (da && da->prefab
-     && ecs::InstantiateInto(scene_tree_, *da->prefab, ah, job.root)) {
+     && ecs::InstantiateInto(scene(), *da->prefab, ah, job.root)) {
       ++da->instance_count;
       reg.remove<ecs::component::Loading>(job.root);
 
       /* Fade the content in (a Dissolve set on the placeholder is kept). */
       if constexpr (kAsyncLoadFadeIn > 0.0f) {
-        ecs::AddDissolveTween(scene_tree_, job.root, time, kAsyncLoadFadeIn);
+        ecs::AddDissolveTween(scene(), job.root, time, kAsyncLoadFadeIn);
       }
       success = true;
     } else if (ah.valid()) {
@@ -607,7 +602,7 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
 
   /* Instantiate the assets finished loading in the background. */
   commitPendingLoads(elapsed_time);
-  ecs::UpdateDissolveTweens(scene_tree_, elapsed_time);
+  ecs::UpdateDissolveTweens(scene(), elapsed_time);
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);
@@ -624,18 +619,13 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
   debug_draw_.update(camera);
 
   // -------------------------------
-  animation_system_.preUpdate(elapsed_time);
-  ragdoll_system_.preStep(elapsed_time);
-  physics_system_.update(elapsed_time);
-  ragdoll_system_.postStep();
-  scene_tree_.update();
-  animation_system_.postUpdate();
+  world_.update(elapsed_time);
   // -------------------------------
 
   updatePhysicsDebugDraw(camera);
 
   scene_renderer_.update(
-    scene_tree_,
+    scene(),
     camera,
     elapsed_time,
     renderer_flags
