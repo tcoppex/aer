@@ -1,4 +1,4 @@
-#include "aer/assets/private/decompress_helpers.h"
+#include "aer/assets/loaders/gltf/decompress.h"
 
 #include <meshoptimizer.h>
 

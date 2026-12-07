@@ -4,9 +4,9 @@
 #include <string>
 #include <utility>
 
-#include "aer/assets/private/gltf_loader.h"
-#include "aer/assets/private/extract_mesh_helpers.h"
-#include "aer/assets/private/extract_animation_helpers.h"
+#include "aer/assets/loaders/gltf/gltf_loader.h"
+#include "aer/assets/loaders/gltf/extract_mesh.h"
+#include "aer/assets/loaders/gltf/extract_animation.h"
 
 /* -------------------------------------------------------------------------- */
 

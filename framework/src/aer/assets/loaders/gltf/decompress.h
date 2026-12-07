@@ -1,7 +1,7 @@
 #ifndef AER_ASSETS_PRIVATE_DECOMPRESS_HELPERS_H_
 #define AER_ASSETS_PRIVATE_DECOMPRESS_HELPERS_H_
 
-#include "aer/assets/private/cgltf_wrapper.h"
+#include "aer/assets/loaders/gltf/cgltf_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 

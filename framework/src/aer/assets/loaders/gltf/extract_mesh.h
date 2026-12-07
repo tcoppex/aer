@@ -7,7 +7,7 @@
 #include "aer/scene/mesh.h"
 #include "aer/scene/skin_vertex.h"
 #include "aer/scene/vertex_layout.h"
-#include "aer/assets/private/cgltf_wrapper.h"
+#include "aer/assets/loaders/gltf/cgltf_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 

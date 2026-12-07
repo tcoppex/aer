@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "aer/assets/load_options.h"
-#include "aer/assets/private/cgltf_wrapper.h"
+#include "aer/assets/loaders/gltf/cgltf_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 
