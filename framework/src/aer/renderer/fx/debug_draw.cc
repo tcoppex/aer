@@ -121,7 +121,8 @@ void DebugDraw::release() {
 // ----------------------------------------------------------------------------
 
 void DebugDraw::update(Camera const& camera) {
-  view_projection_ = camera.transforms()[0].view_projection;
+  // Single view only (no XR multiview)
+  view_projection_ = camera.matrices().view_projection;
 }
 
 // ----------------------------------------------------------------------------

@@ -294,8 +294,8 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto const& view = camera_.transform();
-    vec3 const direction = view.direction();
+    auto const& M = camera_.matrices();
+    vec3 const direction = M.direction();
 
     auto& hierarchy = scene_hierarchy();
     hierarchy.registry.emplace<Collider>(e, Collider{
@@ -307,7 +307,7 @@ class SampleApp final : public Application {
       .density = 2000.0f,
       .linear_velocity = shoot_speed_ * direction,
     });
-    hierarchy.get<Transform>(e).translation = view.position() + 1.0f * direction;
+    hierarchy.get<Transform>(e).translation = M.position() + 1.0f * direction;
 
     balls_.push_back(e);
     if (balls_.size() > kMaxBalls) {

@@ -808,11 +808,12 @@ void SceneRenderer::buildFrameData(
 
   /* Copy the multiview camera transforms (bounded by the destination size). */
   {
-    static_assert(std::is_trivially_copyable_v<Camera::Transform>);
-    auto const& src = camera.transforms();
+    static_assert(std::is_trivially_copyable_v<Camera::Matrices>);
+    static_assert(sizeof(material_shader_interop::CameraData) == sizeof(Camera::Matrices));
+    auto const& src = camera.matrices_array();
     auto& dst = frame_data_.cameras;
     size_t const count = std::min<size_t>(src.size(), std::size(dst));
-    std::memcpy(dst, (void const*)src.data(), sizeof(Camera::Transform) * count);
+    std::memcpy(dst, (void const*)src.data(), sizeof(Camera::Matrices) * count);
   }
 }
 

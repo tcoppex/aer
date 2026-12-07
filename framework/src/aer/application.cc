@@ -300,7 +300,7 @@ void Application::submitPhysicsDebugDraw() {
   uint32_t lines = 0u;
   auto const t0 = physics::Clock::now();
   world_.submitDebugDraw(
-    camera_.transform().position(),
+    camera_.matrices().position(),
     [&](vec3 const& a, vec3 const& b, vec3 const& color) {
       ++lines;
       dd.line(a, b, color, options.line_width, depth);

@@ -296,12 +296,12 @@ class SampleApp final : public Application {
   }
 
   void shoot() {
-    auto const& view = camera_.transform();
-    vec3 const direction = view.direction();
+    auto const& M = camera_.matrices();
+    vec3 const direction = M.direction();
 
     spawn(
       physics::SphereShape{0.2f},
-      view.position() + 1.0f * direction,
+      M.position() + 1.0f * direction,
       quat{lina::identity},
       shoot_speed_ * direction,
       BallLook(),
