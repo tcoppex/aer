@@ -73,7 +73,11 @@ class Renderer {
   ~Renderer() = default;
 
   [[nodiscard]]
-  bool init(RenderContext& context, SwapchainInterface** swapchain_ptr);
+  bool init(
+    RenderContext& context,
+    SwapchainInterface** swapchain_ptr,
+    World &world //
+  );
 
   void release();
 
@@ -210,23 +214,6 @@ class Renderer {
   [[nodiscard]]
   LightManager& lights() noexcept { return scene_renderer_.light_manager(); } //
 
-  // --------------------
-  [[nodiscard]]
-  ecs::Hierarchy& scene() noexcept { return world_.scene(); }
-
-  [[nodiscard]]
-  ecs::Hierarchy const& scene() const noexcept { return world_.scene(); }
-
-  [[nodiscard]]
-  ecs::AnimationSystem& animation() noexcept { return world_.animation(); }
-
-  [[nodiscard]]
-  ecs::PhysicsSystem& physics() noexcept { return world_.physics(); }
-
-  [[nodiscard]]
-  ecs::RagdollSystem& ragdoll() noexcept { return world_.ragdoll(); }
-  // --------------------
-
   [[nodiscard]]
   DebugDraw& debug_draw() noexcept { return debug_draw_; }
 
@@ -359,7 +346,7 @@ class Renderer {
   GpuPool gpu_pool_{};
 
   // [tmp]
-  World world_{};
+  World *world_ptr_{};
 
   /* Rendering subsystems */
   SceneRenderer scene_renderer_{};

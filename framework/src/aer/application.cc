@@ -146,7 +146,7 @@ bool Application::presetup(AppData_t app_data) {
 
   // ---------------------------------------
 
-  // Complete OpenXR setup (Controllers & Spaces).
+  /* Complete OpenXR setup (Controllers & Spaces). */
   if (xr_) {
     if (!xr_->completeSetup(camera_)) {
       LOGE("OpenXR initialization completion fails.");
@@ -154,8 +154,14 @@ bool Application::presetup(AppData_t app_data) {
     }
   }
 
+  /* World simulation handlers. */
+  if (! world_.setup()) {
+    LOGE("World managers failed to initialized.");
+    return false;
+  }
+
   /* Default Renderer. */
-  if (!renderer_.init(context_, &swapchain_interface_)) {
+  if (!renderer_.init(context_, &swapchain_interface_, world_)) {
     LOGE("Renderer failed to initialized.");
     return false;
   }
@@ -398,6 +404,9 @@ void Application::shutdown() {
 
   LOGD("> Renderer");
   renderer_.release();
+
+  LOGD("> World");
+  world_.release();
 
   if (xr_) {
     LOGD("> OpenXR");
