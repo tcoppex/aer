@@ -88,7 +88,11 @@ class Renderer {
 
   bool endFrame();
 
-  void update(Camera const& camera, float elapsed_time);
+  void update(
+    Camera const& camera,
+    ecs::Hierarchy &scene,
+    float elapsed_time
+  );
 
   void render(RenderPassEncoder const& pass);
 
@@ -274,8 +278,6 @@ class Renderer {
 
   void releaseViewResources();
 
-  void updatePhysicsDebugDraw(Camera const& camera);
-
   /* Upload and instantiate the async loads completed by the workers. */
   void commitPendingLoads(float time);
 
@@ -345,8 +347,7 @@ class Renderer {
   /* Scene device memory: vertex/index buffers, images + texture array, .. */
   GpuPool gpu_pool_{};
 
-  // [tmp]
-  World *world_ptr_{};
+  World *world_ptr_{}; // [tmp]
 
   /* Rendering subsystems */
   SceneRenderer scene_renderer_{};

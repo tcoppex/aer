@@ -115,6 +115,8 @@ class Application : public EventCallbacks
 
   void updateInternal() noexcept;
 
+  void submitPhysicsDebugDraw(); //
+
   void mainloop(AppData_t app_data);
 
   bool resetSwapchain();
