@@ -41,7 +41,7 @@ void UpdateDissolveTweens(
       float const t = (tween.duration > 0.0f)
                     ? (time - tween.start_time) / tween.duration
                     : 1.0f;
-      float const dt = animation::Ease(tween.easing, t);
+      float const dt = Ease(tween.easing, t);
       dissolve.amount = tween.from  + dt * (tween.to - tween.from);
       if (t >= 1.0f) {
         finished.push_back(e);

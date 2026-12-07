@@ -8,8 +8,6 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace animation {
-
 enum class Easing : uint8_t {
   Linear,
   SmoothStep,
@@ -31,8 +29,6 @@ inline float Ease(Easing easing, float t) {
   }
   return t;
 }
-
-} // namespace "animation"
 
 /* -------------------------------------------------------------------------- */
 
