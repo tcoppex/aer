@@ -17,7 +17,7 @@ using namespace std::chrono_literals;
 #include "aer/platform/swapchain_interface.h"
 #include "aer/platform/vulkan/swapchain.h" //
 
-#include "aer/scene/camera.h"
+#include "aer/core/camera/camera.h"
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer.h"

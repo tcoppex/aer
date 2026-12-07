@@ -12,7 +12,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"

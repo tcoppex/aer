@@ -4,7 +4,7 @@
 #include "aer/renderer/scene_renderer.h"
 
 #include "aer/platform/vulkan/command_encoder.h"
-#include "aer/scene/camera.h"
+#include "aer/core/camera/camera.h"
 #include "aer/scene/skin_vertex.h"              // for material_shader_interop::SkinVertex
 #include "aer/ecs/animation/animation_components.h" // for component::Skin
 #include "aer/renderer/render_context.h"

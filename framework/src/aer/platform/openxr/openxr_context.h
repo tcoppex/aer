@@ -7,9 +7,9 @@
 #include <unordered_set>
 
 #include "aer/core/common.h"
-#include "aer/core/view_controller_interface.h"
+#include "aer/core/camera/view_controller_interface.h"
 
-#include "aer/scene/camera.h"
+#include "aer/core/camera/camera.h"
 
 #include "aer/platform/openxr/xr_common.h"
 #include "aer/platform/openxr/xr_utils.h"

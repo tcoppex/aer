@@ -8,7 +8,7 @@
 #include "aer/renderer/vertex_layout.h"
 #include "aer/renderer/renderer_flags.h"
 #include "aer/assets/asset.h"
-#include "aer/scene/camera.h"
+#include "aer/core/camera/camera.h"
 #include "aer/ecs/instantiate.h"
 
 /* -------------------------------------------------------------------------- */

@@ -14,7 +14,7 @@
 #include "utf8/cpp20.h"
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 
 #include "aer/scene/text/font.h"
 #include "aer/scene/text/font_mesh.h"

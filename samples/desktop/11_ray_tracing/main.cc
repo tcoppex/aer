@@ -7,7 +7,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 
 #include "aer/renderer/fx/postprocess/ray_tracing/ray_tracing_fx.h"
 
