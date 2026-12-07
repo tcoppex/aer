@@ -604,7 +604,6 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
 
   /* Instantiate the assets finished loading in the background. */
   commitPendingLoads(elapsed_time);
-  ecs::UpdateDissolveTweens(scene, elapsed_time);
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);
