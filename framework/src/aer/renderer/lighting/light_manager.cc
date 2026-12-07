@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "aer/core/utils.h"
-#include "aer/ecs/light_components.h"
+#include "aer/world/ecs/light_components.h"
 #include "aer/renderer/render_context.h"
 
 /* -------------------------------------------------------------------------- */

@@ -6,7 +6,7 @@
 
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/types.h"
-#include "aer/ecs/hierarchy.h"
+#include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/lighting/lighting_technique.h"
 
 class RenderContext;

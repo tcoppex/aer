@@ -9,7 +9,7 @@
 #include "aer/renderer/renderer_flags.h"
 #include "aer/assets/asset.h"
 #include "aer/core/camera/camera.h"
-#include "aer/ecs/instantiate.h"
+#include "aer/world/ecs/instantiate.h"
 
 /* -------------------------------------------------------------------------- */
 

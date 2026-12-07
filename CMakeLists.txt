@@ -25,7 +25,7 @@ project(${PROJECT_NAME}
 option(USE_FETCH_CONTENT    "Fetch dependencies via FetchContent"           OFF)
 option(AER_BUILD_SAMPLES    "Build all samples"                             ON)
 
-option(AER_PHYSICS_DEBUG_DRAW   "Compile Jolt's debug renderer (physics overlay)"   ON)
+option(AER_WORLD_PHYSICS_DEBUG_DRAW   "Compile Jolt's debug renderer (physics overlay)"   ON)
 option(AER_JOLT_OPTIMIZE_DEBUG  "Build Jolt with -O2 -g1 in Debug builds"           ON)
 
 # -----------------------------------------------------------------------------
