@@ -30,7 +30,7 @@
 #include "aer/renderer/renderer_flags.h"
 #include "aer/renderer/scene_renderer.h"
 #include "aer/renderer/ray_tracing_view.h"
-#include "aer/renderer/debug_draw.h"
+#include "aer/renderer/fx/debug_draw.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
 #include "aer/renderer/fx/skybox.h" //
 
