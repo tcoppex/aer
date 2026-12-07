@@ -7,7 +7,7 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/world/physics/physics_world.h"
+#include "aer/world/physics/simulation.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -54,12 +54,12 @@ class PhysicsSystem {
   }
 
   [[nodiscard]]
-  physics::PhysicsWorld& world() noexcept {
+  physics::Simulation& simulation() noexcept {
     return world_;
   }
 
   [[nodiscard]]
-  physics::PhysicsWorld const& world() const noexcept {
+  physics::Simulation const& simulation() const noexcept {
     return world_;
   }
 
@@ -87,7 +87,7 @@ class PhysicsSystem {
 
  private:
   Hierarchy* scene_{};
-  physics::PhysicsWorld world_{};
+  physics::Simulation world_{};
 
   std::optional<float> last_elapsed_time_{};
   bool paused_{false};

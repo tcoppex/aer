@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_PHYSICS_PHYSICS_WORLD_H_
-#define AER_WORLD_PHYSICS_PHYSICS_WORLD_H_
+#ifndef AER_WORLD_PHYSICS_SIMULATION_H_
+#define AER_WORLD_PHYSICS_SIMULATION_H_
 
 #include <memory>
 #include <vector>
@@ -11,13 +11,13 @@
 
 namespace physics {
 
-class PhysicsWorld {
+class Simulation {
  public:
-  PhysicsWorld();
-  ~PhysicsWorld();
+  Simulation();
+  ~Simulation();
 
-  PhysicsWorld(PhysicsWorld const&) = delete;
-  PhysicsWorld& operator=(PhysicsWorld const&) = delete;
+  Simulation(Simulation const&) = delete;
+  Simulation& operator=(Simulation const&) = delete;
 
   bool init(WorldSettings const& settings = {});
   void release();
@@ -149,4 +149,4 @@ class PhysicsWorld {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_PHYSICS_PHYSICS_WORLD_H_
+#endif // AER_WORLD_PHYSICS_SIMULATION_H_

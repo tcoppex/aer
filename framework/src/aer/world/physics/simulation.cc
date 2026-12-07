@@ -1,4 +1,4 @@
-#include "aer/world/physics/physics_world.h"
+#include "aer/world/physics/simulation.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -160,7 +160,7 @@ JPH::TwoBodyConstraint* BuildConstraint(
 
 /* -------------------------------------------------------------------------- */
 
-struct PhysicsWorld::Impl {
+struct Simulation::Impl {
   struct ConstraintEntry {
     JPH::Ref<JPH::TwoBodyConstraint> constraint{};
     BodyId body1{kInvalidBodyId};
@@ -224,17 +224,17 @@ struct PhysicsWorld::Impl {
 
 // ----------------------------------------------------------------------------
 
-PhysicsWorld::PhysicsWorld() = default;
+Simulation::Simulation() = default;
 
-PhysicsWorld::~PhysicsWorld() {
+Simulation::~Simulation() {
   release();
 }
 
 // ----------------------------------------------------------------------------
 
-bool PhysicsWorld::init(WorldSettings const& settings) {
+bool Simulation::init(WorldSettings const& settings) {
   if (impl_) {
-    HLOGW("PhysicsWorld is already initialized.");
+    HLOGW("Simulation is already initialized.");
     return true;
   }
 
@@ -269,7 +269,7 @@ bool PhysicsWorld::init(WorldSettings const& settings) {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::release() {
+void Simulation::release() {
   if (!impl_) {
     return;
   }
@@ -279,7 +279,7 @@ void PhysicsWorld::release() {
 
 // ----------------------------------------------------------------------------
 
-uint32_t PhysicsWorld::update(float frame_dt) {
+uint32_t Simulation::update(float frame_dt) {
   if (!impl_) {
     return 0u;
   }
@@ -305,7 +305,7 @@ uint32_t PhysicsWorld::update(float frame_dt) {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::step(float dt, int collision_steps) {
+void Simulation::step(float dt, int collision_steps) {
   if (!impl_ || dt <= 0.0f) {
     return;
   }
@@ -337,13 +337,13 @@ void PhysicsWorld::step(float dt, int collision_steps) {
 
 // ----------------------------------------------------------------------------
 
-float PhysicsWorld::alpha() const {
+float Simulation::alpha() const {
   return impl_ ? impl_->accumulator / impl_->settings.fixed_timestep : 0.0f;
 }
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::submitDebugDraw(
+void Simulation::submitDebugDraw(
   vec3 const& camera_position,
   DebugOptions const& options,
   DebugLineFn const& sink
@@ -386,7 +386,7 @@ void PhysicsWorld::submitDebugDraw(
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::set_gravity(vec3 const& gravity) {
+void Simulation::set_gravity(vec3 const& gravity) {
   if (impl_) {
     impl_->system.SetGravity(ToJolt(gravity));
   }
@@ -394,13 +394,13 @@ void PhysicsWorld::set_gravity(vec3 const& gravity) {
 
 // ----------------------------------------------------------------------------
 
-vec3 PhysicsWorld::gravity() const {
+vec3 Simulation::gravity() const {
   return impl_ ? FromJolt(impl_->system.GetGravity()) : vec3{};
 }
 
 // ----------------------------------------------------------------------------
 
-BodyId PhysicsWorld::createBody(BodyDesc const& desc) {
+BodyId Simulation::createBody(BodyDesc const& desc) {
   if (!impl_) {
     return kInvalidBodyId;
   }
@@ -451,7 +451,7 @@ BodyId PhysicsWorld::createBody(BodyDesc const& desc) {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::destroyBody(BodyId id) {
+void Simulation::destroyBody(BodyId id) {
   if (!impl_ || id == kInvalidBodyId) {
     return;
   }
@@ -467,19 +467,19 @@ void PhysicsWorld::destroyBody(BodyId id) {
 
 // ----------------------------------------------------------------------------
 
-uint32_t PhysicsWorld::body_count() const {
+uint32_t Simulation::body_count() const {
   return impl_ ? static_cast<uint32_t>(impl_->system.GetNumBodies()) : 0u;
 }
 
 // ----------------------------------------------------------------------------
 
-uint32_t PhysicsWorld::active_body_count() const {
+uint32_t Simulation::active_body_count() const {
   return impl_ ? impl_->system.GetNumActiveBodies(JPH::EBodyType::RigidBody) : 0u;
 }
 
 // ----------------------------------------------------------------------------
 
-BodyPose PhysicsWorld::bodyPose(BodyId id) const {
+BodyPose Simulation::bodyPose(BodyId id) const {
   BodyPose pose{};
   if (impl_ && id != kInvalidBodyId) {
     JPH::RVec3 position;
@@ -493,7 +493,7 @@ BodyPose PhysicsWorld::bodyPose(BodyId id) const {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::setBodyPose(BodyId id, vec3 const& position, quat const& rotation) {
+void Simulation::setBodyPose(BodyId id, vec3 const& position, quat const& rotation) {
   if (impl_ && id != kInvalidBodyId) {
     impl_->bodies().SetPositionAndRotation(
       ToJolt(id), ToJolt(position), ToJolt(rotation), JPH::EActivation::Activate
@@ -503,7 +503,7 @@ void PhysicsWorld::setBodyPose(BodyId id, vec3 const& position, quat const& rota
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::moveKinematic(BodyId id, vec3 const& position, quat const& rotation) {
+void Simulation::moveKinematic(BodyId id, vec3 const& position, quat const& rotation) {
   if (impl_ && id != kInvalidBodyId
    && impl_->bodies().GetMotionType(ToJolt(id)) == JPH::EMotionType::Kinematic) {
     impl_->kinematic_targets[id] = BodyPose{position, rotation};
@@ -512,7 +512,7 @@ void PhysicsWorld::moveKinematic(BodyId id, vec3 const& position, quat const& ro
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::setMotionType(BodyId id, MotionType motion) {
+void Simulation::setMotionType(BodyId id, MotionType motion) {
   if (!impl_ || id == kInvalidBodyId) {
     return;
   }
@@ -529,7 +529,7 @@ void PhysicsWorld::setMotionType(BodyId id, MotionType motion) {
 
 // ----------------------------------------------------------------------------
 
-vec3 PhysicsWorld::angularVelocity(BodyId id) const {
+vec3 Simulation::angularVelocity(BodyId id) const {
   return (impl_ && id != kInvalidBodyId)
        ? FromJolt(impl_->bodies().GetAngularVelocity(ToJolt(id)))
        : vec3{};
@@ -537,7 +537,7 @@ vec3 PhysicsWorld::angularVelocity(BodyId id) const {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::setAngularVelocity(BodyId id, vec3 const& velocity) {
+void Simulation::setAngularVelocity(BodyId id, vec3 const& velocity) {
   if (impl_ && id != kInvalidBodyId) {
     impl_->bodies().SetAngularVelocity(ToJolt(id), ToJolt(velocity));
   }
@@ -545,7 +545,7 @@ void PhysicsWorld::setAngularVelocity(BodyId id, vec3 const& velocity) {
 
 // ----------------------------------------------------------------------------
 
-vec3 PhysicsWorld::linearVelocity(BodyId id) const {
+vec3 Simulation::linearVelocity(BodyId id) const {
   return (impl_ && id != kInvalidBodyId)
        ? FromJolt(impl_->bodies().GetLinearVelocity(ToJolt(id)))
        : vec3{};
@@ -553,7 +553,7 @@ vec3 PhysicsWorld::linearVelocity(BodyId id) const {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::setLinearVelocity(BodyId id, vec3 const& velocity) {
+void Simulation::setLinearVelocity(BodyId id, vec3 const& velocity) {
   if (impl_ && id != kInvalidBodyId) {
     impl_->bodies().SetLinearVelocity(ToJolt(id), ToJolt(velocity));
   }
@@ -561,7 +561,7 @@ void PhysicsWorld::setLinearVelocity(BodyId id, vec3 const& velocity) {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::addImpulse(BodyId id, vec3 const& impulse) {
+void Simulation::addImpulse(BodyId id, vec3 const& impulse) {
   if (impl_ && id != kInvalidBodyId) {
     impl_->bodies().AddImpulse(ToJolt(id), ToJolt(impulse));
   }
@@ -569,19 +569,19 @@ void PhysicsWorld::addImpulse(BodyId id, vec3 const& impulse) {
 
 // ----------------------------------------------------------------------------
 
-bool PhysicsWorld::isActive(BodyId id) const {
+bool Simulation::isActive(BodyId id) const {
   return impl_ && id != kInvalidBodyId && impl_->bodies().IsActive(ToJolt(id));
 }
 
 // ----------------------------------------------------------------------------
 
-uint64_t PhysicsWorld::userData(BodyId id) const {
+uint64_t Simulation::userData(BodyId id) const {
   return (impl_ && id != kInvalidBodyId) ? impl_->bodies().GetUserData(ToJolt(id)) : 0u;
 }
 
 // ----------------------------------------------------------------------------
 
-std::vector<SweepHit> PhysicsWorld::sweepBody(
+std::vector<SweepHit> Simulation::sweepBody(
   BodyId id,
   vec3 const& displacement,
   float margin
@@ -632,7 +632,7 @@ std::vector<SweepHit> PhysicsWorld::sweepBody(
 
 // ----------------------------------------------------------------------------
 
-ConstraintId PhysicsWorld::createConstraint(ConstraintDesc const& desc) {
+ConstraintId Simulation::createConstraint(ConstraintDesc const& desc) {
   if (!impl_) {
     return kInvalidConstraintId;
   }
@@ -669,7 +669,7 @@ ConstraintId PhysicsWorld::createConstraint(ConstraintDesc const& desc) {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::destroyConstraint(ConstraintId id) {
+void Simulation::destroyConstraint(ConstraintId id) {
   if (!impl_) {
     return;
   }
@@ -683,13 +683,13 @@ void PhysicsWorld::destroyConstraint(ConstraintId id) {
 
 // ----------------------------------------------------------------------------
 
-uint32_t PhysicsWorld::constraint_count() const {
+uint32_t Simulation::constraint_count() const {
   return impl_ ? static_cast<uint32_t>(impl_->constraints.size()) : 0u;
 }
 
 // ----------------------------------------------------------------------------
 
-CollisionGroupId PhysicsWorld::createCollisionGroup(uint32_t member_count) {
+CollisionGroupId Simulation::createCollisionGroup(uint32_t member_count) {
   if (!impl_ || member_count == 0u) {
     return kInvalidCollisionGroupId;
   }
@@ -708,7 +708,7 @@ CollisionGroupId PhysicsWorld::createCollisionGroup(uint32_t member_count) {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::setGroupCollision(
+void Simulation::setGroupCollision(
   CollisionGroupId group, uint32_t member_a, uint32_t member_b, bool enabled
 ) {
   if (!impl_) {
@@ -731,7 +731,7 @@ void PhysicsWorld::setGroupCollision(
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::destroyCollisionGroup(CollisionGroupId group) {
+void Simulation::destroyCollisionGroup(CollisionGroupId group) {
   if (impl_) {
     impl_->groups.erase(group);
   }
@@ -739,7 +739,7 @@ void PhysicsWorld::destroyCollisionGroup(CollisionGroupId group) {
 
 // ----------------------------------------------------------------------------
 
-void PhysicsWorld::removeConstraintsOf(BodyId id) {
+void Simulation::removeConstraintsOf(BodyId id) {
   for (auto it = impl_->constraints.begin(); it != impl_->constraints.end();) {
     auto const& entry = it->second;
     if (entry.body1 != id && entry.body2 != id) {

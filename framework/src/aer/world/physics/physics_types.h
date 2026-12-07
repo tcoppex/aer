@@ -21,7 +21,7 @@ struct WorldSettings {
   int32_t worker_threads{-1};
   vec3 gravity{0.0f, -9.81f, 0.0f};
 
-  /* Fixed simulation step (seconds) used by PhysicsWorld::update. */
+  /* Fixed simulation step (seconds) used by Simulation::update. */
   float fixed_timestep{1.0f / 60.0f};
 
   uint32_t max_substeps{4u};
