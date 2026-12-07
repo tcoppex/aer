@@ -1,4 +1,4 @@
-#include "aer/world/ecs/instantiate.h"
+#include "aer/assets/instantiate.h"
 
 #include <unordered_map>
 #include <vector>
@@ -8,7 +8,9 @@
 #include "aer/world/animation/system/animation_components.h"
 #include "aer/assets/prefab.h"
 
-namespace ecs {
+namespace assets {
+
+using namespace ecs::component;
 
 /* -------------------------------------------------------------------------- */
 
@@ -19,8 +21,8 @@ namespace ecs {
 //
 
 entt::entity Instantiate(
-  Hierarchy& scene,
-  assets::Prefab const& prefab,
+  ecs::Hierarchy& scene,
+  Prefab const& prefab,
   AssetHandle asset_handle,
   entt::entity parent,
   mat4 const& local,
@@ -36,7 +38,7 @@ entt::entity Instantiate(
   /* Instance root: the handle to move, reparent or destroy. */
   auto const instance_root = scene.createStagingEntity<>(parent);
   {
-    auto& t = reg.get<component::Transform>(instance_root);
+    auto& t = reg.get<Transform>(instance_root);
     lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
   }
 
@@ -50,8 +52,8 @@ entt::entity Instantiate(
 // ----------------------------------------------------------------------------
 
 bool InstantiateInto(
-  Hierarchy& scene,
-  assets::Prefab const& prefab,
+  ecs::Hierarchy& scene,
+  Prefab const& prefab,
   AssetHandle asset_handle,
   entt::entity instance_root,
   int scene_index
@@ -75,9 +77,9 @@ bool InstantiateInto(
   }
 
   /* The Instance component is what makes the entity an instance root. */
-  reg.emplace_or_replace<component::Instance>(
+  reg.emplace_or_replace<Instance>(
     instance_root,
-    component::Instance{asset_handle}
+    Instance{asset_handle}
   );
 
   std::vector<char> is_root(prefab.nodes.size(), 0);
@@ -105,14 +107,14 @@ bool InstantiateInto(
     auto const e = scene.createStagingEntity<>(parent_entity);
     created[i] = e;
 
-    reg.get<component::Transform>(e) = node.transform;
+    reg.get<Transform>(e) = node.transform;
     if (!node.name.empty()) {
-      reg.emplace<component::Name>(e, component::Name{node.name});
+      reg.emplace<Name>(e, Name{node.name});
     }
     if (node.mesh_index != kInvalidIndexU32) {
-      reg.emplace<component::Renderable>(e, component::Renderable{asset_handle, node.mesh_index});
+      reg.emplace<Renderable>(e, Renderable{asset_handle, node.mesh_index});
       if (!node.morph_weights.empty()) {
-        reg.emplace<component::MorphWeights>(e, component::MorphWeights{node.morph_weights});
+        reg.emplace<MorphWeights>(e, MorphWeights{node.morph_weights});
       }
     }
   }
@@ -145,7 +147,7 @@ bool InstantiateInto(
       auto const& skeleton = prefab.skeletons[node.skin_index];
       auto const joint_count = skeleton.jointCount();
 
-      auto& skin = reg.emplace<component::Skin>(e);
+      auto& skin = reg.emplace<Skin>(e);
       skin.skeleton_index = node.skin_index;
       skin.skeleton = &skeleton;
       skin.joints.assign(joint_count, entt::entity{entt::null});
@@ -160,7 +162,7 @@ bool InstantiateInto(
       // One animator per skeleton, even when several mesh nodes share the skin.
       if (!has_animator[node.skin_index]) {
         has_animator[node.skin_index] = 1;
-        reg.emplace<component::Animator>(e); // (uses the Skin of the same node)
+        reg.emplace<Animator>(e); // (uses the Skin of the same node)
       }
     }
   }
@@ -170,4 +172,4 @@ bool InstantiateInto(
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene"
+} // namespace "assets"

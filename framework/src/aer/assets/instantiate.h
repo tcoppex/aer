@@ -5,17 +5,15 @@
 #include "aer/world/ecs/hierarchy.h"
 
 namespace assets {
-struct Prefab;
-}
 
-namespace ecs {
+struct Prefab;
 
 /* Returns the instance root, or entt::null on failure.
  * scene_index < 0 selects prefab.default_scene. */
 [[nodiscard]]
 entt::entity Instantiate(
-  Hierarchy&,
-  assets::Prefab const&,
+  ecs::Hierarchy&,
+  Prefab const&,
   AssetHandle,
   entt::entity parent,
   mat4 const& local,
@@ -27,13 +25,13 @@ entt::entity Instantiate(
  * Returns false on failure, in which case the entity is left untouched. */
 [[nodiscard]]
 bool InstantiateInto(
-  Hierarchy&,
-  assets::Prefab const&,
+  ecs::Hierarchy&,
+  Prefab const&,
   AssetHandle,
   entt::entity instance_root,
   int scene_index = -1
 );
 
-} // namespace "ecs"
+} // namespace "assets"
 
 #endif // AER_WORLD_ECS_INSTANTIATE_H_

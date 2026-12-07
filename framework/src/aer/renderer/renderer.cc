@@ -4,12 +4,14 @@
 #include "aer/renderer/renderer.h"
 
 #include "aer/core/camera/camera.h"
+#include "aer/scene/vertex_layout.h"
+
 #include "aer/assets/asset.h"
-#include "aer/world/ecs/instantiate.h"
-#include "aer/world/ecs/dissolve.h"
+#include "aer/assets/instantiate.h"
+#include "aer/world/ecs/dissolve.h" //
+
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/descriptor_registry.h"
-#include "aer/scene/vertex_layout.h"
 #include "aer/renderer/renderer_flags.h"
 
 /* -------------------------------------------------------------------------- */
@@ -363,7 +365,7 @@ entt::entity Renderer::createInstance(
     return entt::null;
   }
   int const scene_index = -1; //
-  auto const root = ecs::Instantiate(
+  auto const root = assets::Instantiate(
     world_ptr_->scene(), *da->prefab, ah, parent, local, scene_index
   );
   if (root != entt::null) {
@@ -537,7 +539,7 @@ void Renderer::commitPendingLoads(float time) {
     bool success = false;
     auto* da = gpu_pool_.find(ah);
     if (da && da->prefab
-     && ecs::InstantiateInto(scene, *da->prefab, ah, job.root)) {
+     && assets::InstantiateInto(scene, *da->prefab, ah, job.root)) {
       ++da->instance_count;
       reg.remove<ecs::component::Loading>(job.root);
 
