@@ -19,7 +19,7 @@ class Simulation {
   Simulation(Simulation const&) = delete;
   Simulation& operator=(Simulation const&) = delete;
 
-  bool init(WorldSettings const& settings = {});
+  bool init(SimulationSettings const& settings = {});
   void release();
 
   [[nodiscard]]

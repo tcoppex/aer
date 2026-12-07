@@ -338,7 +338,7 @@ class SampleApp final : public Application {
     }
 
     auto const& world = physics_system().simulation();
-    float const look_ahead = std::max(dt, physics::WorldSettings{}.fixed_timestep);
+    float const look_ahead = std::max(dt, physics::SimulationSettings{}.fixed_timestep);
 
     // The bodies of a ragdoll carry their instance as user data.
     auto const owner = static_cast<uint64_t>(entt::to_integral(character_));

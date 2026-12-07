@@ -11,7 +11,7 @@
 
 namespace physics {
 
-struct WorldSettings {
+struct SimulationSettings {
   static constexpr uint32_t kDefaultMaxBodies{10240u};
 
   uint32_t max_body_pairs{1u << 16u};

@@ -37,7 +37,7 @@ class PhysicsSystem {
   PhysicsSystem(PhysicsSystem const&) = delete;
   PhysicsSystem& operator=(PhysicsSystem const&) = delete;
 
-  bool setup(Hierarchy& scene, physics::WorldSettings const& settings = {});
+  bool setup(Hierarchy& scene, physics::SimulationSettings const& settings = {});
 
   void release();
 

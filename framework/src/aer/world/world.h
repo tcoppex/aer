@@ -29,7 +29,7 @@ class World {
   World& operator=(World&&) = delete;
 
   [[nodiscard]]
-  bool setup(physics::WorldSettings const& settings = {});
+  bool setup(physics::SimulationSettings const& settings = {});
 
   void release();
 
