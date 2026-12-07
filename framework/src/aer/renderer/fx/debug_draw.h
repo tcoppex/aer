@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_DEBUG_DRAW_H_
-#define AER_RENDERER_DEBUG_DRAW_H_
+#ifndef AER_RENDERER_FX_DEBUG_DRAW_H_
+#define AER_RENDERER_FX_DEBUG_DRAW_H_
 
 #include <array>
 #include <vector>
@@ -125,4 +125,4 @@ class DebugDraw {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_DEBUG_DRAW_H_
+#endif // AER_RENDERER_FX_DEBUG_DRAW_H_
