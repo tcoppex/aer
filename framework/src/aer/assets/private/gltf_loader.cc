@@ -4,9 +4,9 @@
 #include <string>
 #include <utility>
 
-#include "aer/scene/private/gltf_loader.h"
-#include "aer/scene/private/extract_mesh_helpers.h"
-#include "aer/scene/private/extract_animation_helpers.h"
+#include "aer/assets/private/gltf_loader.h"
+#include "aer/assets/private/extract_mesh_helpers.h"
+#include "aer/assets/private/extract_animation_helpers.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -57,11 +57,11 @@ uint32_t AppendPrefabNode(
   cgltf_node const* node,
   uint32_t parent_index,
   std::vector<uint32_t> const& mesh_remap,
-  scene::Prefab& prefab
+  assets::Prefab& prefab
 ) {
   uint32_t const index = static_cast<uint32_t>(prefab.nodes.size());
 
-  scene::PrefabNode pn{};
+  assets::PrefabNode pn{};
   pn.parent_index = parent_index;
   pn.source_node = static_cast<uint32_t>(cgltf_node_index(data, node));
   if (node->name) {
@@ -289,7 +289,7 @@ void ExtractMaterials(
 std::vector<uint32_t> ExtractMeshes(
   cgltf_data const* data,
   uint32_t default_material,
-  scene::LoadOptions const& opts,
+  assets::LoadOptions const& opts,
   std::vector<scene::Mesh>& meshes
 ) {
   bool const restructure = !opts.keep_raw_attributes;
@@ -415,7 +415,7 @@ void ExtractSkeletons(
 
 void ExtractAnimations(
   cgltf_data const* data,
-  scene::LoadOptions const& opts,
+  assets::LoadOptions const& opts,
   std::vector<animation::Skeleton>& skeletons
 ) {
   if (data->animations_count == 0u || skeletons.empty()) {
@@ -552,12 +552,12 @@ void ExtractAnimations(
 // ----------------------------------------------------------------------------
 
 [[nodiscard]]
-std::shared_ptr<scene::Prefab> ExtractPrefab(
+std::shared_ptr<assets::Prefab> ExtractPrefab(
   cgltf_data const* data,
   std::vector<uint32_t> const& mesh_remap,
   std::vector<animation::Skeleton>&& skeletons
 ) {
-  auto prefab = std::make_shared<scene::Prefab>();
+  auto prefab = std::make_shared<assets::Prefab>();
   prefab->nodes.reserve(data->nodes_count);
   prefab->skeletons = std::move(skeletons);
 

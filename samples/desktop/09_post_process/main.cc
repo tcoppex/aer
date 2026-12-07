@@ -13,7 +13,7 @@
 #include "aer/renderer/fx/postprocess/fragment/impl/normaldepth_edge.h"
 #include "aer/renderer/fx/postprocess/fragment/impl/object_edge.h"
 
-#include "aer/scene/asset.h"
+#include "aer/assets/asset.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"

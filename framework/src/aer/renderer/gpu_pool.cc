@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "aer/scene/asset.h"
+#include "aer/assets/asset.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/blas_builder.h"
 #include "aer/renderer/vertex_layout.h"
@@ -191,7 +191,7 @@ bool GpuPool::setRayTracingEnabled(bool enabled) {
 
 // ----------------------------------------------------------------------------
 
-AssetHandle GpuPool::uploadAsset(scene::Asset&& asset) {
+AssetHandle GpuPool::uploadAsset(assets::Asset&& asset) {
   if (!context_ptr_ || !registry_ptr_) {
     LOGE("GpuPool::uploadAsset called before setup.");
     return {};
@@ -542,7 +542,7 @@ bool GpuPool::uploadImages(
 // ----------------------------------------------------------------------------
 
 bool GpuPool::uploadGeometry(
-  scene::Asset const& asset,
+  assets::Asset const& asset,
   std::vector<MeshBufferRange> const& rel,
   DeviceAsset const& da
 ) {

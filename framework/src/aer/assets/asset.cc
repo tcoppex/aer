@@ -1,14 +1,17 @@
-#include "aer/scene/asset.h"
+#include "aer/assets/asset.h"
 
 #include <iostream>
-#include "aer/scene/private/gltf_loader.h"
-#include "aer/scene/private/decompress_helpers.h"
+
+#include "aer/assets/private/gltf_loader.h"
+#include "aer/assets/private/decompress_helpers.h"
+
+namespace assets {
+
+using namespace scene;
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
-void IntializeAssetLoaders() {
+void InitializeLoaders() {
   stbi_set_flip_vertically_on_load(false); //
 }
 
@@ -154,9 +157,9 @@ Asset CreateMeshAsset(Mesh mesh, std::optional<MaterialProxy> material) {
   return CreateNamedMeshAsset("", mesh, material);
 }
 
-} // namespace "scene"
-
 /* -------------------------------------------------------------------------- */
+
+} // namespace "assets"
 
 #if !defined(NDEBUG)
 

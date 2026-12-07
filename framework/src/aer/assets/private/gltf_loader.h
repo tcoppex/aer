@@ -1,13 +1,13 @@
-#ifndef AER_SCENE_PRIVATE_GLTF_LOADER_H_
-#define AER_SCENE_PRIVATE_GLTF_LOADER_H_
+#ifndef AER_ASSETS_PRIVATE_GLTF_LOADER_H_
+#define AER_ASSETS_PRIVATE_GLTF_LOADER_H_
 
 #include <vector>
 #include <memory>
 
 #include "aer/core/common.h"
-#include "aer/scene/asset.h"
-#include "aer/scene/load_options.h"
-#include "aer/scene/private/cgltf_wrapper.h"
+#include "aer/assets/asset.h"
+#include "aer/assets/load_options.h"
+#include "aer/assets/private/cgltf_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -37,7 +37,7 @@ void ExtractMaterials(
 std::vector<uint32_t> ExtractMeshes(
   cgltf_data const*,
   uint32_t default_material,
-  scene::LoadOptions const&,
+  assets::LoadOptions const&,
   std::vector<scene::Mesh>&
 );
 
@@ -51,13 +51,13 @@ void ExtractSkeletons(
 // Channels which don't target a joint (node animations, morph targets) are ignored.
 void ExtractAnimations(
   cgltf_data const*,
-  scene::LoadOptions const&,
+  assets::LoadOptions const&,
   std::vector<animation::Skeleton>&
 );
 
 // Takes ownership of the skeletons (from ExtractSkeletons / ExtractAnimations).
 [[nodiscard]]
-std::shared_ptr<scene::Prefab> ExtractPrefab(
+std::shared_ptr<assets::Prefab> ExtractPrefab(
   cgltf_data const*,
   std::vector<uint32_t> const& mesh_remap,
   std::vector<animation::Skeleton>&& skeletons
@@ -67,4 +67,4 @@ std::shared_ptr<scene::Prefab> ExtractPrefab(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_PRIVATE_GLTF_LOADER_H_
+#endif // AER_ASSETS_PRIVATE_GLTF_LOADER_H_

@@ -1,12 +1,12 @@
-#ifndef AER_SCENE_PRIVATE_EXTRACT_MESH_HELPERS_H_
-#define AER_SCENE_PRIVATE_EXTRACT_MESH_HELPERS_H_
+#ifndef AER_ASSETS_PRIVATE_EXTRACT_MESH_HELPERS_H_
+#define AER_ASSETS_PRIVATE_EXTRACT_MESH_HELPERS_H_
 
 #include <vector>
 
 #include "aer/scene/geometry.h"
 #include "aer/scene/mesh.h"
 #include "aer/scene/skin_vertex.h"
-#include "aer/scene/private/cgltf_wrapper.h"
+#include "aer/assets/private/cgltf_wrapper.h"
 
 // [LAYOUT] temporary: 'scene' should not depend on 'renderer' long term.
 #include "aer/renderer/vertex_layout.h"
@@ -49,4 +49,4 @@ bool AppendPrimitiveRaw(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_PRIVATE_EXTRACT_MESH_HELPERS_H_
+#endif // AER_ASSETS_PRIVATE_EXTRACT_MESH_HELPERS_H_

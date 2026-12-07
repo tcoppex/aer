@@ -89,7 +89,7 @@ bool Application::presetup(AppData_t app_data) {
   {
     Logger::Initialize();
     Events::Initialize();
-    scene::IntializeAssetLoaders();
+    assets::InitializeLoaders();
   }
 
   LOGD("--- Framework Setup ---");

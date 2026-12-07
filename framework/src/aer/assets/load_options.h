@@ -1,7 +1,7 @@
-#ifndef AER_SCENE_LOAD_OPTIONS_H_
-#define AER_SCENE_LOAD_OPTIONS_H_
+#ifndef AER_ASSETS_LOAD_OPTIONS_H_
+#define AER_ASSETS_LOAD_OPTIONS_H_
 
-namespace scene {
+namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
@@ -26,6 +26,6 @@ struct LoadOptions {
 
 /* -------------------------------------------------------------------------- */
 
-}
+} // namespace "assets"
 
-#endif // AER_SCENE_LOAD_OPTIONS_H_
+#endif // AER_ASSETS_LOAD_OPTIONS_H_
