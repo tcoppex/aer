@@ -22,7 +22,7 @@
 #include "aer/application.h"
 #include "aer/core/arcball_controller.h"
 
-#include "aer/scene/asset.h"
+#include "aer/assets/asset.h"
 #include "aer/ecs/physics/physics_components.h"
 
 /* -------------------------------------------------------------------------- */
@@ -215,7 +215,7 @@ class SampleApp final : public Application {
     auto it = shape_assets_.find(key);
     if (it == shape_assets_.end()) {
       auto const ah = renderer_.gpu_pool().uploadAsset(
-        scene::CreateNamedMeshAsset("shape", BuildShapeMesh(shape), material)
+        assets::CreateNamedMeshAsset("shape", BuildShapeMesh(shape), material)
       );
       if (!ah.valid()) {
         LOGW("instantiateShape: invalid asset handle");

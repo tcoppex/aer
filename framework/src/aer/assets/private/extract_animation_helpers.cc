@@ -1,4 +1,4 @@
-#include "aer/scene/private/extract_animation_helpers.h"
+#include "aer/assets/private/extract_animation_helpers.h"
 
 #include <algorithm>
 #include <cmath>

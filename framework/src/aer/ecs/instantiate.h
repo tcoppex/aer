@@ -1,10 +1,10 @@
 #ifndef AER_ECS_INSTANTIATE_H_
 #define AER_ECS_INSTANTIATE_H_
 
-#include "aer/scene/asset_handle.h"
+#include "aer/assets/asset_handle.h"
 #include "aer/ecs/hierarchy.h"
 
-namespace scene {
+namespace assets {
 struct Prefab;
 }
 
@@ -15,7 +15,7 @@ namespace ecs {
 [[nodiscard]]
 entt::entity Instantiate(
   Hierarchy&,
-  scene::Prefab const&,
+  assets::Prefab const&,
   AssetHandle,
   entt::entity parent,
   mat4 const& local,
@@ -28,7 +28,7 @@ entt::entity Instantiate(
 [[nodiscard]]
 bool InstantiateInto(
   Hierarchy&,
-  scene::Prefab const&,
+  assets::Prefab const&,
   AssetHandle,
   entt::entity instance_root,
   int scene_index = -1

@@ -1,10 +1,10 @@
-#ifndef AER_SCENE_PRIVATE_EXTRACT_ANIMATION_HELPERS_H_
-#define AER_SCENE_PRIVATE_EXTRACT_ANIMATION_HELPERS_H_
+#ifndef AER_ASSETS_PRIVATE_EXTRACT_ANIMATION_HELPERS_H_
+#define AER_ASSETS_PRIVATE_EXTRACT_ANIMATION_HELPERS_H_
 
 #include <vector>
 
-#include "aer/scene/load_options.h"
-#include "aer/scene/private/cgltf_wrapper.h"
+#include "aer/assets/load_options.h"
+#include "aer/assets/private/cgltf_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -42,4 +42,4 @@ vec4 EvaluateChannel(ChannelData const& channel, float time);
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_PRIVATE_EXTRACT_ANIMATION_HELPERS_H_
+#endif // AER_ASSETS_PRIVATE_EXTRACT_ANIMATION_HELPERS_H_

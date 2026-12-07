@@ -1,4 +1,4 @@
-#include "aer/scene/private/cgltf_wrapper.h"
+#include "aer/assets/private/cgltf_wrapper.h"
 #include "aer/core/logger.h"
 #include <cassert>
 

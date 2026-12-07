@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_ASSET_HANDLE_H_
-#define AER_SCENE_ASSET_HANDLE_H_
+#ifndef AER_ASSETS_ASSET_HANDLE_H_
+#define AER_ASSETS_ASSET_HANDLE_H_
 
 #include "aer/core/common.h"
 
@@ -17,4 +17,4 @@ struct AssetHandle {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_ASSET_HANDLE_H_
+#endif // AER_ASSETS_ASSET_HANDLE_H_

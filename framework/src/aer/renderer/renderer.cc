@@ -7,7 +7,7 @@
 #include "aer/renderer/descriptor_registry.h"
 #include "aer/renderer/vertex_layout.h"
 #include "aer/renderer/renderer_flags.h"
-#include "aer/scene/asset.h"
+#include "aer/assets/asset.h"
 #include "aer/scene/camera.h"
 #include "aer/ecs/instantiate.h"
 
@@ -359,8 +359,8 @@ void Renderer::blitColorToSwapchain(FrameHandler const& frame_handler) {
 
 /* -------------------------------------------------------------------------- */
 
-AssetHandle Renderer::loadAsset(std::string_view filename, scene::LoadOptions options) {
-  if (auto asset = scene::LoadGLTF(filename, options); asset) {
+AssetHandle Renderer::loadAsset(std::string_view filename, assets::LoadOptions options) {
+  if (auto asset = assets::LoadGLTF(filename, options); asset) {
     return gpu_pool_.uploadAsset(std::move(*asset));
   }
   LOGE("[Renderer] failed to load asset \"{}\"", filename);
@@ -442,7 +442,7 @@ entt::entity Renderer::load(
   std::string_view filename,
   entt::entity parent,
   mat4 const& local,
-  scene::LoadOptions options
+  assets::LoadOptions options
 ) {
   AssetKey key{std::string(filename), options};
 
@@ -472,7 +472,7 @@ entt::entity Renderer::loadAsync(
   std::string_view filename,
   entt::entity parent,
   mat4 const& local,
-  scene::LoadOptions options,
+  assets::LoadOptions options,
   LoadCallback on_loaded
 ) {
   auto& reg = scene_tree_.registry;
@@ -500,9 +500,9 @@ entt::entity Renderer::loadAsync(
   if (auto const ah = findCachedAsset(job.key); ah.valid()) {
     job.cached = ah;
   } else {
-    job.future = utils::RunTaskGeneric<std::optional<scene::Asset>>(
+    job.future = utils::RunTaskGeneric<std::optional<assets::Asset>>(
       [file = job.key.filename, options] {
-        return scene::LoadGLTF(file, options);
+        return assets::LoadGLTF(file, options);
       }
     );
   }
@@ -538,7 +538,7 @@ void Renderer::commitPendingLoads(float time) {
     PendingLoad job = std::move(*it);
     it = pending_loads_.erase(it);
 
-    std::optional<scene::Asset> asset{};
+    std::optional<assets::Asset> asset{};
     if (job.future.valid()) {
       asset = job.future.get();
     }

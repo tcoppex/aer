@@ -14,7 +14,7 @@
 #include "aer/core/arcball_controller.h"
 #include "aer/core/events.h"
 
-#include "aer/scene/asset.h"
+#include "aer/assets/asset.h"
 #include "aer/ecs/animation/animation_system.h"
 #include "aer/ecs/physics/physics_components.h"
 #include "aer/ecs/ragdoll/ragdoll_components.h"
@@ -135,7 +135,7 @@ class SampleApp final : public Application {
     createFloor();
 
     ball_asset_ = renderer_.gpu_pool().uploadAsset(
-      scene::CreateNamedMeshAsset("ball", BuildBallMesh(), MakeLook(
+      assets::CreateNamedMeshAsset("ball", BuildBallMesh(), MakeLook(
         lina::to_linear_channel(0.85f),
         lina::to_linear_channel(0.16f),
         lina::to_linear_channel(0.22f),
@@ -260,7 +260,7 @@ class SampleApp final : public Application {
 
     auto const floorSize = vec3(kFloorHalfSize, 0.1f, kFloorHalfSize);
     auto const ah = renderer_.gpu_pool().uploadAsset(
-      scene::CreateNamedMeshAsset("floor",
+      assets::CreateNamedMeshAsset("floor",
         BuildFloorMesh(floorSize),
         MakeLook(0.30f, 0.33f, 0.37f, 0.9f)
       )

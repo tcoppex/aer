@@ -1,7 +1,7 @@
-#ifndef AER_SCENE_PRIVATE_DECOMPRESS_HELPERS_H_
-#define AER_SCENE_PRIVATE_DECOMPRESS_HELPERS_H_
+#ifndef AER_ASSETS_PRIVATE_DECOMPRESS_HELPERS_H_
+#define AER_ASSETS_PRIVATE_DECOMPRESS_HELPERS_H_
 
-#include "aer/scene/private/cgltf_wrapper.h"
+#include "aer/assets/private/cgltf_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -14,4 +14,4 @@ bool DecompressMeshoptBufferViews(cgltf_data* data);
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_PRIVATE_DECOMPRESS_HELPERS_H_
+#endif // AER_ASSETS_PRIVATE_DECOMPRESS_HELPERS_H_

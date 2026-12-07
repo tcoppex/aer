@@ -6,7 +6,7 @@
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/types.h"  //~ for DrawDescriptor, AccelerationStructure
 #include "aer/scene/material.h"
-#include "aer/scene/asset.h" // (needed for DeviceAsset::root_transform())
+#include "aer/assets/asset.h" // (needed for DeviceAsset::root_transform())
 
 class MaterialFx;
 
@@ -80,7 +80,7 @@ struct DeviceAsset {
   uint32_t first_texture{};
   uint32_t texture_count{};
 
-  std::shared_ptr<const scene::Prefab> prefab{}; // shared with scene::Asset
+  std::shared_ptr<const assets::Prefab> prefab{}; // shared with assets::Asset
   uint32_t instance_count{};
 
   [[nodiscard]]

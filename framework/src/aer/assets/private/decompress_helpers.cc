@@ -1,4 +1,4 @@
-#include "aer/scene/private/decompress_helpers.h"
+#include "aer/assets/private/decompress_helpers.h"
 
 #include <meshoptimizer.h>
 

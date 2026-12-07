@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_PRIVATE_CGLTF_WRAPPER_H_
-#define AER_SCENE_PRIVATE_CGLTF_WRAPPER_H_
+#ifndef AER_ASSETS_PRIVATE_CGLTF_WRAPPER_H_
+#define AER_ASSETS_PRIVATE_CGLTF_WRAPPER_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -41,4 +41,4 @@ VkSamplerCreateInfo ConvertSamplerInfo(cgltf_sampler const& sampler);
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_PRIVATE_CGLTF_WRAPPER_H_
+#endif // AER_ASSETS_PRIVATE_CGLTF_WRAPPER_H_

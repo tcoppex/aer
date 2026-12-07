@@ -17,8 +17,8 @@
 #include "aer/platform/vulkan/swapchain.h"
 #include "aer/platform/vulkan/command_encoder.h"
 
-#include "aer/scene/load_options.h"
-#include "aer/scene/asset.h"
+#include "aer/assets/load_options.h"
+#include "aer/assets/asset.h"
 
 #include "aer/ecs/hierarchy.h"
 #include "aer/ecs/animation/animation_system.h"
@@ -106,7 +106,7 @@ class Renderer {
   // -- Scene --
 
   [[nodiscard]]
-  AssetHandle loadAsset(std::string_view filename, scene::LoadOptions = {});
+  AssetHandle loadAsset(std::string_view filename, assets::LoadOptions = {});
 
   bool releaseAsset(AssetHandle);
 
@@ -127,7 +127,7 @@ class Renderer {
     std::string_view filename,
     entt::entity parent = entt::null,
     mat4 const& local = lina::identity, // (switch to Transform?)
-    scene::LoadOptions = {}
+    assets::LoadOptions = {}
   );
 
   /* Asynchronous version of `load`.
@@ -145,7 +145,7 @@ class Renderer {
     std::string_view filename,
     entt::entity parent = entt::null,
     mat4 const& local = lina::identity,
-    scene::LoadOptions = {},
+    assets::LoadOptions = {},
     LoadCallback on_loaded = {}
   );
 
@@ -273,7 +273,7 @@ class Renderer {
   /* Cache key of the assets loaded by `load` / `loadAsync`. */
   struct AssetKey {
     std::string filename{};
-    scene::LoadOptions options{};
+    assets::LoadOptions options{};
     bool operator==(AssetKey const&) const = default;
   };
 
@@ -350,7 +350,7 @@ class Renderer {
     AssetKey key{};
     LoadCallback on_loaded{};
     AssetHandle cached{};
-    std::future<std::optional<scene::Asset>> future{};
+    std::future<std::optional<assets::Asset>> future{};
   };
   std::vector<PendingLoad> pending_loads_{};
 

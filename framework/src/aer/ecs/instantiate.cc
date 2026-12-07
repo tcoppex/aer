@@ -7,7 +7,7 @@
 #include "aer/ecs/animation/animation_system.h"
 #include "aer/ecs/scene_components.h"
 #include "aer/ecs/animation/animation_components.h"
-#include "aer/scene/asset.h"
+#include "aer/assets/prefab.h"
 
 namespace ecs {
 
@@ -21,7 +21,7 @@ namespace ecs {
 
 entt::entity Instantiate(
   Hierarchy& scene,
-  scene::Prefab const& prefab,
+  assets::Prefab const& prefab,
   AssetHandle asset_handle,
   entt::entity parent,
   mat4 const& local,
@@ -52,7 +52,7 @@ entt::entity Instantiate(
 
 bool InstantiateInto(
   Hierarchy& scene,
-  scene::Prefab const& prefab,
+  assets::Prefab const& prefab,
   AssetHandle asset_handle,
   entt::entity instance_root,
   int scene_index

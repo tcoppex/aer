@@ -6,7 +6,7 @@
 
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/types.h"  //~ for backend::Image
-#include "aer/scene/asset_handle.h"
+#include "aer/assets/asset_handle.h"
 #include "aer/scene/geometry.h"
 #include "aer/scene/image_data.h"
 #include "aer/renderer/device_asset.h"
@@ -43,7 +43,7 @@ class GpuPool {
   bool setup(RenderContext const&, MaterialFxRegistry&, Settings const&);
   void release();
 
-  AssetHandle uploadAsset(scene::Asset&&);
+  AssetHandle uploadAsset(assets::Asset&&);
   bool releaseAsset(AssetHandle);
 
   /* Build (true) or destroy (false) the BLAS of every alive asset, and
@@ -85,7 +85,7 @@ class GpuPool {
   );
 
   bool uploadGeometry(
-    scene::Asset const& asset,
+    assets::Asset const& asset,
     std::vector<MeshBufferRange> const& rel,
     DeviceAsset const& da
   );
