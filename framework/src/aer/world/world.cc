@@ -3,7 +3,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-bool World::setup(physics::WorldSettings const& settings) {
+bool World::setup(physics::SimulationSettings const& settings) {
   LOGD(" > Scene Hierarchy");
   scene_.setup();
   LOGD(" > Animation");

@@ -24,7 +24,7 @@ PhysicsSystem::~PhysicsSystem() {
 
 // ----------------------------------------------------------------------------
 
-bool PhysicsSystem::setup(Hierarchy& scene, physics::WorldSettings const& settings) {
+bool PhysicsSystem::setup(Hierarchy& scene, physics::SimulationSettings const& settings) {
   if (!world_.init(settings)) {
     return false;
   }

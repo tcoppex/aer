@@ -176,7 +176,7 @@ struct Simulation::Impl {
   using CollisionGroupMap = std::map<CollisionGroupId, CollisionGroup>;
   using BodyPoseMap       = std::unordered_map<BodyId, BodyPose>;
 
-  Impl(WorldSettings const& s, int worker_threads)
+  Impl(SimulationSettings const& s, int worker_threads)
     : settings(s)
     , temp_allocator(s.temp_allocator_size)
     , job_system(
@@ -196,7 +196,7 @@ struct Simulation::Impl {
     return system.GetBodyInterface();
   }
 
-  WorldSettings                     settings;
+  SimulationSettings                settings;
   float                             accumulator{0.0f};
 
   // The layer interfaces must outlive `system`.
@@ -232,7 +232,7 @@ Simulation::~Simulation() {
 
 // ----------------------------------------------------------------------------
 
-bool Simulation::init(WorldSettings const& settings) {
+bool Simulation::init(SimulationSettings const& settings) {
   if (impl_) {
     HLOGW("Simulation is already initialized.");
     return true;
