@@ -65,7 +65,7 @@ bool Renderer::init(
   }
 
   LOGD(" > Ragdoll");
-  ragdoll_system_.setup(scene_tree_, physics_system_.world(), animation_system_);
+  ragdoll_system_.setup(scene_tree_, physics_system_.simulation(), animation_system_);
 
   // --------------------------------------
   LOGD(" > GPU Pool");
@@ -167,7 +167,7 @@ void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
   uint32_t lines = 0u;
   auto const t0 = physics::Clock::now();
 
-  physics_system_.world().submitDebugDraw(
+  physics_system_.simulation().submitDebugDraw(
     camera.transform().position(),
     options,
     [&](vec3 const& a, vec3 const& b, vec3 const& color) {

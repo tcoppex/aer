@@ -102,9 +102,13 @@ void WriteJoint(Hierarchy& scene, component::Ragdoll::Bone const& bone, physics:
 
 // ----------------------------------------------------------------------------
 
-void RagdollSystem::setup(Hierarchy& scene, physics::PhysicsWorld& world, AnimationSystem& animation) {
+void RagdollSystem::setup(
+  Hierarchy& scene,
+  physics::Simulation& simulation,
+  AnimationSystem& animation
+) {
   scene_ = &scene;
-  world_ = &world;
+  simulation_ = &simulation;
   animation_ = &animation;
   scene_->registry
     .on_destroy<component::Ragdoll>()
@@ -120,7 +124,7 @@ void RagdollSystem::release() {
       .disconnect<&RagdollSystem::onRagdollDestroyed>(this);
   }
   scene_ = nullptr;
-  world_ = nullptr;
+  simulation_ = nullptr;
   animation_ = nullptr;
   last_elapsed_time_.reset();
 }
@@ -128,7 +132,7 @@ void RagdollSystem::release() {
 // ----------------------------------------------------------------------------
 
 bool RagdollSystem::create(entt::entity root, std::span<BoneDesc const> descs) {
-  if (!scene_ || !world_) {
+  if (!scene_ || !simulation_) {
     return false;
   }
   auto& reg = scene_->registry;
@@ -330,7 +334,7 @@ bool RagdollSystem::create(entt::entity root, std::span<BoneDesc const> descs) {
 
   // ---- 4. Bodies.
 
-  auto const group = world_->createCollisionGroup(static_cast<uint32_t>(order.size()));
+  auto const group = simulation_->createCollisionGroup(static_cast<uint32_t>(order.size()));
   if (group == physics::kInvalidCollisionGroupId) {
     return false;
   }
@@ -342,9 +346,9 @@ bool RagdollSystem::create(entt::entity root, std::span<BoneDesc const> descs) {
   // Undo what was created so far.
   auto const discard = [&]() {
     for (auto const& bone : ragdoll.bones) {
-      world_->destroyBody(bone.body);
+      simulation_->destroyBody(bone.body);
     }
-    world_->destroyCollisionGroup(group);
+    simulation_->destroyCollisionGroup(group);
     return false;
   };
 
@@ -379,7 +383,7 @@ bool RagdollSystem::create(entt::entity root, std::span<BoneDesc const> descs) {
       lina::mul(joint_world, offset), body.position, body.rotation, scale
     );
 
-    auto const id = world_->createBody(body);
+    auto const id = simulation_->createBody(body);
     if (id == physics::kInvalidBodyId) {
       LOGW("[ragdoll] body creation failed for joint \"{}\".", p.desc.joint);
       return discard();
@@ -421,7 +425,7 @@ void RagdollSystem::destroy(entt::entity root) {
 // ----------------------------------------------------------------------------
 
 bool RagdollSystem::activate(entt::entity root) {
-  if (!scene_ || !world_ || !animation_) {
+  if (!scene_ || !simulation_ || !animation_) {
     return false;
   }
   auto* ragdoll = scene_->registry.try_get<component::Ragdoll>(root);
@@ -435,7 +439,7 @@ bool RagdollSystem::activate(entt::entity root) {
   for (size_t i = 0; i < bones.size(); ++i) {
     joint_worlds[i] = scene_->computeWorldMatrix(bones[i].joint);
     auto const pose = PoseOf(lina::mul(joint_worlds[i], bones[i].offset));
-    world_->setBodyPose(bones[i].body, pose.position, pose.rotation);
+    simulation_->setBodyPose(bones[i].body, pose.position, pose.rotation);
   }
 
   // Joints between the bones, all or nothing.
@@ -463,11 +467,11 @@ bool RagdollSystem::activate(entt::entity root) {
       c.normal = bone_side;     // swing plane
     }
 
-    auto const id = world_->createConstraint(c);
+    auto const id = simulation_->createConstraint(c);
     if (id == physics::kInvalidConstraintId) {
       LOGW("[ragdoll] joint creation failed.");
       for (auto const created_id : created) {
-        world_->destroyConstraint(created_id);
+        simulation_->destroyConstraint(created_id);
       }
       return false;
     }
@@ -476,13 +480,13 @@ bool RagdollSystem::activate(entt::entity root) {
 
   // Dynamic bodies, carrying the motion the animation had.
   for (auto const& bone : bones) {
-    world_->setMotionType(bone.body, physics::MotionType::Dynamic);
+    simulation_->setMotionType(bone.body, physics::MotionType::Dynamic);
 
     if (last_dt_ > 1e-5f) {
       vec3 const linear = (1.0f / last_dt_) * (bone.target.position - bone.previous.position);
       vec3 const angular = AngularVelocity(bone.previous.rotation, bone.target.rotation, last_dt_);
-      world_->setLinearVelocity(bone.body, ClampLength(linear, kMaxInheritedLinearSpeed));
-      world_->setAngularVelocity(bone.body, ClampLength(angular, kMaxInheritedAngularSpeed));
+      simulation_->setLinearVelocity(bone.body, ClampLength(linear, kMaxInheritedLinearSpeed));
+      simulation_->setAngularVelocity(bone.body, ClampLength(angular, kMaxInheritedAngularSpeed));
     }
   }
 
@@ -504,7 +508,7 @@ bool RagdollSystem::isActive(entt::entity root) const {
 // ----------------------------------------------------------------------------
 
 void RagdollSystem::preStep(float elapsed_time) {
-  if (!scene_ || !world_) {
+  if (!scene_ || !simulation_) {
     return;
   }
 
@@ -520,7 +524,7 @@ void RagdollSystem::preStep(float elapsed_time) {
     for (auto& bone : ragdoll.bones) {
       bone.previous = bone.target;
       bone.target = PoseOf(lina::mul(scene_->computeWorldMatrix(bone.joint), bone.offset));
-      world_->moveKinematic(bone.body, bone.target.position, bone.target.rotation);
+      simulation_->moveKinematic(bone.body, bone.target.position, bone.target.rotation);
     }
   });
 }
@@ -528,7 +532,7 @@ void RagdollSystem::preStep(float elapsed_time) {
 // ----------------------------------------------------------------------------
 
 void RagdollSystem::postStep() {
-  if (!scene_ || !world_) {
+  if (!scene_ || !simulation_) {
     return;
   }
 
@@ -537,7 +541,7 @@ void RagdollSystem::postStep() {
       return;
     }
     for (auto const& bone : ragdoll.bones) {
-      WriteJoint(*scene_, bone, world_->bodyPose(bone.body));
+      WriteJoint(*scene_, bone, simulation_->bodyPose(bone.body));
     }
   });
 }
@@ -547,9 +551,9 @@ void RagdollSystem::postStep() {
 void RagdollSystem::onRagdollDestroyed(entt::registry& registry, entt::entity e) {
   auto const& ragdoll = registry.get<component::Ragdoll>(e);
   for (auto const& bone : ragdoll.bones) {
-    world_->destroyBody(bone.body);
+    simulation_->destroyBody(bone.body);
   }
-  world_->destroyCollisionGroup(ragdoll.group);
+  simulation_->destroyCollisionGroup(ragdoll.group);
 }
 
 } // namespace "ecs"

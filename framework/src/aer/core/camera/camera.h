@@ -221,20 +221,10 @@ class Camera {
     return transforms_[view_id].projection;
   }
 
-  // [[nodiscard]]
-  // mat4 const& proj_inverse() const noexcept {
-  //   return transform_.projection_inverse;
-  // }
-
   [[nodiscard]]
   mat4 const& view(uint32_t view_id = 0u) const {
     return transforms_[view_id].view;
   }
-
-  // [[nodiscard]]
-  // mat4 const& world() const noexcept {
-  //   return transforms_[view_id].world;
-  // }
 
   [[nodiscard]]
   mat4 const& viewproj(uint32_t view_id = 0u) const noexcept {

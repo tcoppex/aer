@@ -175,7 +175,7 @@ class SampleApp final : public Application {
       ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
 
       auto const& stats = physics.stats();
-      ImGui::Text("Bodies: %u (active %u)", physics.world().body_count(), stats.active_bodies);
+      ImGui::Text("Bodies: %u (active %u)", physics.simulation().body_count(), stats.active_bodies);
       ImGui::Text("Steps: %u | %.2f ms (peak %.2f)", stats.steps, stats.update_ms, stats.update_peak_ms);
       ImGui::Text("Write back: %.2f ms", stats.writeback_ms);
       ImGui::Text("Debug draw: %.2f ms | %u lines", stats.debug_ms, stats.debug_lines);
@@ -215,7 +215,7 @@ class SampleApp final : public Application {
             ragdoll.destroy(character_);
           }
         }
-        ImGui::Text("Physics bodies: %u", physics.world().body_count());
+        ImGui::Text("Physics bodies: %u", physics.simulation().body_count());
 
         if (ImGui::SliderFloat("Radius scale", &radius_scale_, 0.5f, 1.5f, "%.2f") && hasRagdoll()) {
           resetRagdoll();
@@ -337,7 +337,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto const& world = renderer_.physics().world();
+    auto const& world = renderer_.physics().simulation();
     float const look_ahead = std::max(dt, physics::WorldSettings{}.fixed_timestep);
 
     // The bodies of a ragdoll carry their instance as user data.

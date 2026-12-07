@@ -8,7 +8,7 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/world/physics/physics_world.h"
+#include "aer/world/physics/simulation.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -63,7 +63,7 @@ class RagdollSystem {
 
   void setup(
     Hierarchy& scene,
-    physics::PhysicsWorld& world,
+    physics::Simulation& simulation,
     AnimationSystem& animation
   );
 
@@ -96,7 +96,7 @@ class RagdollSystem {
 
  private:
   Hierarchy* scene_{};
-  physics::PhysicsWorld* world_{};
+  physics::Simulation* simulation_{};
   AnimationSystem* animation_{};
 
   std::optional<float> last_elapsed_time_{};
