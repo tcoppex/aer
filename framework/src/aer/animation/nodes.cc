@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "aer/animation/easing.h"
+#include "aer/core/math/easing.h"
 
 /* -------------------------------------------------------------------------- */
 

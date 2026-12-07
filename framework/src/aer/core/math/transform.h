@@ -1,7 +1,7 @@
-#ifndef AER_CORE_TRANSFORM_H_
-#define AER_CORE_TRANSFORM_H_
+#ifndef AER_CORE_MATH_TRANSFORM_H_
+#define AER_CORE_MATH_TRANSFORM_H_
 
-#include "aer/core/defs.h"
+#include "aer/core/math/math.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -42,4 +42,4 @@ struct Transform {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_CORE_TRANSFORM_H_
+#endif // AER_CORE_MATH_TRANSFORM_H_

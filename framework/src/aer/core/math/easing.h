@@ -1,8 +1,10 @@
-#ifndef AER_ANIMATION_EASING_H_
-#define AER_ANIMATION_EASING_H_
+#ifndef AER_CORE_MATH_EASING_H_
+#define AER_CORE_MATH_EASING_H_
 
-#include <algorithm>
 #include <cstdint>
+#include <algorithm> //
+
+#include "aer/core/math/math.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -34,4 +36,4 @@ inline float Ease(Easing easing, float t) {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_ANIMATION_EASING_H_
+#endif // AER_CORE_MATH_EASING_H_

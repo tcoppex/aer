@@ -6,9 +6,9 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/core/transform.h"
-#include "aer/animation/easing.h"
-#include "aer/assets/asset_handle.h"
+#include "aer/core/math/transform.h"
+#include "aer/core/math/easing.h"
+#include "aer/scene/asset_handle.h"
 
 /* -------------------------------------------------------------------------- */
 

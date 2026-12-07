@@ -1,9 +1,9 @@
-#ifndef AER_SCENE_FRUSTUM_H_
-#define AER_SCENE_FRUSTUM_H_
+#ifndef AER_CORE_MATH_FRUSTUM_H_
+#define AER_CORE_MATH_FRUSTUM_H_
 
 #include <array>
 
-#include "aer/core/common.h"
+#include "aer/core/math/math.h"
 
 // ----------------------------------------------------------------------------
 
@@ -64,4 +64,4 @@ class Frustum {
 
 // ----------------------------------------------------------------------------
 
-#endif // AER_SCENE_FRUSTUM_H_
+#endif // AER_CORE_MATH_FRUSTUM_H_
