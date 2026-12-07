@@ -1,10 +1,7 @@
 #pragma once
 
-#include "aer/core/common.h"
-#include "aer/platform/vulkan/types.h"
-
+#include "aer/core/math/math.h"
 #include "aer/scene/geometry.h"
-#include "aer/scene/mesh_utils.h"
 
 namespace material_shader_interop {
 #include "aer/shaders/material/interop.h"
@@ -83,32 +80,6 @@ struct VertexInternal_t : material_shader_interop::Vertex {
       { Geometry::AttributeType::Texcoord, material_shader_interop::kAttribLocation_Texcoord },
     };
   };
-
-  [[nodiscard]]
-  static
-  VertexInputDescriptor GetVertexInputDescriptor(
-    Geometry const& geo,
-    uint64_t base_vertex_offset,
-    uint64_t buffer_offset
-  ) {
-    return CreateVertexInputDescriptor(
-      geo,
-      base_vertex_offset,
-      GetAttributeOffsetMap(buffer_offset),
-      GetDefaultAttributeLocationMap()
-    );
-  }
-
-  [[nodiscard]]
-  static
-  VertexBufferDescriptors GetPipelineVertexBufferDescriptors(
-    Geometry const& geo,
-    uint32_t primitive_index = 0u
-  ) {
-    return CreatePipelineVertexBufferDescriptors(
-      geo, GetDefaultAttributeLocationMap(), primitive_index
-    );
-  }
 
  public:
   void applyTransform(mat4 const& matrix) {

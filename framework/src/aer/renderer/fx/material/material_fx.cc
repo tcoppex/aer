@@ -1,5 +1,5 @@
 #include "aer/renderer/fx/material/material_fx.h"
-#include "aer/renderer/vertex_layout.h"
+#include "aer/scene/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */
 

@@ -12,7 +12,7 @@
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/gpu_pool.h"
 #include "aer/renderer/blas_builder.h"
-#include "aer/renderer/vertex_layout.h" //
+#include "aer/scene/vertex_layout.h" //
 #include "aer/renderer/ray_tracing_view.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
 #include "aer/renderer/lighting/light_manager.h"

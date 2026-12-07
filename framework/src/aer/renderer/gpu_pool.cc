@@ -3,9 +3,10 @@
 #include <algorithm>
 
 #include "aer/assets/asset.h"
+#include "aer/scene/vertex_layout.h"
+#include "aer/scene/mesh_utils.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/blas_builder.h"
-#include "aer/renderer/vertex_layout.h"
 #include "aer/renderer/fx/material/material_fx.h"
 
 /* -------------------------------------------------------------------------- */
