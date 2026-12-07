@@ -1,12 +1,12 @@
-#include "aer/world/ecs/animation/modifiers/two_bone_ik.h"
+#include "aer/world/animation/system/modifiers/two_bone_ik.h"
 
 #include <algorithm>
 #include <optional>
 
 #include "aer/world/animation/ik.h"
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/world/ecs/animation/animation_components.h"
-#include "aer/world/ecs/animation/private/helpers.h"
+#include "aer/world/animation/system/animation_components.h"
+#include "aer/world/animation/system/private/helpers.h"
 
 /* -------------------------------------------------------------------------- */
 

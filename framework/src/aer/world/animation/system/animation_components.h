@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_ANIMATION_COMPONENTS_H_
-#define AER_WORLD_ECS_ANIMATION_COMPONENTS_H_
+#ifndef AER_WORLD_ANIMATION_SYSTEM_COMPONENTS_H_
+#define AER_WORLD_ANIMATION_SYSTEM_COMPONENTS_H_
 
 #include <memory>
 #include <vector>
@@ -9,7 +9,7 @@
 #include "aer/core/common.h"
 #include "aer/world/animation/skeleton.h"
 #include "aer/world/animation/nodes.h"
-#include "aer/world/ecs/animation/modifier.h"
+#include "aer/world/animation/system/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -65,4 +65,4 @@ struct Animator {
 
 } // namespace "ecs::component"
 
-#endif // AER_WORLD_ECS_ANIMATION_COMPONENTS_H_
+#endif // AER_WORLD_ANIMATION_SYSTEM_COMPONENTS_H_

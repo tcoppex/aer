@@ -23,7 +23,7 @@
 #include "aer/core/camera/arcball_controller.h"
 
 #include "aer/assets/asset.h"
-#include "aer/world/ecs/physics/physics_components.h"
+#include "aer/world/physics/system/physics_components.h"
 
 /* -------------------------------------------------------------------------- */
 

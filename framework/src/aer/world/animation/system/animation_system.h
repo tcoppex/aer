@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_ANIMATION_SYSTEM_H_
-#define AER_WORLD_ECS_ANIMATION_SYSTEM_H_
+#ifndef AER_WORLD_ANIMATION_SYSTEM_SYSTEM_H_
+#define AER_WORLD_ANIMATION_SYSTEM_SYSTEM_H_
 
 #include <functional>
 #include <map>
@@ -17,10 +17,10 @@
 #include "aer/world/animation/pose_cache.h"
 #include "aer/world/animation/ik_states.h"           // for CollisionQuery
 
-#include "aer/world/ecs/animation/modifiers/look_at.h"
-#include "aer/world/ecs/animation/modifiers/two_bone_ik.h"
-#include "aer/world/ecs/animation/modifiers/foot_ik.h"
-#include "aer/world/ecs/animation/modifiers/chain_ik.h"
+#include "aer/world/animation/system/modifiers/look_at.h"
+#include "aer/world/animation/system/modifiers/two_bone_ik.h"
+#include "aer/world/animation/system/modifiers/foot_ik.h"
+#include "aer/world/animation/system/modifiers/chain_ik.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -278,4 +278,4 @@ class AnimationSystem {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ECS_ANIMATION_SYSTEM_H_
+#endif // AER_WORLD_ANIMATION_SYSTEM_SYSTEM_H_

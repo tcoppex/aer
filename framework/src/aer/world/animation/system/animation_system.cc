@@ -1,13 +1,13 @@
-#include "aer/world/ecs/animation/animation_system.h"
+#include "aer/world/animation/system/animation_system.h"
 
 #include <cmath>
 #include <algorithm>
 #include <limits>
 
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/world/ecs/animation/animation_components.h"
+#include "aer/world/animation/system/animation_components.h"
 
-#include "aer/world/ecs/animation/private/helpers.h"
+#include "aer/world/animation/system/private/helpers.h"
 
 /* -------------------------------------------------------------------------- */
 

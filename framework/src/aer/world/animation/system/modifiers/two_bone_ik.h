@@ -1,12 +1,12 @@
-#ifndef AER_WORLD_ECS_ANIMATION_MODIFIERS_TWO_BONE_IK_H_
-#define AER_WORLD_ECS_ANIMATION_MODIFIERS_TWO_BONE_IK_H_
+#ifndef AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_TWO_BONE_IK_H_
+#define AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_TWO_BONE_IK_H_
 
 #include <memory>
 #include <string_view>
 
 #include "entt/entt.hpp"
 
-#include "aer/world/ecs/animation/modifier.h"
+#include "aer/world/animation/system/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -63,4 +63,4 @@ struct TwoBoneIK final : Modifier {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ECS_ANIMATION_MODIFIERS_TWO_BONE_IK_H_
+#endif // AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_TWO_BONE_IK_H_

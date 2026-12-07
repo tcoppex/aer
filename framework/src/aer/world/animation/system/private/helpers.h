@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_ANIMATION_PRIVATE_HELPERS_H_
-#define AER_WORLD_ECS_ANIMATION_PRIVATE_HELPERS_H_
+#ifndef AER_WORLD_ANIMATION_SYSTEM_PRIVATE_HELPERS_H_
+#define AER_WORLD_ANIMATION_SYSTEM_PRIVATE_HELPERS_H_
 
 #include <memory>
 #include <type_traits>
@@ -13,7 +13,7 @@
 #include "aer/world/animation/nodes.h"      // PoseNode, PoseCache
 
 #include "aer/world/ecs/scene_components.h"
-#include "aer/world/ecs/animation/animation_components.h"
+#include "aer/world/animation/system/animation_components.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -115,4 +115,4 @@ void UpdateStateMachine(Animator& animator, PoseCache& cache, Skeleton const& sk
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ECS_ANIMATION_PRIVATE_HELPERS_H_
+#endif // AER_WORLD_ANIMATION_SYSTEM_PRIVATE_HELPERS_H_

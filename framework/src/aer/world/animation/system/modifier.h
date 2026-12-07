@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_ANIMATION_MODIFIER_H_
-#define AER_WORLD_ECS_ANIMATION_MODIFIER_H_
+#ifndef AER_WORLD_ANIMATION_SYSTEM_MODIFIER_H_
+#define AER_WORLD_ANIMATION_SYSTEM_MODIFIER_H_
 
 #include <cstdint>
 #include <algorithm>                    // std::clamp
@@ -116,4 +116,4 @@ T* As(Modifier* modifier) {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ECS_ANIMATION_MODIFIER_H_
+#endif // AER_WORLD_ANIMATION_SYSTEM_MODIFIER_H_

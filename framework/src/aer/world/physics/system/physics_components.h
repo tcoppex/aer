@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_PHYSICS_COMPONENTS_H_
-#define AER_WORLD_ECS_PHYSICS_COMPONENTS_H_
+#ifndef AER_WORLD_PHYSICS_SYSTEM_PHYSICS_COMPONENTS_H_
+#define AER_WORLD_PHYSICS_SYSTEM_PHYSICS_COMPONENTS_H_
 
 #include "aer/core/common.h"
 #include "aer/world/physics/physics_types.h"
@@ -41,4 +41,4 @@ struct PhysicsBody {
 
 } // namespace "ecs::component"
 
-#endif // AER_WORLD_ECS_PHYSICS_COMPONENTS_H_
+#endif // AER_WORLD_PHYSICS_SYSTEM_PHYSICS_COMPONENTS_H_

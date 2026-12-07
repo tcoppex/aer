@@ -1,4 +1,4 @@
-#include "aer/world/ecs/ragdoll/ragdoll_system.h"
+#include "aer/world/ragdoll/ragdoll_system.h"
 
 #include <cmath>
 #include <algorithm>
@@ -6,9 +6,9 @@
 #include <vector>
 
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/world/ecs/animation/animation_system.h"
-#include "aer/world/ecs/animation/animation_components.h"
-#include "aer/world/ecs/ragdoll/ragdoll_components.h"
+#include "aer/world/animation/system/animation_system.h"
+#include "aer/world/animation/system/animation_components.h"
+#include "aer/world/ragdoll/ragdoll_components.h"
 
 /* -------------------------------------------------------------------------- */
 

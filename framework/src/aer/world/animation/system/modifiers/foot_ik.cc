@@ -1,4 +1,4 @@
-#include "aer/world/ecs/animation/modifiers/foot_ik.h"
+#include "aer/world/animation/system/modifiers/foot_ik.h"
 
 #include <cmath>
 #include <algorithm>
@@ -6,8 +6,8 @@
 
 #include "aer/world/animation/ik_states.h"           // for CollisionQuery
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/world/ecs/animation/animation_components.h"
-#include "aer/world/ecs/animation/private/helpers.h"
+#include "aer/world/animation/system/animation_components.h"
+#include "aer/world/animation/system/private/helpers.h"
 
 /* -------------------------------------------------------------------------- */
 

@@ -4,9 +4,9 @@
 #include "aer/core/common.h"
 
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/world/ecs/animation/animation_system.h"
-#include "aer/world/ecs/physics/physics_system.h"
-#include "aer/world/ecs/ragdoll/ragdoll_system.h"
+#include "aer/world/animation/system/animation_system.h"
+#include "aer/world/physics/system/physics_system.h"
+#include "aer/world/ragdoll/ragdoll_system.h"
 
 /* -------------------------------------------------------------------------- */
 

@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_ANIMATION_MODIFIERS_CHAIN_IK_H_
-#define AER_WORLD_ECS_ANIMATION_MODIFIERS_CHAIN_IK_H_
+#ifndef AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_CHAIN_IK_H_
+#define AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_CHAIN_IK_H_
 
 #include <memory>
 #include <span>
@@ -9,7 +9,7 @@
 #include "entt/entt.hpp"
 
 #include "aer/world/animation/ik.h"             // FABRIKParams, FABRIKLimit
-#include "aer/world/ecs/animation/modifier.h"
+#include "aer/world/animation/system/modifier.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -81,4 +81,4 @@ struct ChainIK final : Modifier {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ECS_ANIMATION_MODIFIERS_CHAIN_IK_H_
+#endif // AER_WORLD_ANIMATION_SYSTEM_MODIFIERS_CHAIN_IK_H_
