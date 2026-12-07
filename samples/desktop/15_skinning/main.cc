@@ -869,7 +869,7 @@ class SampleApp final : public Application {
     if (ImGui::Checkbox("Dual quaternion skinning", &use_dqs_)) {
       using namespace ecs::component;
       auto const mode = use_dqs_ ? ecs::component::Skin::SkinningMode::DualQuaternion : ecs::component::Skin::SkinningMode::Linear;
-      scene_hierarchy().registry.view<Skin>().each([mode](Skin& skin) {
+      scene_hierarchy().each<Skin>([mode](Skin& skin) {
         skin.mode = mode;
       });
     }
@@ -877,12 +877,13 @@ class SampleApp final : public Application {
 
   void buildMorphUI() {
     using namespace ecs::component;
-    auto& reg = scene_hierarchy().registry;
-    if (reg.view<MorphWeights>().empty() || !ImGui::CollapsingHeader("Morph targets")) {
+    auto& scene = scene_hierarchy();
+
+    if (!scene.hasComponent<MorphWeights>() || !ImGui::CollapsingHeader("Morph targets")) {
       return;
     }
 
-    reg.view<MorphWeights>().each([](entt::entity e, MorphWeights& m) {
+    scene.each<MorphWeights>([](entt::entity e, MorphWeights& m) {
       ImGui::PushID(static_cast<int>(entt::to_integral(e)));
       size_t const shown = std::min<size_t>(m.weights.size(), 32u);
       for (size_t t = 0; t < shown; ++t) {
@@ -928,8 +929,7 @@ class SampleApp final : public Application {
   }
 
   void placeCharacter(Character const& c) {
-    auto& reg = scene_hierarchy().registry;
-    auto& T = reg.get<ecs::component::Transform>(c.root);
+    auto& T = scene_hierarchy().get<ecs::component::Transform>(c.root);
     T.translation = vec3(c.x, GroundHeight(c.x, c.z), c.z);
   }
 
@@ -976,9 +976,11 @@ class SampleApp final : public Application {
   /* Bones and joint markers, drawn over the mesh (no depth test). */
   void drawSkeleton(DebugDraw& debug) {
     using namespace ecs::component;
-    auto& reg = scene_hierarchy().registry;
 
-    reg.view<Skin, Animator>().each([&](Skin const& skin, Animator const&) {
+    auto& scene = scene_hierarchy();
+    auto& reg = scene.registry;
+
+    scene.each<Skin, Animator>([&](Skin const& skin, Animator const&) {
       if (!skin.skeleton) {
         return;
       }

@@ -114,7 +114,7 @@ void AnimationSystem::advance(float dt) {
   last_dt_ = dt;
   events_.clear();
 
-  reg.view<Animator, Skin>().each(
+  scene_->each<Animator, Skin>(
     [&](entt::entity e, Animator& animator, Skin const& skin) {
       if (!skin.skeleton) {
         return;
@@ -180,7 +180,7 @@ void AnimationSystem::postUpdate() {
   auto& reg = scene_->registry;
 
   // Solve (IK) modifiers.
-  reg.view<Animator, Skin>().each(
+  scene_->each<Animator, Skin>(
     [&](entt::entity e, Animator& animator, Skin const& skin) {
       if (!animator.root || animator.driven || animator.modifiers.empty()) {
         return;
@@ -199,7 +199,7 @@ void AnimationSystem::postUpdate() {
   );
 
   // Calculate the final global transform matrices.
-  reg.view<Skin, component::GlobalTransform>().each(
+  scene_->each<Skin, component::GlobalTransform>(
     [&](Skin& skin, component::GlobalTransform const& mesh_global) {
       if (!skin.skeleton) {
         return;

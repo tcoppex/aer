@@ -363,7 +363,7 @@ void SceneRenderer::buildSkinning(ecs::Hierarchy& scene) {
 
   auto& reg = scene.registry;
 
-  reg.view<Renderable>().each(
+  scene.each<Renderable>(
     [&](entt::entity entity, Renderable const& renderable) {
       auto const* skin  = reg.try_get<Skin>(entity);
       auto const* morph = reg.try_get<MorphWeights>(entity);
@@ -603,7 +603,7 @@ void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) 
   using namespace ecs::component;
   bool const has_dissolve = scene.hasComponent<Dissolve>();
 
-  scene.registry.view<GlobalTransform, Renderable>().each(
+  scene.each<GlobalTransform, Renderable>(
     [&](entt::entity entity, GlobalTransform const& global, Renderable const& renderable) {
       // Resolve the asset, skip stale handles.
       auto const* da = pool_ptr_->find(renderable.asset);
@@ -706,7 +706,7 @@ void SceneRenderer::collectRayTracingInstances(ecs::Hierarchy& scene) {
   auto const vertex_base = pool_ptr_->vertex_buffer().address;
   auto const index_base  = pool_ptr_->index_buffer().address;
 
-  scene.registry.view<GlobalTransform, Renderable>().each(
+  scene.each<GlobalTransform, Renderable>(
     [&](entt::entity entity, GlobalTransform const& global, Renderable const& renderable) {
       auto const* da = pool_ptr_->find(renderable.asset);
       if (!da || (renderable.mesh_index >= da->meshes.size())) {

@@ -2,6 +2,7 @@
 #define AER_WORLD_ECS_HIERARCHY_H_
 
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "entt/entt.hpp"
@@ -66,6 +67,16 @@ class Hierarchy {
     >(parent);
   }
 
+  template <typename... Components, typename Func>
+  void each(Func&& func) {
+    registry.view<Components...>().each(std::forward<Func>(func));
+  }
+
+  template <typename... Components, typename Func>
+  void each(Func&& func) const {
+    registry.view<const Components...>().each(std::forward<Func>(func));
+  }
+
   template<typename... Components> [[nodiscard]]
   decltype(auto) get(entt::entity e) {
     return registry.get<Components...>(e);
@@ -75,6 +86,7 @@ class Hierarchy {
   decltype(auto) get(entt::entity e) const {
     return registry.get<Components...>(e);
   }
+
   template <typename Component> [[nodiscard]]
   bool hasComponent() const noexcept {
     auto const* pool = registry.storage<Component>();
@@ -83,7 +95,7 @@ class Hierarchy {
 
   template<typename Component> [[nodiscard]]
   Component* findComponent(entt::entity e) {
-    for (; e != entt::null; e = registry.get<ecs::component::Node>(e).parent) {
+    for (; e != entt::null; e = get<ecs::component::Node>(e).parent) {
       if (auto* comp = registry.try_get<Component>(e)) {
         return comp;
       }
@@ -93,7 +105,7 @@ class Hierarchy {
 
   template<typename Component> [[nodiscard]]
   Component const* findComponent(entt::entity e) const {
-    for (; e != entt::null; e = registry.get<ecs::component::Node>(e).parent) {
+    for (; e != entt::null; e = get<ecs::component::Node>(e).parent) {
       if (auto const* comp = registry.try_get<Component>(e)) {
         return comp;
       }

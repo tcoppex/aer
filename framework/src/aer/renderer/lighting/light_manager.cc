@@ -125,7 +125,7 @@ void LightManager::update(ecs::Hierarchy& scene) {
   directionals_.clear();
   positionals_.clear();
 
-  scene.registry.view<GlobalTransform, Light>().each(
+  scene.each<GlobalTransform, Light>(
     [&](GlobalTransform const& global, Light const& light) {
       if (!light.enabled) {
         return;

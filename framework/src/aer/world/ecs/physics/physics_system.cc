@@ -132,16 +132,14 @@ void PhysicsSystem::createPendingBodies() {
 // ----------------------------------------------------------------------------
 
 void PhysicsSystem::writeBackTransforms() {
-  auto& reg = scene_->registry;
   auto const root = scene_->root;
 
-  reg.view<
+  scene_->each<
     component::PhysicsBody,
     component::RigidBody,
     component::Transform,
     component::Node
-  >().each(
-    [&](
+  >([&](
       component::PhysicsBody const& body,
       component::RigidBody const& rigid,
       component::Transform& transform,
@@ -163,7 +161,7 @@ void PhysicsSystem::writeBackTransforms() {
       }
 
       // world -> local, using the parent's last updated global transform.
-      mat4 const parent_world = reg.get<component::GlobalTransform>(node.parent).worldMatrix;
+      mat4 const parent_world = scene_->get<component::GlobalTransform>(node.parent).worldMatrix;
       mat4 const world = lina::transform_matrix(
         pose.position, pose.rotation, vec3{1.0f, 1.0f, 1.0f}
       );

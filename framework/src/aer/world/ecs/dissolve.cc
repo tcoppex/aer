@@ -34,9 +34,8 @@ void UpdateDissolveTweens(
   Hierarchy& scene,
   float time
 ) {
-  auto& reg = scene.registry;
   std::vector<entt::entity> finished{};
-  reg.view<component::Dissolve, component::DissolveTween>().each(
+  scene.each<component::Dissolve, component::DissolveTween>(
     [&](entt::entity e, component::Dissolve& dissolve, component::DissolveTween const& tween) {
       float const t = (tween.duration > 0.0f)
                     ? (time - tween.start_time) / tween.duration
@@ -49,10 +48,10 @@ void UpdateDissolveTweens(
     }
   );
   for (auto const e : finished) {
-    reg.remove<component::DissolveTween>(e);
-    auto const& dissolve = reg.get<component::Dissolve>(e);
+    scene.removeComponent<component::DissolveTween>(e);
+    auto const& dissolve = scene.get<component::Dissolve>(e);
     if (dissolve.amount <= 0.0f) {
-      reg.remove<component::Dissolve>(e);
+      scene.removeComponent<component::Dissolve>(e);
     }
   }
 }
