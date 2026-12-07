@@ -139,34 +139,6 @@ void Renderer::releaseViewResources() {
 
 // ----------------------------------------------------------------------------
 
-void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
-  auto & ph = world_ptr_->physics();
-
-  auto const& options = ph.debug();
-  if (!options.enabled) {
-    ph.set_debug_stats(0.0f, 0u);
-    return;
-  }
-
-  auto const depth = options.depth_test ? DebugDraw::Depth::On
-                                        : DebugDraw::Depth::Off;
-
-  uint32_t lines = 0u;
-  auto const t0 = physics::Clock::now();
-
-  world_ptr_->submitDebugDraw(
-    camera.transform().position(),
-    [&](vec3 const& a, vec3 const& b, vec3 const& color) {
-      ++lines;
-      debug_draw_.line(a, b, color, options.line_width, depth);
-    }
-  );
-
-  ph.set_debug_stats(physics::ElapsedMs(t0), lines);
-}
-
-// ----------------------------------------------------------------------------
-
 void Renderer::release() {
   if (context_ptr_ == nullptr) {
     return;
@@ -597,10 +569,12 @@ void Renderer::commitPendingLoads(float time) {
 
 // ----------------------------------------------------------------------------
 
-void Renderer::update(Camera const& camera, float elapsed_time) {
+void Renderer::update(
+  Camera const& camera,
+  ecs::Hierarchy &scene,
+  float elapsed_time
+) {
   RendererFlags renderer_flags{};
-
-  auto &scene = world_ptr_->scene(); //
 
   /* Instantiate the assets finished loading in the background. */
   commitPendingLoads(elapsed_time);
@@ -618,11 +592,6 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
   scene_renderer_.set_near_fade(near_fade_.x, near_fade_.y);
 
   debug_draw_.update(camera);
-
-  // -------------------------------
-  world_ptr_->update(elapsed_time);
-  updatePhysicsDebugDraw(camera);
-  // -------------------------------
 
   scene_renderer_.update(
     scene,

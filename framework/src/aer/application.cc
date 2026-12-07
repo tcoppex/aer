@@ -274,10 +274,39 @@ void Application::updateInternal() noexcept {
     }
   }
 
-  /* Application. */
   update(dt);
-  renderer_.update(camera_, elapsed_time());
+
+  /* Internal Systems. */
+  world_.update(frame_time_);
+  renderer_.update(camera_, scene_hierarchy(), frame_time_);
+  submitPhysicsDebugDraw();
+
   lateUpdate(dt);
+}
+
+// ----------------------------------------------------------------------------
+
+void Application::submitPhysicsDebugDraw() {
+  auto& ph = world_.physics();
+  auto const& options = ph.debug();
+  if (!options.enabled) {
+    ph.set_debug_stats(0.0f, 0u);
+    return;
+  }
+
+  auto& dd = renderer_.debug_draw();
+  auto const depth = options.depth_test ? DebugDraw::Depth::On : DebugDraw::Depth::Off;
+
+  uint32_t lines = 0u;
+  auto const t0 = physics::Clock::now();
+  world_.submitDebugDraw(
+    camera_.transform().position(),
+    [&](vec3 const& a, vec3 const& b, vec3 const& color) {
+      ++lines;
+      dd.line(a, b, color, options.line_width, depth);
+    }
+  );
+  ph.set_debug_stats(physics::ElapsedMs(t0), lines);
 }
 
 // ----------------------------------------------------------------------------
