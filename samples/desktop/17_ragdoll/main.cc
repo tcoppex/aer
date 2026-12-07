@@ -130,7 +130,7 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
 
     /* The bodies are drawn over the mesh. */
-    renderer_.physics().debug().enabled = false;
+    physics_system().debug().enabled = false;
 
     createFloor();
 
@@ -148,7 +148,7 @@ class SampleApp final : public Application {
 
   void update(float const dt) final {
     if (Events::Get().keyPressed(Key_R)) {
-      auto& ragdoll = renderer_.ragdoll();
+      auto& ragdoll = ragdoll_system();
       if (!ragdoll.isActive(character_)) {
         ragdoll.activate(character_);
       } else {
@@ -166,9 +166,9 @@ class SampleApp final : public Application {
   }
 
   void buildUI() final {
-    auto& physics = renderer_.physics();
+    auto& physics = physics_system();
     auto& debug = physics.debug();
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
 
     ImGui::Begin("Settings");
     {
@@ -205,7 +205,7 @@ class SampleApp final : public Application {
 
       ImGui::SeparatorText("Ragdoll");
       {
-        auto &ragdoll = renderer_.ragdoll();
+        auto &ragdoll = ragdoll_system();
         bool bodies = hasRagdoll();
 
         if (ImGui::Checkbox("Bodies", &bodies)) {
@@ -275,7 +275,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto& hierarchy = renderer_.scene();
+    auto& hierarchy = scene_hierarchy();
     hierarchy.registry.emplace<Collider>(e, Collider{
       .shape = physics::BoxShape{floorSize},
       .friction = 0.6f,
@@ -297,7 +297,7 @@ class SampleApp final : public Application {
     auto const& view = camera_.transform();
     vec3 const direction = view.direction();
 
-    auto& hierarchy = renderer_.scene();
+    auto& hierarchy = scene_hierarchy();
     hierarchy.registry.emplace<Collider>(e, Collider{
       .shape = physics::SphereShape{kBallRadius},
       .friction = 0.6f,
@@ -331,13 +331,13 @@ class SampleApp final : public Application {
   void activateOnBallHit(float dt) {
     using namespace ecs::component;
 
-    auto& registry = renderer_.scene().registry;
-    auto& ragdoll = renderer_.ragdoll();
+    auto& registry = scene_hierarchy().registry;
+    auto& ragdoll = ragdoll_system();
     if (!hasRagdoll() || ragdoll.isActive(character_)) {
       return;
     }
 
-    auto const& world = renderer_.physics().simulation();
+    auto const& world = physics_system().simulation();
     float const look_ahead = std::max(dt, physics::WorldSettings{}.fixed_timestep);
 
     // The bodies of a ragdoll carry their instance as user data.
@@ -366,7 +366,7 @@ class SampleApp final : public Application {
   }
 
   void removeFallenBalls() {
-    auto& hierarchy = renderer_.scene();
+    auto& hierarchy = scene_hierarchy();
     std::erase_if(balls_, [&](entt::entity e) {
       if (hierarchy.get<ecs::component::Transform>(e).translation.y >= kKillHeight) {
         return false;
@@ -377,7 +377,7 @@ class SampleApp final : public Application {
   }
 
   void play() {
-    renderer_.animation().play(character_, clip_names_[clip_], true, kClipFade);
+    animation_system().play(character_, clip_names_[clip_], true, kClipFade);
   }
 
 
@@ -392,7 +392,7 @@ class SampleApp final : public Application {
       return false;
     }
 
-    clip_names_ = renderer_.animation().clipNames(character_);
+    clip_names_ = animation_system().clipNames(character_);
     if (!clip_names_.empty()) {
       clip_ = static_cast<int>(std::min(kDefaultClip, clip_names_.size() - 1u));
       play();
@@ -404,19 +404,19 @@ class SampleApp final : public Application {
 
   void createRagdoll() {
     auto const bones = MakeBones(radius_scale_);
-    if (!renderer_.ragdoll().create(character_, bones)) {
+    if (!ragdoll_system().create(character_, bones)) {
       LOGW("the ragdoll could not be created.");
     }
   }
 
   void resetRagdoll() {
-    renderer_.ragdoll().destroy(character_);
+    ragdoll_system().destroy(character_);
     createRagdoll();
     clearBalls();
   }
 
   bool hasRagdoll() {
-    return renderer_.scene().registry.all_of<ecs::component::Ragdoll>(character_);
+    return scene_hierarchy().registry.all_of<ecs::component::Ragdoll>(character_);
   }
 
  private:

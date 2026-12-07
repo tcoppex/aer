@@ -38,23 +38,21 @@ static constexpr float kAsyncLoadFadeIn{0.25f};
 
 bool Renderer::init(
   RenderContext& context,
-  SwapchainInterface** swapchain_pptr
+  SwapchainInterface** swapchain_pptr,
+  World &world //
 ) {
   LOGD("-- Renderer --");
   LOG_CHECK(swapchain_pptr && *swapchain_pptr);
 
   context_ptr_ = &context;
   default_frame_handler_.swapchain_pptr = swapchain_pptr;
+  world_ptr_ = &world; //
   near_fade_.y = kCameraFadInMaxDistance;
 
   initViewResources();
 
   LOGD(" > Material Fx Registry");
   material_fx_registry_.init(context);
-
-  if (! world_.setup()) {
-    return false;
-  }
 
   LOGD(" > GPU Pool");
   auto const &F = context.features();
@@ -142,7 +140,7 @@ void Renderer::releaseViewResources() {
 // ----------------------------------------------------------------------------
 
 void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
-  auto & ph = physics();
+  auto & ph = world_ptr_->physics();
 
   auto const& options = ph.debug();
   if (!options.enabled) {
@@ -156,7 +154,7 @@ void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
   uint32_t lines = 0u;
   auto const t0 = physics::Clock::now();
 
-  world_.submitDebugDraw(
+  world_ptr_->submitDebugDraw(
     camera.transform().position(),
     [&](vec3 const& a, vec3 const& b, vec3 const& color) {
       ++lines;
@@ -181,7 +179,6 @@ void Renderer::release() {
     skybox_.release();
   }
   debug_draw_.release();
-  world_.release();
   scene_renderer_.release();
   gpu_pool_.release();
   material_fx_registry_.release();
@@ -395,7 +392,7 @@ entt::entity Renderer::createInstance(
   }
   int const scene_index = -1; //
   auto const root = ecs::Instantiate(
-    scene(), *da->prefab, ah, parent, local, scene_index
+    world_ptr_->scene(), *da->prefab, ah, parent, local, scene_index
   );
   if (root != entt::null) {
     ++da->instance_count;
@@ -406,7 +403,8 @@ entt::entity Renderer::createInstance(
 // ----------------------------------------------------------------------------
 
 void Renderer::destroyInstance(entt::entity instance_root) {
-  auto& reg = scene().registry;
+  auto& scene = world_ptr_->scene();
+  auto& reg = scene.registry;
   if (!reg.valid(instance_root) || !reg.all_of<ecs::component::Instance>(instance_root)) {
     LOGE("[Renderer] destroyInstance: entity is not an instance root.");
     return;
@@ -414,14 +412,14 @@ void Renderer::destroyInstance(entt::entity instance_root) {
 
   /* As the subtree may contain nested instances (children instantiated under it)
    * we release every count, not just the root's. */
-  for (auto const e : scene().collectSubtree(instance_root)) {
+  for (auto const e : scene.collectSubtree(instance_root)) {
     if (auto const* inst = reg.try_get<ecs::component::Instance>(e)) {
       if (auto* da = gpu_pool_.find(inst->asset); da && da->instance_count > 0u) {
         --da->instance_count;
       }
     }
   }
-  scene().destroySubtree(instance_root);
+  scene.destroySubtree(instance_root);
 }
 
 // ----------------------------------------------------------------------------
@@ -463,7 +461,8 @@ entt::entity Renderer::loadAsync(
   assets::LoadOptions options,
   LoadCallback on_loaded
 ) {
-  auto& reg = scene().registry;
+  auto& scene = world_ptr_->scene();
+  auto& reg = scene.registry;
 
   if (parent != entt::null && !reg.valid(parent)) {
     LOGE("[Renderer] loadAsync: invalid parent entity.");
@@ -471,7 +470,7 @@ entt::entity Renderer::loadAsync(
   }
 
   /* Placeholder: an empty instance root, filled once the asset is committed. */
-  auto const root = scene().createStagingEntity<>(parent);
+  auto const root = scene.createStagingEntity<>(parent);
   {
     auto& t = reg.get<ecs::component::Transform>(root);
     lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
@@ -502,7 +501,7 @@ entt::entity Renderer::loadAsync(
 // ----------------------------------------------------------------------------
 
 bool Renderer::isLoading(entt::entity instance_root) const {
-  auto const& reg = scene().registry;
+  auto const& reg = world_ptr_->scene().registry;
   return reg.valid(instance_root)
       && reg.all_of<ecs::component::Loading>(instance_root);
 }
@@ -510,7 +509,8 @@ bool Renderer::isLoading(entt::entity instance_root) const {
 // ----------------------------------------------------------------------------
 
 void Renderer::commitPendingLoads(float time) {
-  auto& reg = scene().registry;
+  auto& scene = world_ptr_->scene();
+  auto& reg = scene.registry;
 
   struct Completed {
     entt::entity root;
@@ -565,13 +565,13 @@ void Renderer::commitPendingLoads(float time) {
     bool success = false;
     auto* da = gpu_pool_.find(ah);
     if (da && da->prefab
-     && ecs::InstantiateInto(scene(), *da->prefab, ah, job.root)) {
+     && ecs::InstantiateInto(scene, *da->prefab, ah, job.root)) {
       ++da->instance_count;
       reg.remove<ecs::component::Loading>(job.root);
 
       /* Fade the content in (a Dissolve set on the placeholder is kept). */
       if constexpr (kAsyncLoadFadeIn > 0.0f) {
-        ecs::AddDissolveTween(scene(), job.root, time, kAsyncLoadFadeIn);
+        ecs::AddDissolveTween(scene, job.root, time, kAsyncLoadFadeIn);
       }
       success = true;
     } else if (ah.valid()) {
@@ -600,9 +600,11 @@ void Renderer::commitPendingLoads(float time) {
 void Renderer::update(Camera const& camera, float elapsed_time) {
   RendererFlags renderer_flags{};
 
+  auto &scene = world_ptr_->scene(); //
+
   /* Instantiate the assets finished loading in the background. */
   commitPendingLoads(elapsed_time);
-  ecs::UpdateDissolveTweens(scene(), elapsed_time);
+  ecs::UpdateDissolveTweens(scene, elapsed_time);
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);
@@ -619,13 +621,12 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
   debug_draw_.update(camera);
 
   // -------------------------------
-  world_.update(elapsed_time);
+  world_ptr_->update(elapsed_time);
+  updatePhysicsDebugDraw(camera);
   // -------------------------------
 
-  updatePhysicsDebugDraw(camera);
-
   scene_renderer_.update(
-    scene(),
+    scene,
     camera,
     elapsed_time,
     renderer_flags

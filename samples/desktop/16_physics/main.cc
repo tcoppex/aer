@@ -78,7 +78,7 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
 
     /* Bodies are drawn as meshes, the physics debug overlay stays on top. */
-    renderer_.physics().debug().enabled = true;
+    physics_system().debug().enabled = true;
 
     createStaticScene();
     spawnStack();
@@ -87,7 +87,7 @@ class SampleApp final : public Application {
   }
 
   void buildUI() final {
-    auto& physics = renderer_.physics();
+    auto& physics = physics_system();
     auto& debug = physics.debug();
 
     ImGui::Begin("Settings");
@@ -241,7 +241,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto& scene = renderer_.scene();
+    auto& scene = scene_hierarchy();
     scene.registry.emplace<Collider>(e, Collider{
       .shape = shape,
       .friction = friction,
@@ -329,7 +329,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto& scene = renderer_.scene();
+    auto& scene = scene_hierarchy();
     scene.registry.emplace<Collider>(e, Collider{
       .shape = shape,
       .friction = friction_,
@@ -358,7 +358,7 @@ class SampleApp final : public Application {
   /* Destroying the instance destroys its body. */
   void removeFallenBodies() {
     using namespace ecs::component;
-    auto& scene = renderer_.scene();
+    auto& scene = scene_hierarchy();
 
     std::erase_if(bodies_, [&](entt::entity e) {
       if (scene.get<Transform>(e).translation.y >= kKillHeight) {

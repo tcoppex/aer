@@ -241,7 +241,7 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
 
     /* Ground query used by the foot IK. */
-    renderer_.animation().setCollisionQuery(
+    animation_system().setCollisionQuery(
       [](vec3 const& origin, float max_distance, animation::CollisionHit& hit) {
         return QueryGround(origin, max_distance, hit);
       }
@@ -315,7 +315,7 @@ class SampleApp final : public Application {
     if (clip_names_.empty()) {
       ImGui::TextUnformatted("No animation clip in this asset.");
     } else {
-      auto const state = renderer_.animation().state(c.root);
+      auto const state = animation_system().state(c.root);
 
       buildPlaybackUI(c, state);
       buildGraphUI(c, state);
@@ -386,7 +386,7 @@ class SampleApp final : public Application {
       }
       graph_ = std::make_shared<animation::GraphDesc>(std::move(desc));
     }
-    return renderer_.animation().setGraph(root, graph_);
+    return animation_system().setGraph(root, graph_);
   }
 
   // ---------------------------------------------------------------------------
@@ -410,7 +410,7 @@ class SampleApp final : public Application {
     if (!Section("Playback")) {
       return;
     }
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
 
     Combo("Clip", clip_names_, c.clip);
     ImGui::SliderFloat("Fade (s)", &c.fade, 0.0f, 2.0f, "%.2f");
@@ -454,7 +454,7 @@ class SampleApp final : public Application {
   }
 
   void buildGraphUI(Character const& c, ecs::AnimationSystem::State const& state) {
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
 
     auto const states = animation.stateNames(c.root);
     if (states.empty() || !Section("Animation graph")) {
@@ -513,7 +513,7 @@ class SampleApp final : public Application {
     if (joint_names_.empty() || !Section("Two-bone IK")) {
       return;
     }
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
 
     /* The chain is the end joint and its two parents. */
     Combo("joint", joint_names_, ik_joint_);
@@ -606,7 +606,7 @@ class SampleApp final : public Application {
     if (!Section("Chain IK (FABRIK)")) {
       return;
     }
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
     auto& ui = chains_[c.root];
 
     if (!ui.id.valid()) {
@@ -668,7 +668,7 @@ class SampleApp final : public Application {
   }
 
   void buildFootIKUI(Character& c) {
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
 
     bool feet_dirty = false;
     bool changed = false;
@@ -769,7 +769,7 @@ class SampleApp final : public Application {
     if (joint_names_.empty() || !Section("Look-at")) {
       return;
     }
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
 
     Combo("Head joint", joint_names_, look_joint_);
     ImGui::SliderInt("Chain length", &look_length_, 1, 4);
@@ -869,7 +869,7 @@ class SampleApp final : public Application {
     if (ImGui::Checkbox("Dual quaternion skinning", &use_dqs_)) {
       using namespace ecs::component;
       auto const mode = use_dqs_ ? ecs::component::Skin::SkinningMode::DualQuaternion : ecs::component::Skin::SkinningMode::Linear;
-      renderer_.scene().registry.view<Skin>().each([mode](Skin& skin) {
+      scene_hierarchy().registry.view<Skin>().each([mode](Skin& skin) {
         skin.mode = mode;
       });
     }
@@ -877,7 +877,7 @@ class SampleApp final : public Application {
 
   void buildMorphUI() {
     using namespace ecs::component;
-    auto& reg = renderer_.scene().registry;
+    auto& reg = scene_hierarchy().registry;
     if (reg.view<MorphWeights>().empty() || !ImGui::CollapsingHeader("Morph targets")) {
       return;
     }
@@ -908,7 +908,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto const& animation = renderer_.animation();
+    auto const& animation = animation_system();
     if (clip_names_.empty()) {
       clip_names_ = animation.clipNames(root);
     }
@@ -928,13 +928,13 @@ class SampleApp final : public Application {
   }
 
   void placeCharacter(Character const& c) {
-    auto& reg = renderer_.scene().registry;
+    auto& reg = scene_hierarchy().registry;
     auto& T = reg.get<ecs::component::Transform>(c.root);
     T.translation = vec3(c.x, GroundHeight(c.x, c.z), c.z);
   }
 
   void play(Character const& c) {
-    renderer_.animation().play(c.root, clip_names_[c.clip], c.loop, c.fade);
+    animation_system().play(c.root, clip_names_[c.clip], c.loop, c.fade);
   }
 
   // ---------------------------------------------------------------------------
@@ -976,7 +976,7 @@ class SampleApp final : public Application {
   /* Bones and joint markers, drawn over the mesh (no depth test). */
   void drawSkeleton(DebugDraw& debug) {
     using namespace ecs::component;
-    auto& reg = renderer_.scene().registry;
+    auto& reg = scene_hierarchy().registry;
 
     reg.view<Skin, Animator>().each([&](Skin const& skin, Animator const&) {
       if (!skin.skeleton) {
@@ -1035,7 +1035,7 @@ class SampleApp final : public Application {
   }
 
   void drawChainTargets(DebugDraw& debug) {
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
     for (auto const& [root, ui] : chains_) {
       if (!ui.id.valid()) {
         continue;
@@ -1050,7 +1050,7 @@ class SampleApp final : public Application {
 
   /* The target, and the aim axis of the head (which should point out of the face). */
   void drawLookTargets(DebugDraw& debug) {
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
     for (auto const& c : characters_) {
       for (auto const& entry : c.look) {
         drawCross(debug, entry.target, kLookColor);
