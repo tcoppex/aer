@@ -6,7 +6,6 @@
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/types.h"  //~ for DrawDescriptor, AccelerationStructure
 #include "aer/scene/material.h"
-#include "aer/assets/asset.h" // (needed for DeviceAsset::root_transform())
 
 class MaterialFx;
 
@@ -72,22 +71,13 @@ struct DeviceAsset {
   VmaVirtualAllocation index_alloc{};
   VmaVirtualAllocation texture_alloc{};
 
-  std::vector<DeviceMesh>     meshes{};
+  std::vector<DeviceMesh> meshes{};
   std::vector<DeviceMaterial> materials{};
-  std::vector<uint32_t>       image_slots{};
+  std::vector<uint32_t> image_slots{};
 
   // uint32_t first_material, material_count;
   uint32_t first_texture{};
   uint32_t texture_count{};
-
-  // [REMOVE ?]
-  // -----------------
-  // std::shared_ptr<const assets::Prefab> prefab{}; // shared with assets::Asset
-  // uint32_t instance_count{}; //
-
-  // [[nodiscard]]
-  // auto const& root_transform() const { return prefab->nodes[0].transform; }
-  // -----------------
 };
 
 /* -------------------------------------------------------------------------- */
