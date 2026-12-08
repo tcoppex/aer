@@ -1,5 +1,5 @@
 #include "aer/application.h"
-#include "aer/core/events.h"
+#include "aer/core/input/events.h"
 #include "aer/platform/window.h"
 
 /* -------------------------------------------------------------------------- */

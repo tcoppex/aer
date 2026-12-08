@@ -2,7 +2,7 @@
 #include <chrono>
 using namespace std::chrono_literals;
 
-#include "aer/core/events.h"
+#include "aer/core/input/events.h"
 #include "aer/platform/impl/android/wm_android.h"
 #include "aer/platform/impl/android/jni_context.h"
 

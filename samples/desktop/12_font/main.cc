@@ -19,6 +19,7 @@
 #include "aer/scene/text/font.h"
 #include "aer/scene/text/font_mesh.h"
 #include "aer/scene/text/font_atlas.h"
+#include "aer/scene/mesh_utils.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"
@@ -164,7 +165,7 @@ class SampleApp final : public Application {
       .vertex = {
         .module = shader.handle,
         .entryPoint = "vertexMain",
-        .buffers = mesh.createPipelineVertexBufferDescriptors({
+        .buffers = CreatePipelineVertexBufferDescriptors(mesh, {
           { Geometry::AttributeType::Position, shader_interop::kAttribLocation_Position },
         }),
       },

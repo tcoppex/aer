@@ -1,5 +1,5 @@
-#ifndef AER_CORE_EVENTS_H_
-#define AER_CORE_EVENTS_H_
+#ifndef AER_CORE_INPUT_EVENTS_H_
+#define AER_CORE_INPUT_EVENTS_H_
 
 #include <functional>
 #include <set>
@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "aer/core/singleton.h"
-#include "aer/core/event_callbacks.h"
+#include "aer/core/input/event_callbacks.h"
 
 // ----------------------------------------------------------------------------
 
@@ -215,4 +215,4 @@ class Events final : public Singleton<Events>
 
 // ----------------------------------------------------------------------------
 
-#endif // AER_CORE_EVENTS_H_
+#endif // AER_CORE_INPUT_EVENTS_H_

@@ -11,6 +11,7 @@
 
 // scene::Mesh is Geometry with syntaxic sugar.
 #include "aer/scene/mesh.h"
+#include "aer/scene/mesh_utils.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"
@@ -166,8 +167,8 @@ class SampleApp final : public Application {
         { Geometry::AttributeType::Texcoord, shader_interop::kAttribLocation_Texcoord },
         { Geometry::AttributeType::Normal,   shader_interop::kAttribLocation_Normal },
       });;
-      auto plane_buffer_descs = plane_.createPipelineVertexBufferDescriptors(attrib_locations);
-      auto torus_buffer_descs = torus_.createPipelineVertexBufferDescriptors(attrib_locations);
+      auto plane_buffer_descs = CreatePipelineVertexBufferDescriptors(plane_, attrib_locations);
+      auto torus_buffer_descs = CreatePipelineVertexBufferDescriptors(torus_, attrib_locations);
 
       /* Pipeline descriptor "shared" between the stencil and the depth mask pipelines. */
       auto mask_pipeline_descriptor = GraphicsPipelineDescriptor_t{
