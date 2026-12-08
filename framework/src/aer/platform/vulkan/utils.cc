@@ -5,6 +5,7 @@
 
 #include "aer/core/utils.h"
 #include "aer/core/logger.h"
+#include "aer/platform/file_reader.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -31,7 +32,7 @@ VkShaderModule CreateShaderModule(
 
   auto const filename{spirv_path.string()};
 
-  ::utils::FileReader reader;
+  ::FileReader reader;
   if (!reader.read(filename)) {
     LOG_FATAL("The spirv shader \"{}\" could not be found.\n", spirv_path.string());
   }
