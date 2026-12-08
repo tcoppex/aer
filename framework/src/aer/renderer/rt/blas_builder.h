@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_BLAS_BUILDER_H_
-#define AER_RENDERER_BLAS_BUILDER_H_
+#ifndef AER_RENDERER_RT_BLAS_BUILDER_H_
+#define AER_RENDERER_RT_BLAS_BUILDER_H_
 
 #include <span>
 
@@ -64,4 +64,4 @@ bool BuildDynamicBLAS(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_BLAS_BUILDER_H_
+#endif // AER_RENDERER_RT_BLAS_BUILDER_H_

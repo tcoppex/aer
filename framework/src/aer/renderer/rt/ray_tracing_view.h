@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_RAY_TRACING_VIEW_H_
-#define AER_RENDERER_RAY_TRACING_VIEW_H_
+#ifndef AER_RENDERER_RT_RAY_TRACING_VIEW_H_
+#define AER_RENDERER_RT_RAY_TRACING_VIEW_H_
 
 #include "aer/platform/vulkan/types.h"
 
@@ -28,4 +28,4 @@ struct RayTracingView {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_RAY_TRACING_VIEW_H_
+#endif // AER_RENDERER_RT_RAY_TRACING_VIEW_H_
