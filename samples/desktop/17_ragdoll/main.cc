@@ -134,7 +134,7 @@ class SampleApp final : public Application {
 
     createFloor();
 
-    ball_asset_ = renderer_.uploader().uploadAsset(
+    ball_asset_ = assets_.addAsset(
       assets::CreateNamedMeshAsset("ball", BuildBallMesh(), MakeLook(
         lina::to_linear_channel(0.85f),
         lina::to_linear_channel(0.16f),
@@ -259,7 +259,7 @@ class SampleApp final : public Application {
     using namespace ecs::component;
 
     auto const floorSize = vec3(kFloorHalfSize, 0.1f, kFloorHalfSize);
-    auto const ah = renderer_.uploader().uploadAsset(
+    auto const ah = assets_.addAsset(
       assets::CreateNamedMeshAsset("floor",
         BuildFloorMesh(floorSize),
         MakeLook(0.30f, 0.33f, 0.37f, 0.9f)
@@ -270,7 +270,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto const e = renderer_.createInstance(ah);
+    auto const e = assets_.createInstance(ah);
     if (e == entt::null) {
       return;
     }
@@ -289,7 +289,7 @@ class SampleApp final : public Application {
     if (!ball_asset_.valid()) {
       return;
     }
-    auto const e = renderer_.createInstance(ball_asset_);
+    auto const e = assets_.createInstance(ball_asset_);
     if (e == entt::null) {
       return;
     }
@@ -311,14 +311,14 @@ class SampleApp final : public Application {
 
     balls_.push_back(e);
     if (balls_.size() > kMaxBalls) {
-      renderer_.destroyInstance(balls_.front());
+      assets_.destroyInstance(balls_.front());
       balls_.erase(balls_.begin());
     }
   }
 
   void clearBalls() {
     for (auto const e : balls_) {
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
     }
     balls_.clear();
   }
@@ -371,7 +371,7 @@ class SampleApp final : public Application {
       if (hierarchy.get<ecs::component::Transform>(e).translation.y >= kKillHeight) {
         return false;
       }
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
       return true;
     });
   }
@@ -382,12 +382,12 @@ class SampleApp final : public Application {
 
 
   bool createCharacter() {
-    asset_ = renderer_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
+    asset_ = assets_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
     if (!asset_.valid()) {
       return false;
     }
 
-    character_ = renderer_.createInstance(asset_);
+    character_ = assets_.createInstance(asset_);
     if (character_ == entt::null) {
       return false;
     }

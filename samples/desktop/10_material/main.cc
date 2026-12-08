@@ -33,9 +33,9 @@ class SampleApp final : public Application {
 
     /* Load a glTF Scene. */
 #if 0
-    model = renderer_.load(ASSETS_DIR "models/AlphaBlendModeTest.glb");
+    model = assets_.load(ASSETS_DIR "models/AlphaBlendModeTest.glb");
 #else
-    model_ = renderer_.loadAsync(
+    model_ = assets_.loadAsync(
       ASSETS_DIR "models/AlphaBlendModeTest.glb",
       entt::null,
       lina::identity,
@@ -108,7 +108,7 @@ class SampleApp final : public Application {
       ImGui::Separator();
       // ----------------------------------
 
-      if (renderer_.isLoading(model_)) {
+      if (assets_.isLoading(model_)) {
         ImGui::TextUnformatted("Loading model...");
       }
     }
@@ -121,7 +121,7 @@ class SampleApp final : public Application {
       if (fn.ends_with(".glb")) {
         mat4 placement = lina::identity;
         placement[3] = vec4(next_x_, 0.0f, 0.0f, 1.0f);
-        model_ = renderer_.loadAsync(fn, entt::null, placement, {},
+        model_ = assets_.loadAsync(fn, entt::null, placement, {},
           [this](entt::entity e, bool success) {
             if (success) { next_x_ += 2.0f; }
           }

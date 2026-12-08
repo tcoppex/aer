@@ -200,7 +200,7 @@ AssetHandle GpuPool::uploadAsset(assets::Asset&& asset) {
   auto const& allocator = context_ptr_->allocator();
 
   DeviceAsset da{
-    .prefab = asset.prefab
+    // .prefab = asset.prefab
   };
 
   auto fail = [&](char const* reason) {
@@ -420,10 +420,10 @@ bool GpuPool::releaseAsset(AssetHandle h) {
     return false;
   }
 
-  if (da->instance_count > 0u) {
-    LOGE("GpuPool::releaseAsset: {} instance(s) still alive.", da->instance_count);
-    return false;
-  }
+  // if (da->instance_count > 0u) {
+  //   LOGE("GpuPool::releaseAsset: {} instance(s) still alive.", da->instance_count);
+  //   return false;
+  // }
 
   // Simple and safe for now (TODO: "FrameGarbage" to replaces this later).
   context_ptr_->deviceWaitIdle();
