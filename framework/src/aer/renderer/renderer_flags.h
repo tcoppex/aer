@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_RENDER_FLAGS_H_
-#define AER_RENDERER_RENDER_FLAGS_H_
+#ifndef AER_RENDERER_RENDERER_FLAGS_H_
+#define AER_RENDERER_RENDERER_FLAGS_H_
 
 #include "aer/shaders/material/renderer_flags.h"
 
@@ -18,4 +18,4 @@ enum class Tonemapping : uint32_t {
   PBRNeutral      = 9,
 };
 
-#endif // AER_RENDERER_RENDER_FLAGS_H_
+#endif // AER_RENDERER_RENDERER_FLAGS_H_
