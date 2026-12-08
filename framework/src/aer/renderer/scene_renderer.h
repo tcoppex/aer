@@ -11,9 +11,9 @@
 #include "aer/platform/vulkan/types.h"
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/scene/vertex_layout.h" //
-#include "aer/renderer/blas_builder.h"
-#include "aer/renderer/ray_tracing_view.h"
 #include "aer/renderer/resources/gpu_pool.h"
+#include "aer/renderer/rt/blas_builder.h"
+#include "aer/renderer/rt/ray_tracing_view.h"
 #include "aer/renderer/lighting/light_manager.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
 
