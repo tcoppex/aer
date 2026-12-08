@@ -5,14 +5,12 @@
 
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/context.h"
-
 #include "aer/renderer/targets/framebuffer.h"
 #include "aer/renderer/targets/render_target.h"
-#include "aer/renderer/frame_resources.h"
+#include "aer/renderer/resources/frame_resources.h"
+#include "aer/renderer/resources/sampler_pool.h"
+#include "aer/renderer/resources/descriptor_registry.h" //
 #include "aer/renderer/pipeline.h"
-#include "aer/renderer/sampler_pool.h"
-#include "aer/renderer/descriptor_registry.h" //
-
 #include "aer/scene/material.h" // ~ (for scene::MaterialModel)
 
 class SwapchainInterface;

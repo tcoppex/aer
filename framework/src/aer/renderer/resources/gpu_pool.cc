@@ -1,4 +1,4 @@
-#include "aer/renderer/gpu_pool.h"
+#include "aer/renderer/resources/gpu_pool.h"
 
 #include <algorithm>
 

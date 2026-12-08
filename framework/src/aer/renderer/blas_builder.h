@@ -6,8 +6,8 @@
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/context.h"
 #include "aer/platform/vulkan/types.h"
-#include "aer/renderer/device_asset.h"
 #include "aer/scene/geometry.h"
+#include "aer/renderer/resources/device_asset.h"
 
 /* -------------------------------------------------------------------------- */
 

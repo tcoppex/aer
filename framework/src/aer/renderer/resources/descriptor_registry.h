@@ -1,4 +1,5 @@
-#pragma once
+#ifndef AER_RENDERER_RESOURCES_DESCRIPTOR_REGISTRY_H_
+#define AER_RENDERER_RESOURCES_DESCRIPTOR_REGISTRY_H_
 
 #include "aer/core/common.h"
 #include "aer/core/enum_array.h"
@@ -136,3 +137,5 @@ class DescriptorRegistry {
 };
 
 /* -------------------------------------------------------------------------- */
+
+#endif // AER_RENDERER_RESOURCES_DESCRIPTOR_REGISTRY_H_

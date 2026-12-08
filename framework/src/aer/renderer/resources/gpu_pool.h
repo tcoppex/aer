@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_GPU_POOL_H_
-#define AER_RENDERER_GPU_POOL_H_
+#ifndef AER_RENDERER_RESOURCES_GPU_POOL_H_
+#define AER_RENDERER_RESOURCES_GPU_POOL_H_
 
 #include <string_view>
 #include <vector>
@@ -9,7 +9,7 @@
 #include "aer/scene/asset_handle.h"
 #include "aer/scene/geometry.h"
 #include "aer/scene/image_data.h"
-#include "aer/renderer/device_asset.h"
+#include "aer/renderer/resources/device_asset.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
 
 class RenderContext;
@@ -141,4 +141,4 @@ class GpuPool {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_GPU_POOL_H_
+#endif // AER_RENDERER_RESOURCES_GPU_POOL_H_

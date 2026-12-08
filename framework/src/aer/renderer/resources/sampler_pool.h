@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_SAMPLER_POOL_H_
-#define AER_RENDERER_SAMPLER_POOL_H_
+#ifndef AER_RENDERER_RESOURCES_SAMPLER_POOL_H_
+#define AER_RENDERER_RESOURCES_SAMPLER_POOL_H_
 
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
@@ -193,4 +193,4 @@ class SamplerPool {
 
 /* -------------------------------------------------------------------------- */
 
-#endif //  AER_RENDERER_SAMPLER_POOL_H_
+#endif //  AER_RENDERER_RESOURCES_SAMPLER_POOL_H_
