@@ -56,8 +56,6 @@ class Renderer {
     void swapIndex() { index = (index + 1u) % swapchain().image_count(); }
   };
 
-  using LoadCallback = std::function<void(entt::entity root, bool success)>;
-
  public:
   Renderer() = default;
   ~Renderer() = default;
@@ -91,8 +89,6 @@ class Renderer {
     backend::Image const& src_image,
     VkImageLayout src_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   ) const noexcept;
-
-  // -- Ray tracing --
 
   /* Record current frame's acceleration structures. */
   void buildAccelerationStructures(CommandEncoder const& cmd);
@@ -145,8 +141,9 @@ class Renderer {
   vec2 near_fade() const noexcept { return near_fade_; }
 
   [[nodiscard]] // [[deprecated]]
-  GpuPool& gpu_pool() noexcept { return gpu_pool_; }
+  GpuPool const& gpu_pool() const noexcept { return gpu_pool_; }
 
+  [[nodiscard]]
   assets::AssetUploader& uploader() noexcept { return gpu_pool_; }
 
   [[nodiscard]]
@@ -244,6 +241,8 @@ class Renderer {
 
   /* Rendering subsystems */
   SceneRenderer scene_renderer_{};
+
+  // --- Internal Effects ---
 
   /* Immediate mode debug draw helper */
   DebugDraw debug_draw_{};

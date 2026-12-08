@@ -1,15 +1,7 @@
-#include <cmath>
-#include <chrono>
-
 #include "aer/renderer/renderer.h"
 
 #include "aer/core/camera/camera.h"
 #include "aer/scene/vertex_layout.h"
-
-#include "aer/assets/asset.h"
-#include "aer/assets/instantiate.h"
-#include "aer/world/ecs/dissolve.h" //
-
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer_flags.h"
 #include "aer/renderer/resources/descriptor_registry.h"
