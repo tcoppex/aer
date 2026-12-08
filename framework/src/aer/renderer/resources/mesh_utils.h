@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_MESH_UTILS_H_
-#define AER_RENDERER_MESH_UTILS_H_
+#ifndef AER_RENDERER_RESOURCES_MESH_UTILS_H_
+#define AER_RENDERER_RESOURCES_MESH_UTILS_H_
 
 #include "aer/core/common.h"
 #include "aer/platform/vulkan/types.h"
@@ -70,4 +70,4 @@ VertexBufferDescriptors GetPipelineVertexBufferDescriptors(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_MESH_UTILS_H_
+#endif // AER_RENDERER_RESOURCES_MESH_UTILS_H_

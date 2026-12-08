@@ -1,4 +1,4 @@
-#include "aer/renderer/mesh_utils.h"
+#include "aer/renderer/resources/mesh_utils.h"
 
 /* -------------------------------------------------------------------------- */
 
