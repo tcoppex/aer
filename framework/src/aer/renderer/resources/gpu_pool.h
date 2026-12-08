@@ -5,8 +5,9 @@
 #include <vector>
 
 #include "aer/core/common.h"
+#include "aer/assets/asset_uploader.h"
+
 #include "aer/platform/vulkan/types.h"  //~ for backend::Image
-#include "aer/scene/asset_handle.h"
 #include "aer/scene/geometry.h"
 #include "aer/scene/image_data.h"
 #include "aer/renderer/resources/device_asset.h"
@@ -14,16 +15,12 @@
 
 class RenderContext;
 
-namespace scene {
-struct Asset;
-}
-
 /* -------------------------------------------------------------------------- */
 
 //
 //  Manage memory for a scene's device assets (meshes and textures).
 //
-class GpuPool {
+class GpuPool : public assets::AssetUploader {
  public:
   struct Settings {
     uint64_t vertex_capacity{};
@@ -43,8 +40,8 @@ class GpuPool {
   bool setup(RenderContext const&, MaterialFxRegistry&, Settings const&);
   void release();
 
-  AssetHandle uploadAsset(assets::Asset&&);
-  bool releaseAsset(AssetHandle);
+  AssetHandle uploadAsset(assets::Asset&&) final;
+  bool releaseAsset(AssetHandle) final;
 
   /* Build (true) or destroy (false) the BLAS of every alive asset, and
    * of the ones uploaded afterwards. Needs Settings::ray_tracing. */

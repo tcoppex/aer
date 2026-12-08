@@ -134,7 +134,7 @@ class SampleApp final : public Application {
 
     createFloor();
 
-    ball_asset_ = renderer_.gpu_pool().uploadAsset(
+    ball_asset_ = renderer_.uploader().uploadAsset(
       assets::CreateNamedMeshAsset("ball", BuildBallMesh(), MakeLook(
         lina::to_linear_channel(0.85f),
         lina::to_linear_channel(0.16f),
@@ -259,7 +259,7 @@ class SampleApp final : public Application {
     using namespace ecs::component;
 
     auto const floorSize = vec3(kFloorHalfSize, 0.1f, kFloorHalfSize);
-    auto const ah = renderer_.gpu_pool().uploadAsset(
+    auto const ah = renderer_.uploader().uploadAsset(
       assets::CreateNamedMeshAsset("floor",
         BuildFloorMesh(floorSize),
         MakeLook(0.30f, 0.33f, 0.37f, 0.9f)

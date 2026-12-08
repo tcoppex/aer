@@ -214,11 +214,10 @@ class Renderer {
   [[nodiscard]]
   vec2 near_fade() const noexcept { return near_fade_; }
 
-  [[nodiscard]]
+  [[nodiscard]] // [[deprecated]]
   GpuPool& gpu_pool() noexcept { return gpu_pool_; }
 
-  [[nodiscard]]
-  GpuPool const& gpu_pool() const noexcept { return gpu_pool_; }
+  assets::AssetUploader& uploader() noexcept { return gpu_pool_; }
 
   [[nodiscard]]
   LightManager& lights() noexcept { return scene_renderer_.light_manager(); } //
