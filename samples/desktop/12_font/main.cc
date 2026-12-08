@@ -19,7 +19,7 @@
 #include "aer/scene/text/font.h"
 #include "aer/scene/text/font_mesh.h"
 #include "aer/scene/text/font_atlas.h"
-#include "aer/renderer/mesh_utils.h"
+#include "aer/renderer/resources/mesh_utils.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"

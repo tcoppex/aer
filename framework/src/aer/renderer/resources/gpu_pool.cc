@@ -4,7 +4,7 @@
 
 #include "aer/assets/asset.h"
 #include "aer/scene/vertex_layout.h"
-#include "aer/renderer/mesh_utils.h"
+#include "aer/renderer/resources/mesh_utils.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/rt/blas_builder.h"
 #include "aer/renderer/fx/material/material_fx.h"
