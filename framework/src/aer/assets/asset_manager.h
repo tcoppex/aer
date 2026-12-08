@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/scene/asset_handle.h"
+#include "aer/assets/asset_handle.h"
 #include "aer/assets/load_options.h"
 #include "aer/world/ecs/hierarchy.h"
 

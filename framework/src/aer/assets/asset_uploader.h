@@ -1,7 +1,7 @@
 #ifndef AER_ASSETS_ASSET_UPLOADER_H_
 #define AER_ASSETS_ASSET_UPLOADER_H_
 
-#include "aer/scene/asset_handle.h"
+#include "aer/assets/asset_handle.h"
 #include "aer/assets/asset.h"
 
 namespace assets {
