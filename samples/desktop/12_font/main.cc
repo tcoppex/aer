@@ -188,7 +188,7 @@ class SampleApp final : public Application {
         .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
       },
       .primitive = {
-        .topology = mesh.vk_primitive_topology(),
+        .topology = ToVkPrimitiveTopology(mesh.topology()),
         .cullMode = VK_CULL_MODE_BACK_BIT,
       }
     });
@@ -485,7 +485,7 @@ class SampleApp final : public Application {
           vertex_buffer_, 0u, prim.bufferOffsets.at(Geometry::AttributeType::Position)
         );
         if (prim.indexCount > 0u) {
-          pass.bindIndexBuffer(index_buffer_, font_mesh_.vk_index_type(), prim.indexOffset);
+          pass.bindIndexBuffer(index_buffer_, ToVkIndexType(font_mesh_.index_format()), prim.indexOffset);
           pass.drawIndexed(prim.indexCount);
         } else {
           pass.draw(prim.vertexCount);

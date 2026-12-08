@@ -9,8 +9,7 @@
 #include "aer/application.h"
 #include "aer/core/enum_array.h"
 
-// scene::Mesh is Geometry with syntaxic sugar.
-#include "aer/scene/mesh.h"
+#include "aer/scene/geometry.h"
 #include "aer/scene/mesh_utils.h"
 
 namespace shader_interop {
@@ -26,14 +25,19 @@ class SampleApp final : public Application {
   static constexpr float kPortalSize = 2.35f;
 
   /* Local Device geometry handler for the sample. */
-  struct StaticMesh_t : scene::Mesh {
+  struct StaticMesh_t : public Geometry {
     backend::Buffer vertex;
     backend::Buffer index;
 
     void draw(RenderPassEncoder const& pass, uint32_t instance_count = 1u) const {
       pass.bindVertexBuffer(vertex);
-      pass.bindIndexBuffer(index, vk_index_type());
+      pass.bindIndexBuffer(index, ToVkIndexType(index_format()));
       pass.drawIndexed(index_count(), instance_count);
+    }
+
+    [[nodiscard]]
+    VkPrimitiveTopology vk_primitive_topology() const {
+      return ToVkPrimitiveTopology(topology());
     }
   };
 
@@ -379,7 +383,8 @@ class SampleApp final : public Application {
   HostData_t host_data_{};
   backend::Buffer uniform_buffer_{};
 
-  StaticMesh_t plane_{}, torus_{};
+  StaticMesh_t plane_{};
+  StaticMesh_t torus_{};
 
   VkPipelineLayout pipeline_layout_{};
   VkDescriptorSetLayout descriptor_set_layout_{};
