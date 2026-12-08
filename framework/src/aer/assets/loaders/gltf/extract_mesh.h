@@ -3,6 +3,7 @@
 
 #include <vector>
 
+#include "aer/core/math/math.h"
 #include "aer/scene/geometry.h"
 #include "aer/scene/mesh.h"
 #include "aer/scene/skin_vertex.h"
