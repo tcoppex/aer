@@ -214,7 +214,7 @@ class SampleApp final : public Application {
 
     auto it = shape_assets_.find(key);
     if (it == shape_assets_.end()) {
-      auto const ah = renderer_.gpu_pool().uploadAsset(
+      auto const ah = renderer_.uploader().uploadAsset(
         assets::CreateNamedMeshAsset("shape", BuildShapeMesh(shape), material)
       );
       if (!ah.valid()) {
