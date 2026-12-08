@@ -248,7 +248,7 @@ class SampleApp final : public Application {
     );
 
     /* Load the asset once, instances share it. */
-    asset_ = renderer_.loadAsset(ASSETS_DIR "models/"
+    asset_ = assets_.loadAsset(ASSETS_DIR "models/"
       // ---------------------
       // Hands    : joints 28 / 29
       // Foot     : joints 3 / 6
@@ -904,7 +904,7 @@ class SampleApp final : public Application {
   void addCharacter() {
     auto const ground_x = 1.5f * static_cast<float>(characters_.size());
     auto const placement = lina::translation_matrix(vec3(ground_x, 0.0f, 0.0f));
-    auto const root = renderer_.createInstance(asset_, entt::null, placement);
+    auto const root = assets_.createInstance(asset_, entt::null, placement);
     if (root == entt::null) {
       return;
     }

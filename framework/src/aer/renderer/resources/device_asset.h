@@ -80,11 +80,14 @@ struct DeviceAsset {
   uint32_t first_texture{};
   uint32_t texture_count{};
 
-  std::shared_ptr<const assets::Prefab> prefab{}; // shared with assets::Asset
-  uint32_t instance_count{};
+  // [REMOVE ?]
+  // -----------------
+  // std::shared_ptr<const assets::Prefab> prefab{}; // shared with assets::Asset
+  // uint32_t instance_count{}; //
 
-  [[nodiscard]]
-  auto const& root_transform() const { return prefab->nodes[0].transform; }
+  // [[nodiscard]]
+  // auto const& root_transform() const { return prefab->nodes[0].transform; }
+  // -----------------
 };
 
 /* -------------------------------------------------------------------------- */

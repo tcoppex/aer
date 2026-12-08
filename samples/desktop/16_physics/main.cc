@@ -214,7 +214,7 @@ class SampleApp final : public Application {
 
     auto it = shape_assets_.find(key);
     if (it == shape_assets_.end()) {
-      auto const ah = renderer_.uploader().uploadAsset(
+      auto const ah = assets_.addAsset(
         assets::CreateNamedMeshAsset("shape", BuildShapeMesh(shape), material)
       );
       if (!ah.valid()) {
@@ -223,7 +223,7 @@ class SampleApp final : public Application {
       }
       it = shape_assets_.emplace(key, ah).first;
     }
-    return renderer_.createInstance(it->second);
+    return assets_.createInstance(it->second);
   }
 
   /* A static body: a Collider on an instance root, no RigidBody. */
@@ -349,7 +349,7 @@ class SampleApp final : public Application {
 
   void clearBodies() {
     for (auto const e : bodies_) {
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
     }
     bodies_.clear();
     stacks_ = 0;
@@ -364,7 +364,7 @@ class SampleApp final : public Application {
       if (scene.get<Transform>(e).translation.y >= kKillHeight) {
         return false;
       }
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
       return true;
     });
   }

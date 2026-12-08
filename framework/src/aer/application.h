@@ -18,6 +18,8 @@ using namespace std::chrono_literals;
 #include "aer/platform/swapchain_interface.h"
 #include "aer/platform/vulkan/swapchain.h" //
 
+#include "aer/assets/asset_manager.h"
+
 #include "aer/world/world.h"
 
 #include "aer/renderer/render_context.h"
@@ -129,7 +131,9 @@ class Application : public EventCallbacks
   std::unique_ptr<UIController> ui_{};
 
   RenderContext context_{};
+  World world_{};
   Renderer renderer_{};
+  assets::AssetManager assets_{};
 
   VkExtent2D viewport_size_{}; // (to be removed)
   Camera camera_{};
@@ -146,8 +150,6 @@ class Application : public EventCallbacks
 
   // |Android only]
   UserData user_data_{};
-
-  World world_{};
 
   // [Time tracker]
   std::chrono::time_point<std::chrono::high_resolution_clock> chrono_{};

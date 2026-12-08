@@ -25,14 +25,8 @@ static constexpr VkClearValue kDefaultColorClearValue{{
   .float32 = {1.0f, 0.25f, 0.75f, 1.0f}
 }};
 
-/* Max number of finished async loads uploaded to the GPU per frame. */
-static constexpr uint32_t kMaxLoadCommitsPerFrame{ 1u };
-
 /* Distance to camera for full visibility. */
 static constexpr float kCameraFadInMaxDistance{0.25f};
-
-/* Duration of the async load fade-in (in seconds). */
-static constexpr float kAsyncLoadFadeIn{0.25f};
 
 }
 
@@ -40,15 +34,13 @@ static constexpr float kAsyncLoadFadeIn{0.25f};
 
 bool Renderer::init(
   RenderContext& context,
-  SwapchainInterface** swapchain_pptr,
-  World &world //
+  SwapchainInterface** swapchain_pptr
 ) {
   LOGD("-- Renderer --");
   LOG_CHECK(swapchain_pptr && *swapchain_pptr);
 
   context_ptr_ = &context;
   default_frame_handler_.swapchain_pptr = swapchain_pptr;
-  world_ptr_ = &world; //
   near_fade_.y = kCameraFadInMaxDistance;
 
   initViewResources();
@@ -147,8 +139,6 @@ void Renderer::release() {
   }
   context_ptr_->deviceWaitIdle();
 
-  pending_loads_.clear();
-  asset_cache_.clear();
   if (skybox_initialized_) {
     skybox_.release();
   }
@@ -318,268 +308,12 @@ void Renderer::blitColorToSwapchain(FrameHandler const& frame_handler) {
 
 /* -------------------------------------------------------------------------- */
 
-AssetHandle Renderer::loadAsset(std::string_view filename, assets::LoadOptions options) {
-  if (auto asset = assets::LoadGLTF(filename, options); asset) {
-    return gpu_pool_.uploadAsset(std::move(*asset));
-  }
-  LOGE("[Renderer] failed to load asset \"{}\"", filename);
-  return {};
-}
-
-// ----------------------------------------------------------------------------
-
-bool Renderer::releaseAsset(AssetHandle ah) {
-  if (!gpu_pool_.releaseAsset(ah)) {
-    return false;
-  }
-  std::erase_if(asset_cache_, [ah](auto const& entry) {
-    return entry.second == ah;
-  });
-  return true;
-}
-
-// ----------------------------------------------------------------------------
-
-AssetHandle Renderer::findCachedAsset(AssetKey const& key) {
-  auto const it = asset_cache_.find(key);
-  if (it == asset_cache_.end()) {
-    return {};
-  }
-  if (gpu_pool_.find(it->second)) {
-    return it->second;
-  }
-  asset_cache_.erase(it);
-  return {};
-}
-
-// ----------------------------------------------------------------------------
-
-entt::entity Renderer::createInstance(
-  AssetHandle ah,
-  entt::entity parent,
-  mat4 const& local
-) {
-  auto* da = gpu_pool_.find(ah);
-  if (!da || !da->prefab) {
-    LOGE("[Renderer] createInstance: stale or invalid asset handle.");
-    return entt::null;
-  }
-  int const scene_index = -1; //
-  auto const root = assets::Instantiate(
-    world_ptr_->scene(), *da->prefab, ah, parent, local, scene_index
-  );
-  if (root != entt::null) {
-    ++da->instance_count;
-  }
-  return root;
-}
-
-// ----------------------------------------------------------------------------
-
-void Renderer::destroyInstance(entt::entity instance_root) {
-  auto& scene = world_ptr_->scene();
-  auto& reg = scene.registry;
-  if (!reg.valid(instance_root) || !reg.all_of<ecs::component::Instance>(instance_root)) {
-    LOGE("[Renderer] destroyInstance: entity is not an instance root.");
-    return;
-  }
-
-  /* As the subtree may contain nested instances (children instantiated under it)
-   * we release every count, not just the root's. */
-  for (auto const e : scene.collectSubtree(instance_root)) {
-    if (auto const* inst = reg.try_get<ecs::component::Instance>(e)) {
-      if (auto* da = gpu_pool_.find(inst->asset); da && da->instance_count > 0u) {
-        --da->instance_count;
-      }
-    }
-  }
-  scene.destroySubtree(instance_root);
-}
-
-// ----------------------------------------------------------------------------
-
-entt::entity Renderer::load(
-  std::string_view filename,
-  entt::entity parent,
-  mat4 const& local,
-  assets::LoadOptions options
-) {
-  AssetKey key{std::string(filename), options};
-
-  auto ah = findCachedAsset(key);
-  bool const from_cache = ah.valid();
-  if (!from_cache) {
-    ah = loadAsset(filename, options);
-  }
-
-  if (ah.valid()) {
-    if (auto e = createInstance(ah, parent, local); e != entt::null) {
-      if (!from_cache) {
-        asset_cache_[std::move(key)] = ah;
-      }
-      return e;
-    }
-    if (!from_cache) {
-      releaseAsset(ah);
-    }
-  }
-  return entt::null;
-}
-
-// ----------------------------------------------------------------------------
-
-entt::entity Renderer::loadAsync(
-  std::string_view filename,
-  entt::entity parent,
-  mat4 const& local,
-  assets::LoadOptions options,
-  LoadCallback on_loaded
-) {
-  auto& scene = world_ptr_->scene();
-  auto& reg = scene.registry;
-
-  if (parent != entt::null && !reg.valid(parent)) {
-    LOGE("[Renderer] loadAsync: invalid parent entity.");
-    return entt::null;
-  }
-
-  /* Placeholder: an empty instance root, filled once the asset is committed. */
-  auto const root = scene.createStagingEntity<>(parent);
-  {
-    auto& t = reg.get<ecs::component::Transform>(root);
-    lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
-    reg.emplace<ecs::component::Instance>(root); // (no asset yet)
-    reg.emplace<ecs::component::Loading>(root);
-  }
-
-  PendingLoad job{
-    .root      = root,
-    .key       = {std::string(filename), options},
-    .on_loaded = std::move(on_loaded),
-  };
-
-  if (auto const ah = findCachedAsset(job.key); ah.valid()) {
-    job.cached = ah;
-  } else {
-    job.future = utils::RunTaskGeneric<std::optional<assets::Asset>>(
-      [file = job.key.filename, options] {
-        return assets::LoadGLTF(file, options);
-      }
-    );
-  }
-
-  pending_loads_.push_back(std::move(job));
-  return root;
-}
-
-// ----------------------------------------------------------------------------
-
-bool Renderer::isLoading(entt::entity instance_root) const {
-  auto const& reg = world_ptr_->scene().registry;
-  return reg.valid(instance_root)
-      && reg.all_of<ecs::component::Loading>(instance_root);
-}
-
-// ----------------------------------------------------------------------------
-
-void Renderer::commitPendingLoads(float time) {
-  auto& scene = world_ptr_->scene();
-  auto& reg = scene.registry;
-
-  struct Completed {
-    entt::entity root;
-    LoadCallback on_loaded;
-    bool success;
-  };
-  std::vector<Completed> completed{};
-  uint32_t uploads = 0u;
-
-  for (auto it = pending_loads_.begin();
-       it != pending_loads_.end() && uploads < kMaxLoadCommitsPerFrame;
-  ) {
-    bool const ready = it->cached.valid()
-                    || it->future.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
-    if (!ready) {
-      ++it;
-      continue;
-    }
-
-    /* Take the job out of the list before touching the scene. */
-    PendingLoad job = std::move(*it);
-    it = pending_loads_.erase(it);
-
-    std::optional<assets::Asset> asset{};
-    if (job.future.valid()) {
-      asset = job.future.get();
-    }
-
-    /* The instance was destroyed while loading: drop the host data, no notification. */
-    if (!reg.valid(job.root)) {
-      continue;
-    }
-
-    auto ah = job.cached;
-    bool uploaded = false;
-    if (!ah.valid()) {
-      ah = findCachedAsset(job.key);
-    }
-    if (!ah.valid()) {
-      if (asset) {
-        ++uploads;
-        ah = gpu_pool_.uploadAsset(std::move(*asset));
-        uploaded = ah.valid();
-        if (uploaded) {
-          asset_cache_[job.key] = ah;
-        }
-      } else {
-        LOGE("[Renderer] loadAsync: failed to load \"{}\".", job.key.filename);
-      }
-    }
-
-    bool success = false;
-    auto* da = gpu_pool_.find(ah);
-    if (da && da->prefab
-     && assets::InstantiateInto(scene, *da->prefab, ah, job.root)) {
-      ++da->instance_count;
-      reg.remove<ecs::component::Loading>(job.root);
-
-      /* Fade the content in (a Dissolve set on the placeholder is kept). */
-      if constexpr (kAsyncLoadFadeIn > 0.0f) {
-        ecs::AddDissolveTween(scene, job.root, time, kAsyncLoadFadeIn);
-      }
-      success = true;
-    } else if (ah.valid()) {
-      LOGE("[Renderer] loadAsync: failed to commit \"{}\".", job.key.filename);
-      if (uploaded) {
-        releaseAsset(ah);
-      }
-    }
-
-    completed.push_back({job.root, std::move(job.on_loaded), success});
-  }
-
-  /* Notify once the list is stable: callbacks may start new loads or destroy instances. */
-  for (auto& c : completed) {
-    if (c.on_loaded) {
-      c.on_loaded(c.root, c.success);
-    }
-    if (!c.success && reg.valid(c.root)) {
-      destroyInstance(c.root);
-    }
-  }
-}
-
-// ----------------------------------------------------------------------------
-
 void Renderer::update(
   Camera const& camera,
   ecs::Hierarchy &scene,
   float elapsed_time
 ) {
   RendererFlags renderer_flags{};
-
-  /* Instantiate the assets finished loading in the background. */
-  commitPendingLoads(elapsed_time);
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);

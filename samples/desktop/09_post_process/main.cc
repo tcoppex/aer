@@ -155,11 +155,12 @@ class SceneFx final : public RenderTargetFx {
     uint32_t instance_index = 0u;
     push_constant_.model.worldMatrix = world_matrix_;
 
+
     for (auto const& mesh : asset_->meshes) {
       pass.setPrimitiveTopology(mesh.topology);
       push_constant_.model.worldMatrix =  lina::mul(
         world_matrix_,
-        asset_->root_transform().toLocalMatrix() //
+        local_matrix_
       );
       for (auto const& submesh : mesh.submeshes) {
         // auto const& mat = scene_->material_proxy(*submesh.material_ref);
@@ -176,10 +177,11 @@ class SceneFx final : public RenderTargetFx {
   }
 
  public:
-  void loadAsset(Renderer &renderer, std::string_view filename) {
-    asset_handle_ = renderer.loadAsset(filename);
+  void setAsset(AssetHandle asset_handle, mat4 const& local_matrix, Renderer &renderer) {
+    asset_handle_ = asset_handle;
     gpu_pool_     = &renderer.gpu_pool();
     asset_        = gpu_pool_->find(asset_handle_);
+    local_matrix_ = local_matrix;
 
     // ---------------------------------
     /* Update the Sampler Atlas descriptor with the currently loaded textures. */
@@ -239,6 +241,7 @@ class SceneFx final : public RenderTargetFx {
   backend::Buffer uniform_buffer_{};
 
   mat4 world_matrix_{};
+  mat4 local_matrix_{};
 
   AssetHandle asset_handle_{};
   GpuPool const* gpu_pool_{};
@@ -320,7 +323,10 @@ class SampleApp final : public Application {
     toon_pipeline_.setup(renderer_.surface_size()); //
 
     if (auto sceneFx = toon_pipeline_.entry_fx(); sceneFx) {
-      sceneFx->loadAsset(renderer_, ASSETS_DIR "models/DamagedHelmet.glb");
+      auto ah = assets_.loadAsset(ASSETS_DIR "models/DamagedHelmet.glb");
+      auto local = assets_.findPrefab(ah)->nodes[0].transform.toLocalMatrix(); // XXX
+
+      sceneFx->setAsset(ah, local, renderer_); //
       sceneFx->setProjectionMatrix(camera_.proj());
       sceneFx->updateUniforms();
     }

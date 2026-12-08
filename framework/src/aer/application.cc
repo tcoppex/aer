@@ -161,10 +161,12 @@ bool Application::presetup(AppData_t app_data) {
   }
 
   /* Default Renderer. */
-  if (!renderer_.init(context_, &swapchain_interface_, world_)) {
+  if (!renderer_.init(context_, &swapchain_interface_)) {
     LOGE("Renderer failed to initialized.");
     return false;
   }
+
+  assets_.init(world_.scene(), renderer_.uploader());
 
   /* User Interface. */
   if (ui_ = std::make_unique<UIController>(); !ui_ || !ui_->init(renderer_, *wm_)) {
@@ -277,6 +279,7 @@ void Application::updateInternal() noexcept {
   update(dt);
 
   /* Internal Systems. */
+  assets_.update(frame_time_);
   world_.update(frame_time_);
   renderer_.update(camera_, scene_hierarchy(), frame_time_);
   submitPhysicsDebugDraw();
@@ -430,6 +433,9 @@ void Application::shutdown() {
     ui_->release(context_);
     ui_.reset();
   }
+
+  LOGD("> Assets");
+  assets_.release();
 
   LOGD("> Renderer");
   renderer_.release();
