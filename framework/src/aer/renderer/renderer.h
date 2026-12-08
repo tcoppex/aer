@@ -39,7 +39,7 @@
 //  Owns :
 //    - frames, targets, and swapchain
 //    - internal rendering parameters
-//    - (tmp?) global fx techniques
+//    - Global fx techniques
 //
 class Renderer {
  public:
@@ -108,6 +108,9 @@ class Renderer {
   /* Record current frame's acceleration structures. */
   void buildAccelerationStructures(CommandEncoder const& cmd);
 
+
+  // ------------------------------------------------------
+  // ------------------------------------------------------
   // -- Scene --
 
   [[nodiscard]]
@@ -161,6 +164,8 @@ class Renderer {
   /* Number of async loads not committed yet. */
   [[nodiscard]]
   size_t pending_load_count() const noexcept { return pending_loads_.size(); }
+  // ------------------------------------------------------
+  // ------------------------------------------------------
 
  public:
   // --- Getters ---
@@ -278,12 +283,16 @@ class Renderer {
 
   void releaseViewResources();
 
+  // ------------------------------------------------------
+  // ------------------------------------------------------
   /* Upload and instantiate the async loads completed by the workers. */
   void commitPendingLoads(float time);
 
   /* Handle of the cached asset for `key`, invalid if none (or released since). */
   [[nodiscard]]
   AssetHandle findCachedAsset(AssetKey const& key);
+  // ------------------------------------------------------
+  // ------------------------------------------------------
 
   /* Blit the main rt color to the swapchain */
   void blitColorToSwapchain(FrameHandler const& frame_handler);
@@ -327,7 +336,8 @@ class Renderer {
   // ------------------------
 
   // --- Scene ---
-
+  // ------------------------------------------------------
+  // ------------------------------------------------------
   /* Assets being loaded by workers, committed from `update()`. */
   struct PendingLoad {
     entt::entity root{entt::null};
@@ -341,13 +351,15 @@ class Renderer {
   /* Assets loaded by `load` / `loadAsync`, by (filename, options). */
   std::unordered_map<AssetKey, AssetHandle, AssetKeyHash> asset_cache_{};
 
+  World *world_ptr_{}; // [tmp]
+  // ------------------------------------------------------
+  // ------------------------------------------------------
+
   /* Scene shaders + materials parameters */
   MaterialFxRegistry material_fx_registry_{};
 
   /* Scene device memory: vertex/index buffers, images + texture array, .. */
   GpuPool gpu_pool_{};
-
-  World *world_ptr_{}; // [tmp]
 
   /* Rendering subsystems */
   SceneRenderer scene_renderer_{};
@@ -355,7 +367,6 @@ class Renderer {
   /* Immediate mode debug draw helper */
   DebugDraw debug_draw_{};
 
-  // --- miscs ---
   Skybox skybox_{};
   bool skybox_initialized_{};
 };

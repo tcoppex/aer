@@ -8,7 +8,7 @@
 
 #include "aer/application.h"
 #include "aer/core/camera/arcball_controller.h"
-#include "aer/core/events.h"
+#include "aer/core/input/events.h"
 
 /* -------------------------------------------------------------------------- */
 

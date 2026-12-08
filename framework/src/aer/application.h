@@ -9,7 +9,7 @@ using namespace std::chrono_literals;
 #include "aer/settings.h"
 
 #include "aer/core/common.h"
-#include "aer/core/event_callbacks.h"
+#include "aer/core/input/event_callbacks.h"
 #include "aer/core/camera/camera.h"
 
 #include "aer/platform/common.h"

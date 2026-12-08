@@ -1,8 +1,8 @@
-#ifndef AER_CORE_EVENT_CALLBACKS_H_
-#define AER_CORE_EVENT_CALLBACKS_H_
+#ifndef AER_CORE_INPUT_EVENT_CALLBACKS_H_
+#define AER_CORE_INPUT_EVENT_CALLBACKS_H_
 
 #include "aer/core/common.h"
-#include "aer/core/key_codes.h"
+#include "aer/core/input/key_codes.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -37,4 +37,4 @@ struct EventCallbacks {
 
 /* -------------------------------------------------------------------------- */
 
-#endif  // AER_CORE_EVENT_CALLBACKS_H_
+#endif  // AER_CORE_INPUT_EVENT_CALLBACKS_H_
