@@ -11,8 +11,8 @@
 #include "aer/world/ecs/dissolve.h" //
 
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/descriptor_registry.h"
 #include "aer/renderer/renderer_flags.h"
+#include "aer/renderer/resources/descriptor_registry.h"
 
 /* -------------------------------------------------------------------------- */
 

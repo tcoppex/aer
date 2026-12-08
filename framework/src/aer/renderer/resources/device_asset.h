@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_DEVICE_ASSET_H_
-#define AER_RENDERER_DEVICE_ASSET_H_
+#ifndef AER_RENDERER_RESOURCES_DEVICE_ASSET_H_
+#define AER_RENDERER_RESOURCES_DEVICE_ASSET_H_
 
 #include <vector>
 
@@ -89,4 +89,4 @@ struct DeviceAsset {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_DEVICE_ASSET_H_
+#endif // AER_RENDERER_RESOURCES_DEVICE_ASSET_H_
