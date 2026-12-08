@@ -3,50 +3,10 @@
 
 #include <cstdio>
 #include <iostream>
-#include <fstream>
-
-#if defined(ANDROID)
-#include "aer/platform/impl/android/jni_context.h"
-#endif
 
 /* -------------------------------------------------------------------------- */
 
 namespace utils {
-
-bool FileReader::Read(std::string_view filename, std::vector<uint8_t>& out) {
-#if defined(ANDROID)
-  return JNIContext::Get().readFile(filename, out);
-#else
-
-  std::ifstream file(filename.data(), std::ios::binary | std::ios::ate);
-  if (!file) {
-    LOGW("File \"{}\" not found.", filename);
-    return false;
-  }
-
-  std::size_t filesize = file.tellg();
-  if (filesize > kMaxReadFileSize) {
-    LOGW("Read size exceed for \"{}\".", filename);
-    return false;
-  } else if (filesize == static_cast<std::size_t>(-1)) {
-    LOGE("Unable to determine file size for \"{}\".", filename);
-    return false;
-  }
-
-  out.clear();
-  out.resize(filesize);
-
-  file.seekg(0, std::ios::beg);
-  if (!file.read(reinterpret_cast<char*>(out.data()), filesize)) {
-    LOGE("Failed to read file \"{}\".", filename);
-    return false;
-  }
-
-  return true;
-#endif
-}
-
-// ----------------------------------------------------------------------------
 
 // char* ReadBinaryFile(const char *filename, size_t *filesize) {
 // #if defined(ANDROID)

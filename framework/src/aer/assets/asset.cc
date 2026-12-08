@@ -4,6 +4,7 @@
 
 #include "aer/assets/loaders/gltf/gltf_loader.h"
 #include "aer/assets/loaders/gltf/decompress.h"
+#include "aer/platform/file_reader.h"
 
 namespace assets {
 
@@ -25,7 +26,7 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
   cgltf_result result{};
   cgltf_data* data{};
 
-  utils::FileReader file{};
+  FileReader file{};
   if (!file.read(filename)) {
     LOGE("GLTF: failed to read the file.");
     return {};

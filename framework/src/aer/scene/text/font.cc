@@ -2,6 +2,7 @@
 #define STBTT_STATIC
 
 #include "aer/scene/text/font.h"
+#include "aer/core/utils.h"  // (for utils::ExtractExtension)
 
 namespace scene {
 

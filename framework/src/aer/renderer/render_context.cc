@@ -4,6 +4,7 @@
 #include "aer/shaders/material/interop.h" // for kAttribLocation_*
 
 #include "aer/platform/swapchain_interface.h" //
+#include "aer/platform/file_reader.h"
 #include "aer/scene/image_data.h" // ~
 
 /* -------------------------------------------------------------------------- */
@@ -967,7 +968,7 @@ bool RenderContext::loadImage2D(
 
   /* Load an image into host memory. */
   {
-    utils::FileReader fr;
+    FileReader fr;
     if (!fr.read(filename)) {
       return false;
     }
