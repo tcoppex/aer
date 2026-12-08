@@ -4,7 +4,7 @@
 
 #include "aer/core/camera/camera.h"
 #include "aer/scene/vertex_layout.h"
-#include "aer/scene/mesh_utils.h"
+#include "aer/renderer/mesh_utils.h"
 #include "aer/platform/vulkan/command_encoder.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/pipeline.h"
