@@ -5,7 +5,7 @@
 #include "aer/assets/asset_uploader.h"
 #include "aer/assets/instantiate.h"
 #include "aer/world/ecs/scene_components.h"
-#include "aer/world/ecs/dissolve_tween.h"
+#include "aer/world/effects/dissolve_tween.h"
 
 namespace assets {
 
