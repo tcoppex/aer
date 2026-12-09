@@ -1,5 +1,5 @@
-#ifndef SHADERS_SCENE_PBR_METALLIC_ROUGHNESS_INTEROP_H_
-#define SHADERS_SCENE_PBR_METALLIC_ROUGHNESS_INTEROP_H_
+#ifndef AER_SHADERS_MATERIAL_PBR_METALLIC_ROUGHNESS_INTEROP_H_
+#define AER_SHADERS_MATERIAL_PBR_METALLIC_ROUGHNESS_INTEROP_H_
 
 #include <material/interop.h>
 #include <material/push_constant_generic.h>
@@ -32,4 +32,4 @@ struct PushConstant {
 
 // ---------------------------------------------------------------------------
 
-#endif // SHADERS_SCENE_PBR_METALLIC_ROUGHNESS_INTEROP_H_
+#endif // AER_SHADERS_MATERIAL_PBR_METALLIC_ROUGHNESS_INTEROP_H_

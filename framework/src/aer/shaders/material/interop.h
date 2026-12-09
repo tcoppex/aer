@@ -1,5 +1,5 @@
-#ifndef SHADERS_MATERIAL_INTEROP_H_
-#define SHADERS_MATERIAL_INTEROP_H_
+#ifndef AER_SHADERS_MATERIAL_INTEROP_H_
+#define AER_SHADERS_MATERIAL_INTEROP_H_
 
 // (don't include here to avoid conflict in host namespace)
 // #include "material/renderer_flags.h"
@@ -145,4 +145,4 @@ struct TransformData {
 
 // ----------------------------------------------------------------------------
 
-#endif // SHADERS_MATERIAL_INTEROP_H_
+#endif // AER_SHADERS_MATERIAL_INTEROP_H_
