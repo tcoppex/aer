@@ -1,12 +1,9 @@
 #include "aer/backend/utils.h"
 
-#include <filesystem>
 #include <vulkan/vk_enum_string_helper.h>
 
 #include "aer/core/utils.h"
 #include "aer/core/logger.h"
-
-#include "aer/platform/file_reader.h" // [todo: remove platform dependency]
 
 /* -------------------------------------------------------------------------- */
 
@@ -28,34 +25,6 @@ VkShaderModule CreateShaderModuleFromBytes(
   SetDebugObjectName(device, module, debug_name);
 
   return module;
-}
-
-VkShaderModule CreateShaderModule(
-  VkDevice device,
-  char const* shader_directory,
-  char const* shader_name
-) {
-  /*
-   * Note:
-   * Since maintenance5, shader module creation can be bypassed if
-   * VkShaderModuleCreateInfo is passed to the VkPipelineShaderStageCreateInfo.
-   *
-   * https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html#VkShaderModule
-   */
-
-  namespace fs = std::filesystem;
-  fs::path spirv_path = (fs::path(shader_directory).empty()
-    ? fs::path(shader_name)
-    : fs::path(shader_directory) / std::string(shader_name))
-    .concat(".spv");
-
-  std::vector<uint8_t> bytes;
-  if (!::FileReader::Read(spirv_path.string(), bytes)) {
-    LOG_FATAL("The spirv shader \"{}\" could not be found.\n", spirv_path.string());
-    return {};
-  }
-
-  return CreateShaderModuleFromBytes(device, bytes, shader_name);
 }
 
 // ----------------------------------------------------------------------------

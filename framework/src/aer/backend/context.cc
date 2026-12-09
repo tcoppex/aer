@@ -216,46 +216,19 @@ backend::Image Context::createImage(
 
 // ----------------------------------------------------------------------------
 
-backend::ShaderModule Context::createShaderModule(
-  std::string_view directory,
-  std::string_view shader_name
+[[nodiscard]]
+backend::ShaderModule Context::createShaderModuleFromBytes(
+  std::span<uint8_t const> spirv_bytes,
+  char const* debug_name
 ) const {
   return {
-    .handle = vk_utils::CreateShaderModule(
+    .handle = vk_utils::CreateShaderModuleFromBytes(
       handle_,
-      directory.data(),
-      shader_name.data()
+      spirv_bytes,
+      debug_name
     ),
-    .basename = utils::ExtractBasename(shader_name, true),
+    .basename = debug_name ? utils::ExtractBasename(debug_name, true) : "",
   };
-}
-
-// ----------------------------------------------------------------------------
-
-std::vector<backend::ShaderModule> Context::createShaderModules(
-  std::string_view directory, 
-  std::vector<std::string_view> const& shader_names
-) const {
-  std::vector<backend::ShaderModule> shaders{};
-  shaders.reserve(shader_names.size());
-  for (auto name : shader_names) {
-    shaders.push_back(createShaderModule(directory, name));
-  }
-  return shaders;
-}
-
-// ----------------------------------------------------------------------------
-
-backend::ShaderModule Context::createShaderModule(std::string_view filepath) const {
-  return createShaderModule("", filepath); //
-}
-
-// ----------------------------------------------------------------------------
-
-std::vector<backend::ShaderModule> Context::createShaderModules(
-  std::vector<std::string_view> const& filepaths
-) const {
-  return createShaderModules("", filepaths); //
 }
 
 // ----------------------------------------------------------------------------
