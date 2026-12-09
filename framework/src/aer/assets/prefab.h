@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/math/transform.h"
-#include "aer/world/animation/skeleton.h"
+#include "aer/world/animation/skeleton.h" //
 
 namespace assets {
 

@@ -6,8 +6,6 @@
 #include "msdfgen.h"
 #include "stb/stb_image.h"
 
-#include "aer/platform/file_reader.h"
-
 // (only bake on desktop)
 #if !defined(ANDROID)
 #include <fstream>
@@ -15,6 +13,9 @@
 #define STBIW_STATIC
 #include "stb/stb_image_write.h"
 #endif
+
+#include "aer/platform/file_reader.h"
+
 namespace scene {
 
 /* -------------------------------------------------------------------------- */

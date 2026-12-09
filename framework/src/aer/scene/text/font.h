@@ -4,8 +4,8 @@
 #include <stb/stb_truetype.h>
 
 #include "aer/core/common.h"
-#include "aer/platform/file_reader.h"
 #include "aer/scene/path_2d.h"
+#include "aer/platform/file_reader.h"
 
 namespace scene {
 
