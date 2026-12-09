@@ -8,9 +8,7 @@
 
 #include "aer/core/common.h"
 #include "aer/assets/types/mesh.h"
-#include "aer/scene/text/font.h"
-
-namespace scene {
+#include "aer/ext/text/font.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -60,7 +58,5 @@ class FontMesh : public assets::Mesh {
 };
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "scene"
 
 #endif // AER_SCENE_TEXT_FONT_MESH_H_

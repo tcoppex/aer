@@ -1,10 +1,8 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
 
-#include "aer/scene/text/font.h"
+#include "aer/ext/text/font.h"
 #include "aer/core/utils.h"  // (for utils::ExtractExtension)
-
-namespace scene {
 
 /* -------------------------------------------------------------------------- */
 
@@ -158,5 +156,3 @@ std::vector<stbtt_vertex> Font::getGlyphShape(char16_t code) const {
 }
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "scene"

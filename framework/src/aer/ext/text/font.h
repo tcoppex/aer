@@ -7,8 +7,6 @@
 #include "aer/core/geometry/path_2d.h"
 #include "aer/platform/file_reader.h"
 
-namespace scene {
-
 /* -------------------------------------------------------------------------- */
 
 class Font {
@@ -91,7 +89,5 @@ class Font {
 };
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "scene"
 
 #endif // AER_SCENE_TEXT_FONT_H_

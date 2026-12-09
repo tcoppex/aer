@@ -2,15 +2,13 @@
 #define AER_SCENE_TEXT_FONT_ATLAS_H_
 
 #include "aer/core/common.h"
-#include "aer/scene/text/font.h"
+#include "aer/ext/text/font.h"
 
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-
-namespace scene {
 
 /* -------------------------------------------------------------------------- */
 
@@ -135,7 +133,5 @@ class FontAtlas {
 };
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "scene"
 
 #endif // AER_SCENE_TEXT_FONT_ATLAS_H_
