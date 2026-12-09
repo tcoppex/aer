@@ -1,10 +1,11 @@
 #include "aer/renderer/renderer.h"
 
 #include "aer/core/camera/camera.h"
-#include "aer/scene/vertex_layout.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer_flags.h"
 #include "aer/renderer/resources/descriptor_registry.h"
+
+#include "aer/shaders/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -48,7 +49,7 @@ bool Renderer::init(
     .max_textures     = DescriptorRegistry::kMaxNumTextures,
     .ray_tracing      = F.acceleration_structure.accelerationStructure
                      && F.ray_tracing_pipeline.rayTracingPipeline,
-    .attribute_locations = VertexInternal_t::GetDefaultAttributeLocationMap(),
+    .attribute_locations = VertexLayout::GetDefaultAttributeLocationMap(),
   };
   if (!gpu_pool_.setup(context, material_fx_registry_, pool_settings)) {
     LOGE("GpuPool failed to initialize.");

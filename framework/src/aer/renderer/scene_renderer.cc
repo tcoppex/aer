@@ -5,13 +5,14 @@
 
 #include "aer/backend/command_encoder.h"
 #include "aer/core/camera/camera.h"
-#include "aer/scene/skin_vertex.h"              // for material_shader_interop::SkinVertex
-#include "aer/scene/vertex_layout.h"            // for material_shader_interop::FrameData
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer_flags.h"
 #include "aer/renderer/rt/blas_builder.h"       // for accel::Destroy
 
-#include "aer/world/animation/system/animation_components.h" // for component::Skin
+#include "aer/world/animation/system/animation_components.h" //
+
+#include "aer/shaders/vertex_layout.h"       // for material_shader_interop::FrameData
+#include "aer/shaders/skinning_layout.h"
 
 /* -------------------------------------------------------------------------- */
 

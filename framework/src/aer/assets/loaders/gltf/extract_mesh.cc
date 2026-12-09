@@ -17,7 +17,7 @@ namespace {
 
 bool DecompressDracoPrimitive(
   cgltf_primitive const& prim,
-  std::vector<VertexInternal_t>& vertices,
+  std::vector<VertexLayout>& vertices,
   std::vector<uint32_t>& indices
 ) {
   if (!prim.has_draco_mesh_compression) {
@@ -132,7 +132,7 @@ bool DecompressDracoPrimitive(
 
 void ExtractPrimitiveVertices(
   cgltf_primitive const& prim,
-  std::vector<VertexInternal_t>& vertices
+  std::vector<VertexLayout>& vertices
 ) {
   uint32_t const vertex_count = prim.attributes[0].data->count;
   vertices.resize(vertex_count);
@@ -191,7 +191,7 @@ void ExtractPrimitiveVertices(
 bool ExtractPrimitiveSkin(
   cgltf_primitive const& prim,
   uint32_t vertex_count,
-  std::vector<scene::SkinVertex>& skin_vertices
+  std::vector<SkinningLayout>& skin_vertices
 ) {
   cgltf_accessor const* joints{};
   cgltf_accessor const* weights{};
@@ -228,14 +228,14 @@ bool ExtractPrimitiveSkin(
   for (cgltf_size vertex_index = 0; vertex_index < vertex_count; ++vertex_index) {
     auto& skin_vertex = skin_vertices[vertex_index];
 
-    cgltf_uint j[scene::SkinVertex::kMaxInfluences]{};
-    cgltf_float w[scene::SkinVertex::kMaxInfluences]{};
-    cgltf_accessor_read_uint(joints, vertex_index, j, scene::SkinVertex::kMaxInfluences);
-    cgltf_accessor_read_float(weights, vertex_index, w, scene::SkinVertex::kMaxInfluences);
+    cgltf_uint j[SkinningLayout::kMaxInfluences]{};
+    cgltf_float w[SkinningLayout::kMaxInfluences]{};
+    cgltf_accessor_read_uint(joints, vertex_index, j, SkinningLayout::kMaxInfluences);
+    cgltf_accessor_read_float(weights, vertex_index, w, SkinningLayout::kMaxInfluences);
 
     // Weights are expected to sum to one, but exporters are not always accurate.
     float sum = 0.0f;
-    for (uint32_t k = 0; k < scene::SkinVertex::kMaxInfluences; ++k) {
+    for (uint32_t k = 0; k < SkinningLayout::kMaxInfluences; ++k) {
       w[k] = std::max(w[k], 0.0f);
       sum += w[k];
     }
@@ -247,7 +247,7 @@ bool ExtractPrimitiveSkin(
       j[0] = 0u;
     }
 
-    for (uint32_t k = 0; k < scene::SkinVertex::kMaxInfluences; ++k) {
+    for (uint32_t k = 0; k < SkinningLayout::kMaxInfluences; ++k) {
       // (an unused influence still points to a valid joint)
       skin_vertex.joints[k]  = (w[k] > 0.0f) ? j[k] : 0u;
       skin_vertex.weights[k] = w[k] / sum;
@@ -262,16 +262,16 @@ bool ExtractPrimitiveSkin(
 bool ExtractPrimitiveMorphTargets(
   cgltf_primitive const& prim,
   uint32_t vertex_count,
-  std::vector<scene::MorphDelta>& deltas
+  std::vector<MorphDelta>& deltas
 ) {
   deltas.assign(
-    static_cast<size_t>(prim.targets_count) * vertex_count, scene::MorphDelta{}
+    static_cast<size_t>(prim.targets_count) * vertex_count, MorphDelta{}
   );
   std::vector<cgltf_float> scratch(static_cast<size_t>(vertex_count) * 3u);
 
   for (cgltf_size t = 0; t < prim.targets_count; ++t) {
     cgltf_morph_target const& target = prim.targets[t];
-    scene::MorphDelta* dst = deltas.data() + t * vertex_count;
+    MorphDelta* dst = deltas.data() + t * vertex_count;
 
     for (cgltf_size a = 0; a < target.attributes_count; ++a) {
       cgltf_attribute const& attrib = target.attributes[a];
@@ -398,8 +398,8 @@ bool AppendPrimitiveIndices(
 bool AppendPrimitiveRestructured(
   cgltf_primitive const& prim,
   bool force32,
-  std::vector<VertexInternal_t>& vertices,   // scratch
-  std::vector<scene::SkinVertex>& skin_vertices, // scratch
+  std::vector<VertexLayout>& vertices,   // scratch
+  std::vector<SkinningLayout>& skin_vertices, // scratch
   scene::Mesh& mesh,
   Geometry::Primitive& primitive
 ) {
@@ -426,13 +426,13 @@ bool AppendPrimitiveRestructured(
 
   uint64_t const offset = mesh.addVerticesData(std::as_bytes(std::span(vertices)));
   primitive.vertexCount   = static_cast<uint32_t>(vertices.size());
-  primitive.bufferOffsets = VertexInternal_t::GetAttributeOffsetMap(offset); //
+  primitive.bufferOffsets = VertexLayout::GetAttributeOffsetMap(offset); //
 
   if (!prim.has_draco_mesh_compression) {
     // [Optional] skin block right after the main one (same vertex order).
     if (ExtractPrimitiveSkin(prim, primitive.vertexCount, skin_vertices)) {
       if (!mesh.hasAttribute(Geometry::AttributeType::Joints)) {
-        for (auto const& [type, info] : scene::SkinVertex::GetAttributeInfoMap()) {
+        for (auto const& [type, info] : SkinningLayout::GetAttributeInfoMap()) {
           mesh.addAttribute(type, info);
         }
       }
@@ -443,7 +443,7 @@ bool AppendPrimitiveRestructured(
 
     // [Optional] morph targets block, after the skin one (same vertex order).
     if (prim.targets_count > 0u) {
-      std::vector<scene::MorphDelta> morph_deltas{};
+      std::vector<MorphDelta> morph_deltas{};
       if (ExtractPrimitiveMorphTargets(prim, primitive.vertexCount, morph_deltas)) {
         primitive.morphOffset      = mesh.addVerticesData(std::as_bytes(std::span(morph_deltas)));
         primitive.morphTargetCount = static_cast<uint32_t>(prim.targets_count);

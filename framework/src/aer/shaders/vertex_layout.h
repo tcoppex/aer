@@ -1,4 +1,5 @@
-#pragma once
+#ifndef AER_SHADERS_VERTEX_LAYOUT_H_
+#define AER_SHADERS_VERTEX_LAYOUT_H_
 
 #include "aer/core/math/math.h"
 #include "aer/core/geometry.h"
@@ -14,7 +15,7 @@ namespace material_shader_interop {
 // (Used for main topological attributes, others attributes should reside on different buffers,
 //    eg. extra uvs, colors, skin weights, morph targets, ...)
 //
-struct VertexInternal_t : material_shader_interop::Vertex {
+struct VertexLayout : material_shader_interop::Vertex {
   // vec3 position; float _pad0[1];
   // vec3 normal;   float _pad1[1];
   // vec4 tangent;
@@ -28,32 +29,32 @@ struct VertexInternal_t : material_shader_interop::Vertex {
         Geometry::AttributeType::Position,
         {
           .format = Geometry::AttributeFormat::RGB_F32,
-          .offset = offsetof(VertexInternal_t, position),
-          .stride = sizeof(VertexInternal_t),
+          .offset = offsetof(VertexLayout, position),
+          .stride = sizeof(VertexLayout),
         }
       },
       {
         Geometry::AttributeType::Normal,
         {
           .format = Geometry::AttributeFormat::RGB_F32,
-          .offset = offsetof(VertexInternal_t, normal),
-          .stride = sizeof(VertexInternal_t),
+          .offset = offsetof(VertexLayout, normal),
+          .stride = sizeof(VertexLayout),
         }
       },
       {
         Geometry::AttributeType::Tangent,
         {
           .format = Geometry::AttributeFormat::RGBA_F32,
-          .offset = offsetof(VertexInternal_t, tangent),
-          .stride = sizeof(VertexInternal_t),
+          .offset = offsetof(VertexLayout, tangent),
+          .stride = sizeof(VertexLayout),
         }
       },
       {
         Geometry::AttributeType::Texcoord,
         {
           .format = Geometry::AttributeFormat::RG_F32,
-          .offset = offsetof(VertexInternal_t, texcoord),
-          .stride = sizeof(VertexInternal_t),
+          .offset = offsetof(VertexLayout, texcoord),
+          .stride = sizeof(VertexLayout),
         }
       },
     };
@@ -92,3 +93,5 @@ struct VertexInternal_t : material_shader_interop::Vertex {
 };
 
 /* -------------------------------------------------------------------------- */
+
+#endif // AER_SHADERS_VERTEX_LAYOUT_H_
