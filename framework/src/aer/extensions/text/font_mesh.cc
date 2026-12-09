@@ -1,4 +1,4 @@
-#include "aer/ext/text/font_mesh.h"
+#include "aer/extensions/text/font_mesh.h"
 
 /* -------------------------------------------------------------------------- */
 

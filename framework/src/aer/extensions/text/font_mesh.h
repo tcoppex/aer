@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_TEXT_FONT_MESH_H_
-#define AER_SCENE_TEXT_FONT_MESH_H_
+#ifndef AER_EXTENSIONS_TEXT_FONT_MESH_H_
+#define AER_EXTENSIONS_TEXT_FONT_MESH_H_
 
 #include <span>
 #include <string>
@@ -8,7 +8,7 @@
 
 #include "aer/core/common.h"
 #include "aer/assets/types/mesh.h"
-#include "aer/ext/text/font.h"
+#include "aer/extensions/text/font.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -59,4 +59,4 @@ class FontMesh : public assets::Mesh {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_TEXT_FONT_MESH_H_
+#endif // AER_EXTENSIONS_TEXT_FONT_MESH_H_
