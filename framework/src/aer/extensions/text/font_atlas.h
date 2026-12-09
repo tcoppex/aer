@@ -1,8 +1,8 @@
-#ifndef AER_SCENE_TEXT_FONT_ATLAS_H_
-#define AER_SCENE_TEXT_FONT_ATLAS_H_
+#ifndef AER_EXTENSIONS_TEXT_FONT_ATLAS_H_
+#define AER_EXTENSIONS_TEXT_FONT_ATLAS_H_
 
 #include "aer/core/common.h"
-#include "aer/ext/text/font.h"
+#include "aer/extensions/text/font.h"
 
 #include <cstdint>
 #include <string>
@@ -134,4 +134,4 @@ class FontAtlas {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_TEXT_FONT_ATLAS_H_
+#endif // AER_EXTENSIONS_TEXT_FONT_ATLAS_H_

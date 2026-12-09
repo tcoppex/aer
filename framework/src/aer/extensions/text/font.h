@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_TEXT_FONT_H_
-#define AER_SCENE_TEXT_FONT_H_
+#ifndef AER_EXTENSIONS_TEXT_FONT_H_
+#define AER_EXTENSIONS_TEXT_FONT_H_
 
 #include <stb/stb_truetype.h>
 
@@ -90,4 +90,4 @@ class Font {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_TEXT_FONT_H_
+#endif // AER_EXTENSIONS_TEXT_FONT_H_

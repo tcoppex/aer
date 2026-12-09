@@ -17,9 +17,9 @@
 #include "aer/core/camera/arcball_controller.h"
 #include "aer/renderer/resources/mesh_utils.h"
 
-#include "aer/ext/text/font.h"
-#include "aer/ext/text/font_mesh.h"
-#include "aer/ext/text/font_atlas.h"
+#include "aer/extensions/text/font.h"
+#include "aer/extensions/text/font_mesh.h"
+#include "aer/extensions/text/font_atlas.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"

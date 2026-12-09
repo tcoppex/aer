@@ -1,7 +1,7 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
 
-#include "aer/ext/text/font.h"
+#include "aer/extensions/text/font.h"
 #include "aer/core/utils.h"  // (for utils::ExtractExtension)
 
 /* -------------------------------------------------------------------------- */
