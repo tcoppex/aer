@@ -2,9 +2,9 @@
 
 #include <iostream>
 
+#include "aer/platform/file_reader.h"
 #include "aer/assets/loaders/gltf/gltf_loader.h"
 #include "aer/assets/loaders/gltf/decompress.h"
-#include "aer/platform/file_reader.h"
 
 namespace assets {
 

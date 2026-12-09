@@ -8,6 +8,7 @@
 
 #include "aer/assets/prefab.h"
 #include "aer/assets/load_options.h"
+
 #include "aer/scene/image_data.h"
 #include "aer/scene/texture.h"
 #include "aer/scene/material.h"
