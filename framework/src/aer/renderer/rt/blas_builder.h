@@ -6,7 +6,7 @@
 #include "aer/core/common.h"
 #include "aer/backend/context.h"
 #include "aer/backend/types.h"
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 #include "aer/renderer/resources/device_asset.h"
 
 /* -------------------------------------------------------------------------- */

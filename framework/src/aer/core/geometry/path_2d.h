@@ -1,12 +1,9 @@
-#ifndef AER_SCENE_PATH_2D_H_
-#define AER_SCENE_PATH_2D_H_
+#ifndef AER_CORE_GEOMETRY_PATH_2D_H_
+#define AER_CORE_GEOMETRY_PATH_2D_H_
 
 #include "aer/core/common.h"
-#include "aer/core/geometry.h"
-
-#include "aer/scene/polyline.h"
-
-namespace scene {
+#include "aer/core/geometry/geometry.h"
+#include "aer/core/geometry/polyline.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -111,6 +108,4 @@ class Path2D {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene"
-
-#endif // AER_SCENE_PATH_2D_H_
+#endif // AER_CORE_GEOMETRY_PATH_2D_H_

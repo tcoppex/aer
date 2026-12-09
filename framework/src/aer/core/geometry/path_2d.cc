@@ -1,6 +1,6 @@
 #include <algorithm>
 
-#include "aer/scene/path_2d.h"
+#include "aer/core/geometry/path_2d.h"
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wnull-dereference"
@@ -29,8 +29,6 @@ struct nth<1, vec3> {
 } // namespace mapbox
 
 /* -------------------------------------------------------------------------- */
-
-namespace scene {
 
 bool Path2D::BuildContourMesh(
   Path2D /*const&*/ path,
@@ -374,5 +372,3 @@ bool Path2D::triangulated() const noexcept {
 }
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "scene"

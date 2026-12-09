@@ -19,7 +19,7 @@ extern "C" {
 }
 
 #include "aer/backend/utils.h"
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 
 /* -------------------------------------------------------------------------- */
 

@@ -2,7 +2,7 @@
 #define AER_SHADERS_VERTEX_LAYOUT_H_
 
 #include "aer/core/math/math.h"
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 
 namespace material_shader_interop {
 #include "aer/shaders/material/interop.h"

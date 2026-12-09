@@ -4,7 +4,7 @@
 #include "aer/core/common.h"
 #include "aer/backend/types.h"
 
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 #include "aer/shaders/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */

@@ -4,7 +4,7 @@
 #include <stb/stb_truetype.h>
 
 #include "aer/core/common.h"
-#include "aer/scene/path_2d.h"
+#include "aer/core/geometry/path_2d.h"
 #include "aer/platform/file_reader.h"
 
 namespace scene {
@@ -32,8 +32,8 @@ class Font {
 
   void generateGlyphs(
     std::u16string const& corpus = kDefaultCorpus,
-    uint32_t curve_resolution = scene::Polyline::kDefaultCurveResolution,
-    uint32_t line_resolution = scene::Path2D::kDefaultLineResolution
+    uint32_t curve_resolution = Polyline::kDefaultCurveResolution,
+    uint32_t line_resolution = Path2D::kDefaultLineResolution
   );
 
   void release() {
