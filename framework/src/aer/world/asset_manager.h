@@ -1,5 +1,5 @@
-#ifndef AER_ASSETS_ASSET_MANAGER_H_
-#define AER_ASSETS_ASSET_MANAGER_H_
+#ifndef AER_WORLD_ASSET_MANAGER_H_
+#define AER_WORLD_ASSET_MANAGER_H_
 
 #include <functional>
 #include <future> //
@@ -13,13 +13,13 @@
 #include "aer/core/common.h"
 #include "aer/assets/asset_handle.h"
 #include "aer/assets/load_options.h"
-#include "aer/world/ecs/hierarchy.h"
-
 #include "aer/assets/asset.h" //
 
-namespace assets {
+#include "aer/world/ecs/hierarchy.h"
 
+namespace assets {
 class AssetUploader;
+}
 
 /* -------------------------------------------------------------------------- */
 
@@ -28,12 +28,12 @@ class AssetManager {
   using LoadCallback = std::function<void(entt::entity, bool)>;
 
  public:
-  void init(ecs::Hierarchy&, AssetUploader&);
+  void init(ecs::Hierarchy&, assets::AssetUploader&);
   void release();
   void update(float time);
 
   [[nodiscard]]
-  AssetHandle addAsset(Asset&&);
+  AssetHandle addAsset(assets::Asset&&);
 
   AssetHandle loadAsset(std::string_view, assets::LoadOptions = {});
 
@@ -82,16 +82,18 @@ class AssetManager {
   bool isLoading(entt::entity instance_root) const;
 
   [[nodiscard]]
-  Prefab const* findPrefab(AssetHandle) const;
+  assets::Prefab const* findPrefab(AssetHandle) const;
 
   /* Number of async loads not committed yet. */
   [[nodiscard]]
-  size_t pending_load_count() const noexcept { return pending_loads_.size(); }
+  size_t pending_load_count() const noexcept {
+    return pending_loads_.size();
+  }
 
  private:
   struct Entry {
     AssetHandle handle{};
-    std::shared_ptr<const Prefab> prefab{};
+    std::shared_ptr<const assets::Prefab> prefab{};
   };
 
   /* Cache key of the assets loaded by `load` / `loadAsync`. */
@@ -130,11 +132,11 @@ class AssetManager {
   AssetHandle findCachedAsset(AssetKey const& key);
 
   [[nodiscard]]
-  AssetHandle adopt(Asset&&);
+  AssetHandle adopt(assets::Asset&&);
 
  private:
   ecs::Hierarchy* scene_{};
-  AssetUploader* uploader_{};
+  assets::AssetUploader* uploader_{};
 
   std::unordered_map<uint32_t, Entry> entries_{};
 
@@ -144,6 +146,4 @@ class AssetManager {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "assets"
-
-#endif // AER_ASSETS_ASSET_MANAGER_H_
+#endif // AER_WORLD_ASSET_MANAGER_H_
