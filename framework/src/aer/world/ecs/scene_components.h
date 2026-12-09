@@ -71,18 +71,6 @@ struct Dissolve {
   float amount{0.0f};     // 0: intact, 1: fully dithered out
 };
 
-// ----------------------------------------------------------------------------
-
-/* Animates the Dissolve of the same entity over time (cf. ecs::UpdateDissolveTweens).
- * Removed when finished, along with the Dissolve if it became neutral. */
-struct DissolveTween {
-  float from{1.0f};
-  float to{0.0f};
-  float start_time{};
-  float duration{0.5f};   // in seconds
-  Easing easing{Easing::EaseIn};
-};
-
 /* -------------------------------------------------------------------------- */
 
 } // namespace "ecs::component"

@@ -1,5 +1,5 @@
 #include "aer/world/world.h"
-#include "aer/world/ecs/dissolve.h"
+#include "aer/world/ecs/dissolve_tween.h"
 
 /* -------------------------------------------------------------------------- */
 
