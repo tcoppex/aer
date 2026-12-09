@@ -2,7 +2,7 @@
 #define AER_RENDERER_FX_MATERIAL_MATERIAL_FX_H_
 
 #include "aer/core/common.h"
-#include "aer/scene/material.h"
+#include "aer/assets/types/material.h"
 #include "aer/renderer/render_context.h"
 
 #include "aer/shaders/material/push_constant_generic.h" //
@@ -24,11 +24,11 @@ class MaterialFx {
 
   virtual void release();
 
-  virtual void createPipelines(std::vector<scene::MaterialStates> const& states);
+  virtual void createPipelines(std::vector<assets::MaterialStates> const& states);
 
   virtual void prepareDrawState(
     RenderPassEncoder const& pass,
-    scene::MaterialStates const& states
+    assets::MaterialStates const& states
   );
 
   virtual void pushConstant(GenericCommandEncoder const& cmd) = 0;
@@ -39,7 +39,7 @@ class MaterialFx {
 
   // -- material utils --
 
-  virtual uint32_t createMaterial(scene::MaterialProxy const& material_proxy) = 0;
+  virtual uint32_t createMaterial(assets::MaterialProxy const& material_proxy) = 0;
   virtual void uploadMaterialStorageBuffer() const = 0;
 
   /* Check if `count` more materials fit in this fx's buffer. */
@@ -53,7 +53,7 @@ class MaterialFx {
   }
 
   [[nodiscard]]
-  bool has_pipeline(scene::MaterialStates const& states) const {
+  bool has_pipeline(assets::MaterialStates const& states) const {
     return pipelines_.contains(states);
   }
 
@@ -96,7 +96,7 @@ class MaterialFx {
   [[nodiscard]]
   virtual GraphicsPipelineDescriptor_t graphics_pipeline_descriptor(
     backend::ShaderMap const& shaders,
-    scene::MaterialStates const& states
+    assets::MaterialStates const& states
   ) const;
 
  protected:
@@ -106,7 +106,7 @@ class MaterialFx {
   VkDescriptorSet descriptor_set_{VK_NULL_HANDLE}; //
   VkPipelineLayout pipeline_layout_{VK_NULL_HANDLE}; //
 
-  std::map<scene::MaterialStates, Pipeline> pipelines_{};
+  std::map<assets::MaterialStates, Pipeline> pipelines_{};
   backend::Buffer material_storage_buffer_{};
 };
 
@@ -132,7 +132,7 @@ class TMaterialFx : public MaterialFx {
     MaterialFx::release();
   }
 
-  uint32_t createMaterial(scene::MaterialProxy const& material_proxy) final {
+  uint32_t createMaterial(assets::MaterialProxy const& material_proxy) final {
     materials_.emplace_back( convertMaterialProxy(material_proxy) );
     return  static_cast<uint32_t>(materials_.size() - 1u);
   }
@@ -172,7 +172,7 @@ class TMaterialFx : public MaterialFx {
   }
 
  private:
-  virtual ShaderMaterial convertMaterialProxy(scene::MaterialProxy const& proxy) const = 0;
+  virtual ShaderMaterial convertMaterialProxy(assets::MaterialProxy const& proxy) const = 0;
 
   void setupMaterialStorageBuffer() {
     size_t const buffersize = kDefaultMaterialCount * sizeof(ShaderMaterial);

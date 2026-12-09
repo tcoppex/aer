@@ -7,7 +7,7 @@
 
 #include "aer/core/common.h"
 #include "aer/backend/types.h"  // for DescriptorSetWriteEntry
-#include "aer/scene/material.h"         // for scene::MaterialRef, scene::MaterialProxy
+#include "aer/assets/types/material.h"         // for assets::MaterialRef, assets::MaterialProxy
 #include "aer/renderer/fx/material/material_fx.h"
 
 class RenderContext;
@@ -35,8 +35,8 @@ class MaterialFxRegistry {
    * Fills MaterialRef::material_index. */
   [[nodiscard]]
   std::vector<Entry> add(
-    std::span<scene::MaterialProxy const> proxies,
-    std::span<scene::MaterialRef> refs
+    std::span<assets::MaterialProxy const> proxies,
+    std::span<assets::MaterialRef> refs
   );
 
   /* Push updated for all MaterialFx. */
@@ -45,12 +45,12 @@ class MaterialFxRegistry {
   /* Getters */
 
   [[nodiscard]]
-  MaterialFx* material_fx(scene::MaterialRef const& ref) const;
+  MaterialFx* material_fx(assets::MaterialRef const& ref) const;
 
  private:
-  using MaterialModel     = scene::MaterialModel; // std::type_index
+  using MaterialModel     = assets::MaterialModel; // std::type_index
   using MaterialFxMap     = std::unordered_map<MaterialModel, MaterialFx*>;
-  // using MaterialStatesMap = std::unordered_map<MaterialModel, std::set<scene::MaterialStates>>;
+  // using MaterialStatesMap = std::unordered_map<MaterialModel, std::set<assets::MaterialStates>>;
 
  private:
   MaterialFxMap fx_map_{};

@@ -8,8 +8,6 @@
 
 namespace assets {
 
-using namespace scene;
-
 /* -------------------------------------------------------------------------- */
 
 void InitializeLoaders() {
@@ -160,25 +158,25 @@ Asset CreateMeshAsset(Mesh mesh, std::optional<MaterialProxy> material) {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "assets"
-
 #if !defined(NDEBUG)
 
 /* Checks to assert the data structures can be moved / assigned cheaply. */
 
-STATIC_ASSERT_TRIVIALITY(scene::Sampler);
-STATIC_ASSERT_TRIVIALITY(scene::Texture);
-STATIC_ASSERT_TRIVIALITY(scene::MaterialProxy);
-STATIC_ASSERT_TRIVIALITY(scene::MaterialRef);
+STATIC_ASSERT_TRIVIALITY(Sampler);
+STATIC_ASSERT_TRIVIALITY(Texture);
+STATIC_ASSERT_TRIVIALITY(MaterialProxy);
+STATIC_ASSERT_TRIVIALITY(MaterialRef);
 
-STATIC_ASSERT_MOVABLE_ONLY(scene::ImageData);
+STATIC_ASSERT_MOVABLE_ONLY(ImageData);
 
-static_assert(std::is_nothrow_move_constructible_v<scene::Mesh>);
+static_assert(std::is_nothrow_move_constructible_v<Mesh>);
 
 // [TODO]
-// STATIC_ASSERT_MOVABLE_ONLY(scene::Mesh);
+// STATIC_ASSERT_MOVABLE_ONLY(Mesh);
 // STATIC_ASSERT_MOVABLE_ONLY(Skeleton);
 
 #endif // NDEBUG
+
+} // namespace "assets"
 
 /* -------------------------------------------------------------------------- */

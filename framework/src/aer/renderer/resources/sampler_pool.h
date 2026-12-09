@@ -3,7 +3,7 @@
 
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
-#include "aer/scene/sampler.h"
+#include "aer/assets/types/sampler.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -125,7 +125,7 @@ class SamplerPool {
   }
 
   [[nodiscard]]
-  VkSampler convert(scene::Sampler const& scene_sampler) const {
+  VkSampler convert(assets::Sampler const& scene_sampler) const {
     return scene_sampler.use_default() ? default_sampler()
                                        : get(scene_sampler.info)
                                        ;

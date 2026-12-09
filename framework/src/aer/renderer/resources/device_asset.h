@@ -5,7 +5,7 @@
 
 #include "aer/core/common.h"
 #include "aer/backend/types.h"  //~ for DrawDescriptor, AccelerationStructure
-#include "aer/scene/material.h"
+#include "aer/assets/types/material.h"
 
 class MaterialFx;
 
@@ -57,7 +57,7 @@ struct DeviceMesh {
 
 struct DeviceMaterial {
   MaterialFx* fx{};
-  scene::MaterialStates states{};
+  assets::MaterialStates states{};
   uint32_t material_index{};        // slot in the fx's own buffer
   bool double_sided{};
 };

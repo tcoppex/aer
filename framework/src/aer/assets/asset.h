@@ -8,22 +8,21 @@
 
 #include "aer/assets/prefab.h"
 #include "aer/assets/load_options.h"
-
-#include "aer/scene/image_data.h"
-#include "aer/scene/texture.h"
-#include "aer/scene/material.h"
-#include "aer/scene/mesh.h"
+#include "aer/assets/types/image_data.h"
+#include "aer/assets/types/texture.h"
+#include "aer/assets/types/material.h"
+#include "aer/assets/types/mesh.h"
 
 namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
 struct Asset {
-  std::vector<scene::ImageData>      images{};             // (not trivially moveable)
-  std::vector<scene::Texture>        textures{};
-  std::vector<scene::MaterialProxy>  materials{};
-  std::vector<scene::MaterialRef>    material_refs{};
-  std::vector<scene::Mesh>           meshes{};
+  std::vector<ImageData>      images{};             // (not trivially moveable)
+  std::vector<Texture>        textures{};
+  std::vector<MaterialProxy>  materials{};
+  std::vector<MaterialRef>    material_refs{};
+  std::vector<Mesh>           meshes{};
 
   // outlives geometry bytes (+ skeletons, clips)
   std::shared_ptr<const Prefab> prefab{};
@@ -42,13 +41,13 @@ std::optional<Asset> LoadGLTF(
 
 Asset CreateNamedMeshAsset(
   std::string name,
-  scene::Mesh mesh,
-  std::optional<scene::MaterialProxy> material = std::nullopt
+  Mesh mesh,
+  std::optional<MaterialProxy> material = std::nullopt
 );
 
 Asset CreateMeshAsset(
-  scene::Mesh mesh,
-  std::optional<scene::MaterialProxy> material = std::nullopt
+  Mesh mesh,
+  std::optional<MaterialProxy> material = std::nullopt
 );
 
 /* -------------------------------------------------------------------------- */

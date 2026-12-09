@@ -77,10 +77,10 @@ class SceneRenderer {
     float                 dissolve{};
   };
 
-  using FxHashPair        = std::pair<MaterialFx*, scene::MaterialStates>;
+  using FxHashPair        = std::pair<MaterialFx*, assets::MaterialStates>;
   using DrawItems         = std::vector<DrawItem>;
   using FxDrawablesLookup = std::map<FxHashPair, DrawItems>;
-  using AlphaMode         = scene::MaterialStates::AlphaMode;
+  using AlphaMode         = assets::MaterialStates::AlphaMode;
 
  public:
   SceneRenderer();

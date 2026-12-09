@@ -1,9 +1,9 @@
-#ifndef AER_SCENE_SAMPLER_H_
-#define AER_SCENE_SAMPLER_H_
+#ifndef AER_ASSETS_TYPES_SAMPLER_H_
+#define AER_ASSETS_TYPES_SAMPLER_H_
 
 #include "aer/backend/vulkan_wrapper.h" // for VkSamplerCreateInfo..
 
-namespace scene {
+namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
@@ -28,6 +28,6 @@ struct Sampler {
 
 /* -------------------------------------------------------------------------- */
 
-}  // namespace scene
+}  // namespace assets
 
-#endif // AER_SCENE_SAMPLER_H_
+#endif // AER_ASSETS_TYPES_SAMPLER_H_

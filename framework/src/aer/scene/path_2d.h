@@ -2,11 +2,11 @@
 #define AER_SCENE_PATH_2D_H_
 
 #include "aer/core/common.h"
+#include "aer/core/geometry.h"
+
 #include "aer/scene/polyline.h"
 
 namespace scene {
-
-struct Mesh;
 
 /* -------------------------------------------------------------------------- */
 
@@ -24,13 +24,13 @@ class Path2D {
   static
   bool BuildContourMesh(
     Path2D /*const&*/ path,
-    Mesh &mesh
+    Geometry &geo
   );
 
   static
   bool BuildShapeMesh(
     Path2D /*const&*/ path,
-    Mesh &mesh,
+    Geometry &geo,
     float extrusionDepth = kDefaultExtrusionDepth,
     uint32_t extrusionSampleCount = kDefaultExtrusionSampleCount
   );

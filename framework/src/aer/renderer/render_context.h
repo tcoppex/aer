@@ -11,7 +11,7 @@
 #include "aer/renderer/resources/sampler_pool.h"
 #include "aer/renderer/resources/descriptor_registry.h" //
 #include "aer/renderer/pipeline.h"
-#include "aer/scene/material.h" // ~ (for scene::MaterialModel)
+#include "aer/assets/types/material.h" // ~ (for assets::MaterialModel)
 
 class SwapchainInterface;
 
@@ -29,7 +29,7 @@ class RenderContext : public Context {
     VkFormat color_format{VK_FORMAT_UNDEFINED};
     VkFormat depth_stencil_format{VK_FORMAT_UNDEFINED};
     VkSampleCountFlagBits sample_count{VK_SAMPLE_COUNT_1_BIT};
-    scene::MaterialModel material_model{scene::MaterialModel::Unknown};
+    assets::MaterialModel material_model{assets::MaterialModel::Unknown};
   };
 
  public:
@@ -255,7 +255,7 @@ class RenderContext : public Context {
   }
 
   [[nodiscard]]
-  scene::MaterialModel default_material_model() const noexcept {
+  assets::MaterialModel default_material_model() const noexcept {
     return settings_.material_model;
   }
 

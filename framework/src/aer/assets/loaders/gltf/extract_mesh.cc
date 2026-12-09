@@ -336,7 +336,7 @@ bool IsPrimitiveSupported(cgltf_primitive const& prim, bool restructure) {
 bool AppendPrimitiveIndices(
   cgltf_primitive const& prim,
   bool force32,
-  scene::Mesh& mesh,
+  assets::Mesh& mesh,
   Geometry::Primitive& primitive
 ) {
   cgltf_accessor const* accessor = prim.indices;
@@ -400,7 +400,7 @@ bool AppendPrimitiveRestructured(
   bool force32,
   std::vector<VertexLayout>& vertices,   // scratch
   std::vector<SkinningLayout>& skin_vertices, // scratch
-  scene::Mesh& mesh,
+  assets::Mesh& mesh,
   Geometry::Primitive& primitive
 ) {
   vertices.clear();
@@ -458,7 +458,7 @@ bool AppendPrimitiveRestructured(
 
 bool AppendPrimitiveRaw(
   cgltf_primitive const& prim,
-  scene::Mesh& mesh,
+  assets::Mesh& mesh,
   Geometry::Primitive& primitive
 ) {
   auto is_flat = [](cgltf_accessor const* acc) {

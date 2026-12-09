@@ -11,11 +11,11 @@
 void MaterialFxRegistry::init(RenderContext const& context) {
   fx_map_ = {
     {
-      scene::MaterialModel::PBRMetallicRoughness,
+      assets::MaterialModel::PBRMetallicRoughness,
       new fx::material::PBRMetallicRoughnessFx()
     },
     {
-      scene::MaterialModel::Unlit,
+      assets::MaterialModel::Unlit,
       new fx::material::UnlitMaterialFx()
     },
   };
@@ -38,10 +38,10 @@ void MaterialFxRegistry::release() {
 // ----------------------------------------------------------------------------
 
 std::vector<MaterialFxRegistry::Entry> MaterialFxRegistry::add(
-  std::span<scene::MaterialProxy const> proxies,
-  std::span<scene::MaterialRef> refs
+  std::span<assets::MaterialProxy const> proxies,
+  std::span<assets::MaterialRef> refs
 ) {
-  using States = std::set<scene::MaterialStates>;
+  using States = std::set<assets::MaterialStates>;
 
   /* 1. Validate, without touching anything. */
   std::unordered_map<MaterialModel, uint32_t> counts{};
@@ -110,7 +110,7 @@ void MaterialFxRegistry::uploadMaterialStorageBuffers() const {
 
 // ----------------------------------------------------------------------------
 
-MaterialFx* MaterialFxRegistry::material_fx(scene::MaterialRef const& ref) const {
+MaterialFx* MaterialFxRegistry::material_fx(assets::MaterialRef const& ref) const {
   if (auto it = fx_map_.find(ref.model); it != fx_map_.end()) {
     return it->second;
   }

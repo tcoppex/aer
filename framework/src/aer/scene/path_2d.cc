@@ -1,7 +1,6 @@
 #include <algorithm>
 
 #include "aer/scene/path_2d.h"
-#include "aer/scene/mesh.h"
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wnull-dereference"
@@ -35,13 +34,13 @@ namespace scene {
 
 bool Path2D::BuildContourMesh(
   Path2D /*const&*/ path,
-  Mesh &mesh
+  Geometry &geo
 ) {
-  mesh.addAttribute(
+  geo.addAttribute(
     Geometry::AttributeType::Position,
     Polyline::AttributeInfo()
   );
-  mesh.set_topology(Geometry::Topology::LineStrip);
+  geo.set_topology(Geometry::Topology::LineStrip);
 
   // ------
 
@@ -49,11 +48,11 @@ bool Path2D::BuildContourMesh(
   auto const& polylines = path.polylines();
   for (auto const& polyline : polylines) {
     auto const& vertices = polyline.vertices();
-    auto offset = mesh.addVerticesData(
+    auto offset = geo.addVerticesData(
       std::as_bytes(std::span(vertices))
     );
 
-    mesh.addPrimitive({
+    geo.addPrimitive({
       .vertexCount = polyline.vertex_count(),
       .indexCount = 0,
       .bufferOffsets = {
@@ -69,7 +68,7 @@ bool Path2D::BuildContourMesh(
 
 bool Path2D::BuildShapeMesh(
   Path2D /*const&*/ path,
-  Mesh &mesh,
+  Geometry &geo,
   float extrusionDepth,
   uint32_t extrusionSampleCount
 ) {
@@ -91,12 +90,12 @@ bool Path2D::BuildShapeMesh(
   // Those primitives don't share vertices
   //
 
-  mesh.addAttribute(
+  geo.addAttribute(
     Geometry::AttributeType::Position,
     Polyline::AttributeInfo()
   );
-  mesh.set_index_format(Geometry::IndexFormat::U32);
-  mesh.set_topology(Geometry::Topology::TriangleList);
+  geo.set_index_format(Geometry::IndexFormat::U32);
+  geo.set_topology(Geometry::Topology::TriangleList);
 
   // ------
 
@@ -123,7 +122,7 @@ bool Path2D::BuildShapeMesh(
       {
         auto const& vertices = polyline.vertices();
 
-        auto const off = mesh.addVerticesData(
+        auto const off = geo.addVerticesData(
           std::as_bytes(std::span(vertices))
         );
         if (vertexCount == 0) {
@@ -131,11 +130,11 @@ bool Path2D::BuildShapeMesh(
         }
         vertexCount += polyline.vertex_count();
       }
-      auto const indexOffset = mesh.addIndicesData(
+      auto const indexOffset = geo.addIndicesData(
         std::as_bytes(std::span(indices))
       );
 
-      mesh.addPrimitive({
+      geo.addPrimitive({
         .vertexCount = vertexCount,
         .indexCount = faceIndexCount,
         .indexOffset = indexOffset,
@@ -167,7 +166,7 @@ bool Path2D::BuildShapeMesh(
             v += kExtrusionDepthVector;
           }
 
-          auto const off = mesh.addVerticesData(
+          auto const off = geo.addVerticesData(
             std::as_bytes(std::span(vertices))
           );
           if (vertexCount == 0) {
@@ -181,12 +180,12 @@ bool Path2D::BuildShapeMesh(
           std::swap(indices[i], indices[i+2]);
         }
 
-        auto const backIndicesOffset = mesh.addIndicesData(
+        auto const backIndicesOffset = geo.addIndicesData(
           std::as_bytes(std::span(indices))
         );
 
         // Add the back face primitive.
-        mesh.addPrimitive({
+        geo.addPrimitive({
           .vertexCount = vertexCount,
           .indexCount = faceIndexCount,
           .indexOffset = backIndicesOffset,
@@ -240,13 +239,13 @@ bool Path2D::BuildShapeMesh(
           }
         }
 
-        auto const extrusionVertexOffset = mesh.addVerticesData(
+        auto const extrusionVertexOffset = geo.addVerticesData(
           std::as_bytes(std::span(eVertices))
         );
-        auto const extrusionIndexOffset = mesh.addIndicesData(
+        auto const extrusionIndexOffset = geo.addIndicesData(
           std::as_bytes(std::span(eIndices))
         );
-        mesh.addPrimitive({
+        geo.addPrimitive({
           .vertexCount = static_cast<uint32_t>(eVertices.size()),
           .indexCount = static_cast<uint32_t>(eIndices.size()),
           .indexOffset = extrusionIndexOffset,
