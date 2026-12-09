@@ -1,5 +1,5 @@
-#ifndef AER_CORE_PLATFORM_OPENXR_XR_UTILS_H_
-#define AER_CORE_PLATFORM_OPENXR_XR_UTILS_H_
+#ifndef AER_PLATFORM_OPENXR_XR_UTILS_H_
+#define AER_PLATFORM_OPENXR_XR_UTILS_H_
 
 #include <utility>
 
@@ -61,4 +61,4 @@ bool IsSpaceLocationValid(XrSpaceLocation spaceLocation);
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_CORE_PLATFORM_OPENXR_XR_UTILS_H_
+#endif // AER_PLATFORM_OPENXR_XR_UTILS_H_
