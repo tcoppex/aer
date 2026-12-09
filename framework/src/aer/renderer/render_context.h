@@ -78,6 +78,30 @@ class RenderContext : public Context {
   [[nodiscard]]
   std::unique_ptr<RenderTarget> createDefaultRenderTarget() const;
 
+  // --- Shader Module ---
+
+  [[nodiscard]]
+  backend::ShaderModule createShaderModule(
+    std::string_view directory,
+    std::string_view shader_name
+  ) const;
+
+  [[nodiscard]]
+  backend::ShaderModule createShaderModule(
+    std::string_view filepath
+  ) const;
+
+  [[nodiscard]]
+  std::vector<backend::ShaderModule> createShaderModules(
+    std::string_view directory,
+    std::vector<std::string_view> const& shader_names
+  ) const;
+
+  [[nodiscard]]
+  std::vector<backend::ShaderModule> createShaderModules(
+    std::vector<std::string_view> const& filepaths
+  ) const;
+
   // --- Pipeline Layout ---
 
   [[nodiscard]]

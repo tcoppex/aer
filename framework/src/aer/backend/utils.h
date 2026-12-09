@@ -43,14 +43,6 @@ VkShaderModule CreateShaderModuleFromBytes(
   char const* debug_name
 );
 
-// [[deprecated]]
-[[nodiscard]]
-VkShaderModule CreateShaderModule(
-  VkDevice device,
-  char const* shader_directory,
-  char const* shader_name
-);
-
 // ----------------------------------------------------------------------------
 
 // (from nvpro_sample/minimal_latest)
