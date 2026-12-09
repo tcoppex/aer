@@ -11,6 +11,7 @@
 #include "aer/assets/types/image_data.h"
 #include "aer/assets/types/texture.h"
 #include "aer/assets/types/material.h"
+#include "aer/assets/types/material_ref.h"
 #include "aer/assets/types/mesh.h"
 
 namespace assets {

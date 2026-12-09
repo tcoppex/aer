@@ -11,7 +11,7 @@
 #include "aer/renderer/resources/sampler_pool.h"
 #include "aer/renderer/resources/descriptor_registry.h" //
 #include "aer/renderer/pipeline.h"
-#include "aer/assets/types/material.h" // ~ (for assets::MaterialModel)
+#include "aer/assets/types/material_ref.h" // ~ (for assets::MaterialModel)
 
 class SwapchainInterface;
 
