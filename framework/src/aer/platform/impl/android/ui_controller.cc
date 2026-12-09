@@ -30,7 +30,12 @@
 
 /* -------------------------------------------------------------------------- */
 
-bool UIController::init(Renderer const& renderer, WMInterface const& wm) {
+bool UIController::init(
+  Context const& context,
+  backend::RTInterface const& main_rt,
+  SwapchainInterface const* swapchain,
+  WMInterface const& wm
+) {
   IMGUI_CHECKVERSION();
 
   wm_ptr_ = &wm;
