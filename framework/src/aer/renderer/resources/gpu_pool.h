@@ -8,7 +8,7 @@
 #include "aer/assets/asset_uploader.h"
 
 #include "aer/backend/types.h"  //~ for backend::Image
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 #include "aer/scene/image_data.h"
 #include "aer/renderer/resources/device_asset.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"

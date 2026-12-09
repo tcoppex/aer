@@ -1,4 +1,4 @@
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 
 #include <cmath>
 #include <cassert>
