@@ -1,11 +1,11 @@
 #ifndef AER_SCENE_TEXT_FONT_H_
 #define AER_SCENE_TEXT_FONT_H_
 
+#include <stb/stb_truetype.h>
+
 #include "aer/core/common.h"
 #include "aer/platform/file_reader.h"
-#include "aer/scene/text/path_2d.h"
-
-#include <stb/stb_truetype.h>
+#include "aer/scene/path_2d.h"
 
 namespace scene {
 

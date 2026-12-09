@@ -1,8 +1,8 @@
-#ifndef AER_SCENE_TEXT_PATH_2D_H_
-#define AER_SCENE_TEXT_PATH_2D_H_
+#ifndef AER_SCENE_PATH_2D_H_
+#define AER_SCENE_PATH_2D_H_
 
 #include "aer/core/common.h"
-#include "aer/scene/text/polyline.h"
+#include "aer/scene/polyline.h"
 
 namespace scene {
 
@@ -113,4 +113,4 @@ class Path2D {
 
 } // namespace "scene"
 
-#endif // AER_SCENE_TEXT_PATH_2D_H_
+#endif // AER_SCENE_PATH_2D_H_
