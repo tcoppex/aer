@@ -15,8 +15,8 @@
  **/
 struct AppSettings {
   WMInterface::Settings surface{
-    .width  = 0u,                       //< When null, will use a default value
-    .height = 0u,                       //< idem
+    .width  = 0u,                       //< 0 = default value
+    .height = 0u,                       //< 0 = default value
   };
 
   RenderContext::Settings renderer{
@@ -26,9 +26,11 @@ struct AppSettings {
     .material_model       = assets::MaterialModel::Unknown,
   };
 
-  // Those will be overrided by the application.
-  std::string app_name{"VkFramework::AppName"};
+  // ------------------------------
+  // Overrided by the application
+  std::string app_name{};
   bool use_xr{};
+  // ------------------------------
 };
 
 /* -------------------------------------------------------------------------- */
