@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/platform/vulkan/types.h"
+#include "aer/backend/types.h"
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/lighting/lighting_technique.h"
 

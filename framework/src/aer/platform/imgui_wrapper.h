@@ -4,7 +4,7 @@
 #include <imgui.h>
 
 #if defined(IMGUI_WRAPPER_IMPL)
-#include "aer/platform/vulkan/utils.h"
+#include "aer/backend/utils.h"
 #include <backends/imgui_impl_vulkan.h>
 #endif
 

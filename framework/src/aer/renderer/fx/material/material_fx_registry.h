@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/platform/vulkan/types.h"  // for DescriptorSetWriteEntry
+#include "aer/backend/types.h"  // for DescriptorSetWriteEntry
 #include "aer/scene/material.h"         // for scene::MaterialRef, scene::MaterialProxy
 #include "aer/renderer/fx/material/material_fx.h"
 

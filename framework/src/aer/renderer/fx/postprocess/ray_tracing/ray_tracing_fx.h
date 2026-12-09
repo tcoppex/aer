@@ -3,7 +3,7 @@
 
 #include "aer/renderer/fx/postprocess/post_generic_fx.h"
 
-#include "aer/platform/vulkan/types.h"
+#include "aer/backend/types.h"
 #include "aer/renderer/rt/ray_tracing_view.h"
 
 /* -------------------------------------------------------------------------- */

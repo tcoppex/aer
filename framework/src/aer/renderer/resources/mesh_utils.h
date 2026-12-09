@@ -2,7 +2,7 @@
 #define AER_RENDERER_RESOURCES_MESH_UTILS_H_
 
 #include "aer/core/common.h"
-#include "aer/platform/vulkan/types.h"
+#include "aer/backend/types.h"
 
 #include "aer/scene/geometry.h"
 #include "aer/scene/vertex_layout.h"

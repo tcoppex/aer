@@ -18,7 +18,7 @@ extern "C" {
 
 }
 
-#include "aer/platform/vulkan/utils.h"
+#include "aer/backend/utils.h"
 #include "aer/scene/geometry.h"
 
 /* -------------------------------------------------------------------------- */

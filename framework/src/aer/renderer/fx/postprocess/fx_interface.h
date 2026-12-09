@@ -2,8 +2,8 @@
 #define AER_RENDERER_FX_FX_INTERFACE_H_
 
 #include "aer/core/common.h"
-#include "aer/platform/vulkan/command_encoder.h"
-#include "aer/platform/vulkan/types.h"
+#include "aer/backend/command_encoder.h"
+#include "aer/backend/types.h"
 
 class RenderContext;
 

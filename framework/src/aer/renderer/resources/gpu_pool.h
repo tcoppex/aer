@@ -7,7 +7,7 @@
 #include "aer/core/common.h"
 #include "aer/assets/asset_uploader.h"
 
-#include "aer/platform/vulkan/types.h"  //~ for backend::Image
+#include "aer/backend/types.h"  //~ for backend::Image
 #include "aer/scene/geometry.h"
 #include "aer/scene/image_data.h"
 #include "aer/renderer/resources/device_asset.h"

@@ -1,5 +1,5 @@
-#include "aer/platform/vulkan/command_encoder.h"
-#include "aer/platform/vulkan/allocator.h"
+#include "aer/backend/command_encoder.h"
+#include "aer/backend/allocator.h"
 
 /* -------------------------------------------------------------------------- */
 

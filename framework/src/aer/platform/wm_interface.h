@@ -5,7 +5,7 @@
 #include "aer/platform/common.h"
 #include "aer/platform/openxr/xr_platform_interface.h"
 
-#include "aer/platform/vulkan/utils.h"
+#include "aer/backend/utils.h"
 
 // ----------------------------------------------------------------------------
 

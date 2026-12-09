@@ -1,5 +1,5 @@
-#include "aer/platform/vulkan/swapchain.h"
-#include "aer/platform/vulkan/context.h"
+#include "aer/backend/swapchain.h"
+#include "aer/backend/context.h"
 
 /* -------------------------------------------------------------------------- */
 

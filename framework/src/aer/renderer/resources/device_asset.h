@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/platform/vulkan/types.h"  //~ for DrawDescriptor, AccelerationStructure
+#include "aer/backend/types.h"  //~ for DrawDescriptor, AccelerationStructure
 #include "aer/scene/material.h"
 
 class MaterialFx;

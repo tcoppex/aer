@@ -1,11 +1,11 @@
-#ifndef AER_PLATFORM_VULKAN_ALLOCATOR_H_
-#define AER_PLATFORM_VULKAN_ALLOCATOR_H_
+#ifndef AER_BACKEND_ALLOCATOR_H_
+#define AER_BACKEND_ALLOCATOR_H_
 
 /* -------------------------------------------------------------------------- */
 
 #include "aer/core/common.h"
-#include "aer/platform/vulkan/types.h"
-#include "aer/platform/vulkan/utils.h"
+#include "aer/backend/types.h"
+#include "aer/backend/utils.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -160,4 +160,4 @@ class Allocator {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATFORM_VULKAN_ALLOCATOR_H_
+#endif // AER_BACKEND_ALLOCATOR_H_

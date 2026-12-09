@@ -1,14 +1,14 @@
-#ifndef AER_PLATFORM_VULKAN_CONTEXT_H_
-#define AER_PLATFORM_VULKAN_CONTEXT_H_
+#ifndef AER_BACKEND_CONTEXT_H_
+#define AER_BACKEND_CONTEXT_H_
 
 /* -------------------------------------------------------------------------- */
 
 #include <set>
 
 #include "aer/core/enum_array.h"
-#include "aer/platform/vulkan/types.h"
-#include "aer/platform/vulkan/command_encoder.h"
-#include "aer/platform/vulkan/allocator.h"
+#include "aer/backend/types.h"
+#include "aer/backend/command_encoder.h"
+#include "aer/backend/allocator.h"
 #include "aer/platform/openxr/xr_vulkan_interface.h" //
 
 /* -------------------------------------------------------------------------- */
@@ -606,4 +606,4 @@ class Context {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATFORM_VULKAN_CONTEXT_H_
+#endif // AER_BACKEND_CONTEXT_H_
