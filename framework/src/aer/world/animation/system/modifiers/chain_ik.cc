@@ -17,7 +17,7 @@ using namespace detail;
 namespace {
 
 [[nodiscard]]
-std::unique_ptr<ChainIK> ResolveChainIK(Skeleton const& skeleton, ChainIK::Desc const& desc) {
+std::unique_ptr<ChainIK> ResolveChainIK(assets::Skeleton const& skeleton, ChainIK::Desc const& desc) {
   uint32_t const end = skeleton.findJoint(std::string{desc.end});
   if (end == kInvalidIndexU32) {
     return nullptr;

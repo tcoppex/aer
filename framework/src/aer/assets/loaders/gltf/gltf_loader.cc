@@ -352,7 +352,7 @@ std::vector<uint32_t> ExtractMeshes(
 
 void ExtractSkeletons(
   cgltf_data const* data,
-  std::vector<animation::Skeleton>& skeletons
+  std::vector<assets::Skeleton>& skeletons
 ) {
   skeletons.reserve(data->skins_count);
 
@@ -416,7 +416,7 @@ void ExtractSkeletons(
 void ExtractAnimations(
   cgltf_data const* data,
   assets::LoadOptions const& opts,
-  std::vector<animation::Skeleton>& skeletons
+  std::vector<assets::Skeleton>& skeletons
 ) {
   if (data->animations_count == 0u || skeletons.empty()) {
     return;
@@ -436,7 +436,7 @@ void ExtractAnimations(
   }
 
   // Joints hold their rest pose when no channel drives them.
-  std::vector<animation::Pose> rest_poses(skeletons.size());
+  std::vector<assets::Pose> rest_poses(skeletons.size());
   for (size_t s = 0; s < skeletons.size(); ++s) {
     auto const& joint_nodes = skeletons[s].joint_nodes;
     rest_poses[s].joints.resize(joint_nodes.size());
@@ -555,7 +555,7 @@ void ExtractAnimations(
 std::shared_ptr<assets::Prefab> ExtractPrefab(
   cgltf_data const* data,
   std::vector<uint32_t> const& mesh_remap,
-  std::vector<animation::Skeleton>&& skeletons
+  std::vector<assets::Skeleton>&& skeletons
 ) {
   auto prefab = std::make_shared<assets::Prefab>();
   prefab->nodes.reserve(data->nodes_count);

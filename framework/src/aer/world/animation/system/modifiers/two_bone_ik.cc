@@ -18,7 +18,7 @@ namespace {
 
 [[nodiscard]]
 std::unique_ptr<TwoBoneIK> ResolveTwoBoneIK(
-  Skeleton const& skeleton,
+  assets::Skeleton const& skeleton,
   TwoBoneIK::Desc const& desc
 ) {
   auto parent_of = [&](uint32_t j) { return ParentOf(skeleton, j); };

@@ -8,11 +8,13 @@
 
 #include "aer/core/common.h"
 
+namespace assets {
+struct Skeleton;
+}
+
 /* -------------------------------------------------------------------------- */
 
 namespace animation {
-
-struct Skeleton;
 
 struct ParamTag;
 using ParamId = Handle<ParamTag>;
@@ -179,7 +181,7 @@ BlendTree1D::Weights ComputeBlendTreeWeights(BlendTree1D const& tree, float valu
 [[nodiscard]]
 std::shared_ptr<Graph const> CompileGraph(
   std::shared_ptr<GraphDesc const> desc,
-  Skeleton const& skeleton
+  assets::Skeleton const& skeleton
 );
 
 } // namespace animation

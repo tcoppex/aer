@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-#include "aer/world/animation/skeleton.h"
+#include "aer/assets/types/clip.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -22,9 +22,9 @@ class PoseCache {
 
  private:
   struct Pool {
-    std::vector<std::unique_ptr<Pose>> free{};
+    std::vector<std::unique_ptr<assets::Pose>> free{};
 
-    void release(std::unique_ptr<Pose> pose) {
+    void release(std::unique_ptr<assets::Pose> pose) {
       if (free.size() < kMaxFree) {
         free.push_back(std::move(pose));
       }
@@ -52,9 +52,9 @@ class PoseCache {
 
     explicit operator bool() const noexcept { return pose_ != nullptr; }
 
-    Pose& operator*() noexcept { return *pose_; }
-    Pose const& operator*() const noexcept { return *pose_; }
-    Pose* operator->() noexcept { return pose_.get(); }
+    assets::Pose& operator*() noexcept { return *pose_; }
+    assets::Pose const& operator*() const noexcept { return *pose_; }
+    assets::Pose* operator->() noexcept { return pose_.get(); }
 
     void reset() {
       if (pool_ && pose_) {
@@ -68,7 +68,7 @@ class PoseCache {
     friend class PoseCache;
 
     std::shared_ptr<Pool> pool_{};
-    std::unique_ptr<Pose> pose_{};
+    std::unique_ptr<assets::Pose> pose_{};
   };
 
  public:
@@ -81,7 +81,7 @@ class PoseCache {
       lease.pose_ = std::move(pool_->free.back());
       pool_->free.pop_back();
     } else {
-      lease.pose_ = std::make_unique<Pose>();
+      lease.pose_ = std::make_unique<assets::Pose>();
     }
     lease.pose_->joints.resize(joint_count);
     return lease;

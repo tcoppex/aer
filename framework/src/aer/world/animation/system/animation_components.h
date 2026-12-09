@@ -7,7 +7,7 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/world/animation/skeleton.h"
+#include "aer/assets/types/skeleton.h"
 #include "aer/world/animation/nodes.h"
 #include "aer/world/animation/system/modifier.h"
 
@@ -28,7 +28,7 @@ struct Skin {
   };
 
   uint32_t skeleton_index{kInvalidIndexU32};      // index Prefab::skeletons
-  Skeleton const* skeleton{};                     // same skeleton (valid while the instance lives)
+  assets::Skeleton const* skeleton{};                     // same skeleton (valid while the instance lives)
   std::vector<entt::entity> joints{};
   std::vector<mat4> matrices{};                   // Skin palette (identity at the bind pose)
 
@@ -52,7 +52,7 @@ struct Animator {
   bool resample{false};
   bool driven{false};                             // joints are written by another system (ragdoll)
 
-  Pose pose{};                                    // current pose
+  assets::Pose pose{};                                    // current pose
   std::unique_ptr<PoseNode> root{};               // current motion (null = none)
   std::shared_ptr<Graph const> graph{};           // shared by the instances using it
   std::vector<float> parameters{};                // values, indexed by ParamId

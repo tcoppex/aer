@@ -27,7 +27,7 @@ mat4 PackDualQuat(lina::dualquat const& dq) {
 }
 
 /* Write a pose into the local Transform of the skin's joints. */
-void ApplyPose(entt::registry& reg, Skin const& skin, Pose const& pose) {
+void ApplyPose(entt::registry& reg, Skin const& skin, assets::Pose const& pose) {
   size_t const count = std::min(skin.joints.size(), pose.joints.size());
   for (size_t j = 0; j < count; ++j) {
     auto const joint = skin.joints[j];
@@ -43,7 +43,7 @@ void ApplyPose(entt::registry& reg, Skin const& skin, Pose const& pose) {
 void DeliverEvents(
   entt::registry const& reg,
   entt::entity animator_entity,
-  std::vector<ClipEventHit>& hits,
+  std::vector<assets::ClipEventHit>& hits,
   std::vector<AnimationSystem::EventDesc>& out
 ) {
   if (hits.empty()) {

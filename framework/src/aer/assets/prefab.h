@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/math/transform.h"
-#include "aer/world/animation/skeleton.h" //
+#include "aer/assets/types/skeleton.h"
 
 namespace assets {
 
@@ -33,7 +33,7 @@ struct Prefab {
 
   // One per glTF skin with the clips driving them.
   // (host only, immutable and shared by every instance of the asset)
-  std::vector<animation::Skeleton> skeletons{};
+  std::vector<Skeleton> skeletons{};
 };
 
 /* -------------------------------------------------------------------------- */

@@ -1,8 +1,9 @@
 #include "aer/world/animation/graph.h"
-#include "aer/world/animation/skeleton.h"
 
 #include <cmath>
 #include <algorithm>
+
+#include "aer/assets/types/skeleton.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -32,7 +33,7 @@ BlendTree1D::Weights ComputeBlendTreeWeights(BlendTree1D const& tree, float valu
 
 std::shared_ptr<Graph const> CompileGraph(
   std::shared_ptr<GraphDesc const> desc,
-  Skeleton const& skeleton
+  assets::Skeleton const& skeleton
 ) {
   if (!desc) {
     return nullptr;

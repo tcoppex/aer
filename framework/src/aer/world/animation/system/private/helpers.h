@@ -9,7 +9,7 @@
 #include "entt/entt.hpp"
 
 #include "aer/core/common.h"
-#include "aer/world/animation/skeleton.h"   // Skeleton
+#include "aer/assets/types/skeleton.h"      // assets::Skeleton
 #include "aer/world/animation/nodes.h"      // PoseNode, PoseCache
 
 #include "aer/world/ecs/scene_components.h"
@@ -55,7 +55,7 @@ quat ParentWorldRotation(entt::registry const& reg, entt::entity e);
 quat WorldDeltaToLocal(quat const& parent_world, quat const& delta, quat const& world);
 
 [[nodiscard]]
-uint32_t ParentOf(Skeleton const& skeleton, uint32_t joint);
+uint32_t ParentOf(assets::Skeleton const& skeleton, uint32_t joint);
 
 /* Calls fn(Animator&, Skin&) for the animators of an instance subtree. */
 template<typename Fn>
@@ -96,7 +96,7 @@ void StartMotion(
 void StartClip(
   Animator& animator,
   PoseCache& cache,
-  Skeleton const& skeleton,
+  assets::Skeleton const& skeleton,
   uint32_t clip,
   bool loop,
   float fade_duration
@@ -108,7 +108,7 @@ void StartClip(
 
 void TickTriggers(Animator& animator, float dt);
 
-void UpdateStateMachine(Animator& animator, PoseCache& cache, Skeleton const& skeleton);
+void UpdateStateMachine(Animator& animator, PoseCache& cache, assets::Skeleton const& skeleton);
 
 } // namespace "detail"
 } // namespace "ecs"

@@ -39,7 +39,7 @@ bool StepTime(float& time, float delta, float duration, bool loop, bool reverse)
 
 namespace animation {
 
-void ClipNode::evaluate(PoseContext const& ctx, Pose& out) {
+void ClipNode::evaluate(PoseContext const& ctx, assets::Pose& out) {
   reverse_ = ctx.reverse;
   if (ctx.playing) {
     float const from = time_;
@@ -89,7 +89,7 @@ void ClipNode::onResume(bool reverse) {
 // ----------------------------------------------------------------------------
 // ----------------------------------------------------------------------------
 
-void BlendNode1D::evaluate(PoseContext const& ctx, Pose& out) {
+void BlendNode1D::evaluate(PoseContext const& ctx, assets::Pose& out) {
   auto const id = tree_->parameter_id;
   float const value = (id.valid() && id.index < ctx.parameters.size())
                     ? ctx.parameters[id.index]
@@ -160,7 +160,7 @@ void BlendNode1D::seek(float time) {
 // ----------------------------------------------------------------------------
 // ----------------------------------------------------------------------------
 
-void FadeNode::evaluate(PoseContext const& ctx, Pose& out) {
+void FadeNode::evaluate(PoseContext const& ctx, assets::Pose& out) {
   child_->evaluate(ctx, out);
 
   if (ctx.playing) {
