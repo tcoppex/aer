@@ -13,7 +13,7 @@
 namespace {
 
 assets::Sampler ExtractSampler(cgltf_sampler const* s) {
-  return s ? assets::Sampler(ConvertSamplerInfo(*s)) : assets::Sampler{};
+  return s ? ConvertSampler(*s): assets::Sampler{};
 }
 
 // ---------------------------------

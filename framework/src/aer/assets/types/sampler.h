@@ -1,33 +1,44 @@
 #ifndef AER_ASSETS_TYPES_SAMPLER_H_
 #define AER_ASSETS_TYPES_SAMPLER_H_
 
-#include "aer/backend/vulkan_wrapper.h" // for VkSamplerCreateInfo..
+#include <cstdint>
 
 namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
+enum class FilterMode : uint8_t {
+  Nearest,
+  Linear
+};
+
+enum class MipmapMode : uint8_t {
+  None,
+  Nearest,
+  Linear
+};
+
+enum class AddressMode : uint8_t {
+  Repeat,
+  MirroredRepeat,
+  ClampToEdge
+};
+
 struct Sampler {
-  Sampler() = default;
+  FilterMode mag{FilterMode::Linear};
+  FilterMode min{FilterMode::Linear};
+  MipmapMode mipmap{MipmapMode::Linear};
+  AddressMode wrap_u{AddressMode::Repeat};
+  AddressMode wrap_v{AddressMode::Repeat};
+  bool custom{};
 
-  Sampler(VkSamplerCreateInfo _info)
-    : info(_info)
-    , set_(true)
-  {}
-
-  bool use_default() const {
-    return !set_;
+  constexpr bool use_default() const noexcept {
+    return !custom;
   }
-
-  // (might be changed to not use Vulkan internally)
-  VkSamplerCreateInfo info{}; //
-
- private:
-  bool set_{};
 };
 
 /* -------------------------------------------------------------------------- */
 
-}  // namespace assets
+}  // namespace "assets"
 
 #endif // AER_ASSETS_TYPES_SAMPLER_H_

@@ -18,8 +18,8 @@ extern "C" {
 
 }
 
-#include "aer/backend/utils.h"
 #include "aer/core/geometry/geometry.h"
+#include "aer/assets/asset.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -31,13 +31,7 @@ Geometry::IndexFormat ConvertIndexFormat(cgltf_accessor const* accessor);
 
 Geometry::Topology ConvertTopology(cgltf_primitive const& primitive);
 
-VkFilter ConvertMagFilter(cgltf_filter_type glFilter);
-
-VkFilter ConvertMinFilter(cgltf_filter_type glFilter, VkSamplerMipmapMode &mipmapMode);
-
-VkSamplerAddressMode ConvertWrapMode(cgltf_wrap_mode wrap);
-
-VkSamplerCreateInfo ConvertSamplerInfo(cgltf_sampler const& sampler);
+assets::Sampler ConvertSampler(cgltf_sampler const&);
 
 /* -------------------------------------------------------------------------- */
 

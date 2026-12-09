@@ -105,80 +105,72 @@ Geometry::Topology ConvertTopology(cgltf_primitive const& primitive) {
 
 /* -------------------------------------------------------------------------- */
 
-VkFilter ConvertMagFilter(cgltf_filter_type glFilter) {
-  switch (glFilter) {
-    case cgltf_filter_type_nearest: return VK_FILTER_NEAREST;
-    case cgltf_filter_type_linear:  return VK_FILTER_LINEAR;
-    default:                        return VK_FILTER_LINEAR;  // glTF default
+namespace {
+
+using namespace assets;
+
+FilterMode ConvertMagFilter(cgltf_filter_type f) {
+  switch (f) {
+    case cgltf_filter_type_nearest: return FilterMode::Nearest;
+    case cgltf_filter_type_linear:  return FilterMode::Linear;
+    default:                        return FilterMode::Linear;  // glTF default
   }
 }
 
-VkFilter ConvertMinFilter(cgltf_filter_type glFilter, VkSamplerMipmapMode &mipmapMode) {
-  VkFilter vkFilter;
-  switch (glFilter) {
+void ConvertMinFilter(cgltf_filter_type f, FilterMode& min, MipmapMode& mip) {
+  switch (f) {
     case cgltf_filter_type_nearest:
-      vkFilter    = VK_FILTER_NEAREST;
-      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+      min = FilterMode::Nearest;
+      mip = MipmapMode::None;
     break;
 
     case cgltf_filter_type_linear:
-      vkFilter    = VK_FILTER_LINEAR;
-      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+      min = FilterMode::Linear;
+      mip = MipmapMode::None;
     break;
 
     case cgltf_filter_type_nearest_mipmap_nearest:
-      vkFilter    = VK_FILTER_NEAREST;
-      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+      min = FilterMode::Nearest;
+      mip = MipmapMode::Nearest;
     break;
 
     case cgltf_filter_type_linear_mipmap_nearest:
-      vkFilter    = VK_FILTER_LINEAR;
-      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+      min = FilterMode::Linear;
+      mip = MipmapMode::Nearest;
     break;
 
     case cgltf_filter_type_nearest_mipmap_linear:
-      vkFilter    = VK_FILTER_NEAREST;
-      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-    break;
-
-    case cgltf_filter_type_linear_mipmap_linear:
-      vkFilter    = VK_FILTER_LINEAR;
-      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+      min = FilterMode::Nearest;
+      mip = MipmapMode::Linear;
     break;
 
     default:
-      vkFilter    = VK_FILTER_LINEAR;
-      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+      min = FilterMode::Linear;
+      mip = MipmapMode::Linear;
     break;
   }
-
-  return vkFilter;
 }
 
-VkSamplerAddressMode ConvertWrapMode(cgltf_wrap_mode wrap) {
+AddressMode ConvertWrapMode(cgltf_wrap_mode wrap) {
   switch (wrap) {
-    case cgltf_wrap_mode_clamp_to_edge:
-      return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    case cgltf_wrap_mode_mirrored_repeat:
-      return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
-    case cgltf_wrap_mode_repeat:
-      return VK_SAMPLER_ADDRESS_MODE_REPEAT;
-    default:
-      return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    case cgltf_wrap_mode_clamp_to_edge:   return AddressMode::ClampToEdge;
+    case cgltf_wrap_mode_mirrored_repeat: return AddressMode::MirroredRepeat;
+    case cgltf_wrap_mode_repeat:          return AddressMode::Repeat;
+    default:                              return AddressMode::Repeat;
   }
 }
 
-VkSamplerCreateInfo ConvertSamplerInfo(cgltf_sampler const& sampler) {
-  VkSamplerCreateInfo info{
-    .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
-    .magFilter = ConvertMagFilter(sampler.mag_filter),
-    .addressModeU = ConvertWrapMode(sampler.wrap_s),
-    .addressModeV = ConvertWrapMode(sampler.wrap_t),
-    .anisotropyEnable = VK_TRUE,
-    .maxAnisotropy = 16.0f,
+} // namespace ""
+
+assets::Sampler ConvertSampler(cgltf_sampler const& gl_sampler) {
+  auto sampler = assets::Sampler{
+    .mag    = ConvertMagFilter(gl_sampler.mag_filter),
+    .wrap_u = ConvertWrapMode(gl_sampler.wrap_s),
+    .wrap_v = ConvertWrapMode(gl_sampler.wrap_t),
+    .custom = true
   };
-  info.minFilter = ConvertMinFilter(sampler.min_filter, info.mipmapMode);
-  return info;
+  ConvertMinFilter(gl_sampler.min_filter, sampler.min, sampler.mipmap);
+  return sampler;
 }
 
 /* -------------------------------------------------------------------------- */
