@@ -1,5 +1,5 @@
-#ifndef AER_WORLD_ECS_DISSOLVE_TWEEN_H_
-#define AER_WORLD_ECS_DISSOLVE_TWEEN_H_
+#ifndef AER_WORLD_EFFECTS_DISSOLVE_TWEEN_H_
+#define AER_WORLD_EFFECTS_DISSOLVE_TWEEN_H_
 
 #include "aer/world/ecs/hierarchy.h"
 
@@ -40,4 +40,4 @@ void UpdateDissolveTweens(Hierarchy& scene, float time);
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ECS_DISSOLVE_TWEEN_H_
+#endif // AER_WORLD_EFFECTS_DISSOLVE_TWEEN_H_
