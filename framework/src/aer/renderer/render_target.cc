@@ -1,4 +1,4 @@
-#include "aer/renderer/targets/render_target.h"
+#include "aer/renderer/render_target.h"
 
 #include "aer/backend/context.h"
 
