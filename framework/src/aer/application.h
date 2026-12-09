@@ -11,15 +11,15 @@ using namespace std::chrono_literals;
 #include "aer/core/common.h"
 #include "aer/core/input/event_callbacks.h"
 #include "aer/core/camera/camera.h"
-
 #include "aer/backend/swapchain.h" //
-#include "aer/platform/common.h"
 #include "aer/platform/wm_interface.h"
 #include "aer/platform/ui_controller.h"
 #include "aer/world/asset_manager.h"
 #include "aer/world/world.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer.h"
+
+#include "aer/platform/entry_point.h"
 
 /* -------------------------------------------------------------------------- */
 
