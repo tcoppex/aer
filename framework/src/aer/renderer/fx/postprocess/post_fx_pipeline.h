@@ -2,7 +2,7 @@
 #define AER_RENDERER_FX_POSTPROCESS_POST_FX_PIPELINE_H_
 
 #include "aer/renderer/fx/postprocess/post_fx_interface.h"
-#include "aer/platform/vulkan/context.h"
+#include "aer/backend/context.h"
 
 /* -------------------------------------------------------------------------- */
 

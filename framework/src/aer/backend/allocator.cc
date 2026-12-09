@@ -5,8 +5,8 @@
     fprintf(stderr, "\n");                      \
   }
 
-#include "aer/platform/vulkan/allocator.h"
-#include "aer/platform/vulkan/utils.h"
+#include "aer/backend/allocator.h"
+#include "aer/backend/utils.h"
 #include "aer/core/utils.h"
 
 namespace backend {

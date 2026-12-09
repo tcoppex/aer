@@ -5,7 +5,7 @@
 
 #include "aer/core/common.h"
 #include "aer/core/enum_array.h"
-#include "aer/platform/vulkan/types.h"
+#include "aer/backend/types.h"
 
 class Context;
 class SwapchainInterface;

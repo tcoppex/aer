@@ -27,8 +27,8 @@
 #endif
 
 #include "aer/renderer/renderer.h"
-#include "aer/platform/vulkan/context.h"
-#include "aer/platform/vulkan/command_encoder.h"
+#include "aer/backend/context.h"
+#include "aer/backend/command_encoder.h"
 
 #include "aer/platform/impl/desktop/window.h" // for glfwGetWindowContentScale
 

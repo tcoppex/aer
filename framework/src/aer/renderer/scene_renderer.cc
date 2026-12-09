@@ -3,7 +3,7 @@
 
 #include "aer/renderer/scene_renderer.h"
 
-#include "aer/platform/vulkan/command_encoder.h"
+#include "aer/backend/command_encoder.h"
 #include "aer/core/camera/camera.h"
 #include "aer/scene/skin_vertex.h"              // for material_shader_interop::SkinVertex
 #include "aer/scene/vertex_layout.h"            // for material_shader_interop::FrameData

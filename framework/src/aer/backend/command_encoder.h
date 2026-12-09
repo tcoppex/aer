@@ -1,9 +1,8 @@
-#ifndef AER_PLATFORM_VULKAN_COMMAND_ENCODER_H_
-#define AER_PLATFORM_VULKAN_COMMAND_ENCODER_H_
+#ifndef AER_BACKEND_COMMAND_ENCODER_H_
+#define AER_BACKEND_COMMAND_ENCODER_H_
 
-#include "aer/platform/vulkan/types.h"
-#include "aer/platform/vulkan/utils.h"
-#include "aer/platform/swapchain_interface.h"
+#include "aer/backend/types.h"
+#include "aer/backend/utils.h"
 
 namespace backend {
 class Allocator;
@@ -618,4 +617,4 @@ class RenderPassEncoder : public GenericCommandEncoder {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATFORM_VULKAN_COMMAND_ENCODER_H_
+#endif // AER_BACKEND_COMMAND_ENCODER_H_

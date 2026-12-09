@@ -5,7 +5,7 @@
 #include "aer/core/enum_array.h"
 #include "aer/core/utils.h"
 
-#include "aer/platform/vulkan/command_encoder.h"
+#include "aer/backend/command_encoder.h"
 #include "aer/renderer/pipeline.h"
 
 namespace shader_interop::envmap {

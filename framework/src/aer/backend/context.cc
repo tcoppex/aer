@@ -1,5 +1,5 @@
-#include "aer/platform/vulkan/context.h"
-#include "aer/platform/vulkan/utils.h"
+#include "aer/backend/context.h"
+#include "aer/backend/utils.h"
 #include "aer/core/utils.h" // for ExtractBasename
 
 /* -------------------------------------------------------------------------- */

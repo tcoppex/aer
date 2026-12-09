@@ -1,12 +1,12 @@
-#ifndef AER_PLATFORM_VULKAN_UTILS_H_
-#define AER_PLATFORM_VULKAN_UTILS_H_
+#ifndef AER_BACKEND_UTILS_H_
+#define AER_BACKEND_UTILS_H_
 
 /* -------------------------------------------------------------------------- */
 
 #include "aer/core/common.h"
 
-#include "aer/platform/vulkan/vulkan_wrapper.h"
-#include "aer/platform/vulkan/types.h"
+#include "aer/backend/vulkan_wrapper.h"
+#include "aer/backend/types.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -156,4 +156,4 @@ VKAPI_ATTR VkBool32 VKAPI_CALL VulkanDebugMessage(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATFORM_VULKAN_UTILS_H_
+#endif // AER_BACKEND_UTILS_H_

@@ -1,8 +1,8 @@
 #ifndef AER_RENDERER_RESOURCES_FRAME_RESOURCES_H_
 #define AER_RENDERER_RESOURCES_FRAME_RESOURCES_H_
 
-#include "aer/platform/vulkan/types.h"
-#include "aer/platform/vulkan/command_encoder.h"
+#include "aer/backend/types.h"
+#include "aer/backend/command_encoder.h"
 #include "aer/renderer/targets/render_target.h"
 
 #include <memory>

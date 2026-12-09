@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/platform/vulkan/command_encoder.h"
+#include "aer/backend/command_encoder.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/pipeline.h"
 

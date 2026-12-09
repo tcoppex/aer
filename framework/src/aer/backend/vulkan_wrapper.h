@@ -1,0 +1,6 @@
+#ifndef AER_BACKEND_VULKAN_WRAPPER_H_
+#define AER_BACKEND_VULKAN_WRAPPER_H_
+
+#include "volk.h"
+
+#endif // AER_BACKEND_VULKAN_WRAPPER_H
