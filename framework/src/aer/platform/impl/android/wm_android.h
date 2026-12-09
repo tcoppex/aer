@@ -1,5 +1,5 @@
-#ifndef AER_PLATEFORM_IMPL_ANDROID_WM_ANDROID_H_
-#define AER_PLATEFORM_IMPL_ANDROID_WM_ANDROID_H_
+#ifndef AER_PLATFORM_IMPL_ANDROID_WM_ANDROID_H_
+#define AER_PLATFORM_IMPL_ANDROID_WM_ANDROID_H_
 
 #include "aer/platform/common.h"
 #include "aer/platform/wm_interface.h"
@@ -90,4 +90,4 @@ struct WMAndroid final : public WMInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATEFORM_IMPL_ANDROID_WM_ANDROID_H_
+#endif // AER_PLATFORM_IMPL_ANDROID_WM_ANDROID_H_

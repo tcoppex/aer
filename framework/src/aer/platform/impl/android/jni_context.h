@@ -1,5 +1,5 @@
-#ifndef AER_PLATEFORM_IMPL_ANDROID_JNI_CONTEXT_H_
-#define AER_PLATEFORM_IMPL_ANDROID_JNI_CONTEXT_H_
+#ifndef AER_PLATFORM_IMPL_ANDROID_JNI_CONTEXT_H_
+#define AER_PLATFORM_IMPL_ANDROID_JNI_CONTEXT_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -57,4 +57,4 @@ class JNIContext final : public Singleton<JNIContext> {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATEFORM_IMPL_ANDROID_JNI_CONTEXT_H_
+#endif // AER_PLATFORM_IMPL_ANDROID_JNI_CONTEXT_H_

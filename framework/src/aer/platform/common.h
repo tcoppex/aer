@@ -1,5 +1,5 @@
-#ifndef AER_PLATEFORM_COMMON_H_
-#define AER_PLATEFORM_COMMON_H_
+#ifndef AER_PLATFORM_COMMON_H_
+#define AER_PLATFORM_COMMON_H_
 
 /* -------------------------------------------------------------------------- */
 
