@@ -34,6 +34,8 @@ enum class RendererFlags : uint32_t {
 
 #if defined(__cplusplus)
 
+#include <type_traits>
+
 template<typename T>
 constexpr auto underlying_cast(T val) noexcept {
   return static_cast<std::underlying_type_t<T>>(val);
@@ -42,8 +44,10 @@ constexpr auto underlying_cast(T val) noexcept {
 template<typename T>
 constexpr bool enable_bitmask_operators = false;
 
+// `inline` gives explicit variable template specializations external linkage
+// without duplicate-symbol errors across translation units.
 template<>
-constexpr bool enable_bitmask_operators<RendererFlags> = true;
+inline constexpr bool enable_bitmask_operators<RendererFlags> = true;
 
 template<typename T>
 requires (std::is_enum_v<T> && enable_bitmask_operators<T>)
