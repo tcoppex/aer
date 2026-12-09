@@ -90,7 +90,7 @@ bool MakeGeometries(
     bool is_opaque = true;
     if (submesh.asset_material_index < asset.materials.size()) {
       auto const& states = asset.materials[submesh.asset_material_index].states;
-      is_opaque = (states.alpha_mode == scene::MaterialStates::AlphaMode::Opaque);
+      is_opaque = (states.alpha_mode == assets::MaterialStates::AlphaMode::Opaque);
     }
 
     VkDeviceAddress const vertex_address = vertex_addresses.empty()

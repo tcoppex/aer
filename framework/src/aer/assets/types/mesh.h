@@ -1,11 +1,11 @@
-#ifndef AER_SCENE_MESH_H_
-#define AER_SCENE_MESH_H_
+#ifndef AER_ASSETS_TYPES_MESH_H_
+#define AER_ASSETS_TYPES_MESH_H_
 
 #include <vector>
 
 #include "aer/core/geometry.h"
 
-namespace scene {
+namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
@@ -16,6 +16,6 @@ struct Mesh : Geometry {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "scene"
+} // namespace "assets"
 
-#endif // AER_SCENE_MESH_H_
+#endif // AER_ASSETS_TYPES_MESH_H_

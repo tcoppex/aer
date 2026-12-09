@@ -1,11 +1,10 @@
 #include <set>
 
 #include "aer/renderer/render_context.h"
-#include "aer/shaders/material/interop.h" // for kAttribLocation_*
 
-#include "aer/backend/swapchain_interface.h" //
 #include "aer/platform/file_reader.h"
-#include "aer/scene/image_data.h" // ~
+#include "aer/backend/swapchain_interface.h"  //
+#include "aer/assets/types/image_data.h"      // ~
 
 /* -------------------------------------------------------------------------- */
 
@@ -964,7 +963,7 @@ bool RenderContext::loadImage2D(
 ) const {
   bool const is_hdr{ stbi_is_hdr(filename.data()) != 0 };
 
-  scene::ImageData image_data{};
+  assets::ImageData image_data{};
 
   /* Load an image into host memory. */
   {

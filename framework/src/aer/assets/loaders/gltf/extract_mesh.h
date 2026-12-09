@@ -7,7 +7,7 @@
 
 #include "aer/core/math/math.h"
 #include "aer/core/geometry.h"
-#include "aer/scene/mesh.h"
+#include "aer/assets/types/mesh.h"
 
 #include "aer/shaders/vertex_layout.h"
 #include "aer/shaders/skinning_layout.h"
@@ -23,7 +23,7 @@ bool IsPrimitiveSupported(cgltf_primitive const& prim, bool restructure);
 bool AppendPrimitiveIndices(
   cgltf_primitive const& prim,
   bool force32,
-  scene::Mesh& mesh,
+  assets::Mesh& mesh,
   Geometry::Primitive& primitive
 );
 
@@ -35,7 +35,7 @@ bool AppendPrimitiveRestructured(
   bool force32,
   std::vector<VertexLayout>& vertices,   // scratch
   std::vector<SkinningLayout>& skin_vertices, // scratch
-  scene::Mesh& mesh,
+  assets::Mesh& mesh,
   Geometry::Primitive& primitive
 );
 
@@ -44,7 +44,7 @@ bool AppendPrimitiveRestructured(
 // Primitive attributes are copied as is, the layout of the first primitive is shared.
 bool AppendPrimitiveRaw(
   cgltf_primitive const& prim,
-  scene::Mesh& mesh,
+  assets::Mesh& mesh,
   Geometry::Primitive& primitive
 );
 

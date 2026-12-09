@@ -54,7 +54,7 @@ class PBRMetallicRoughnessFx final : public TMaterialFx<PBRMetallicRoughnessMate
   }
 
  private:
-  ShaderMaterial convertMaterialProxy(scene::MaterialProxy const& proxy) const final {
+  ShaderMaterial convertMaterialProxy(assets::MaterialProxy const& proxy) const final {
     return {
       .emissive_factor = proxy.emissive_factor,
       .emissive_texture_id = proxy.bindings.emissive,

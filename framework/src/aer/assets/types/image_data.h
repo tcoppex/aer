@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_IMAGE_DATA_H_
-#define AER_SCENE_IMAGE_DATA_H_
+#ifndef AER_ASSETS_TYPES_IMAGE_DATA_H_
+#define AER_ASSETS_TYPES_IMAGE_DATA_H_
 
 #ifdef __clang__
 #pragma clang diagnostic push
@@ -29,7 +29,7 @@ extern "C" {
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
 
-namespace scene {
+namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
@@ -169,6 +169,6 @@ struct ImageData {
 
 /* -------------------------------------------------------------------------- */
 
-}  // namespace scene
+}  // namespace "assets"
 
-#endif // AER_SCENE_IMAGE_DATA_H_
+#endif // AER_ASSETS_TYPES_IMAGE_DATA_H_

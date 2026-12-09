@@ -1,9 +1,9 @@
-#ifndef AER_SCENE_MATERIAL_H_
-#define AER_SCENE_MATERIAL_H_
+#ifndef AER_ASSETS_TYPES_MATERIAL_H_
+#define AER_ASSETS_TYPES_MATERIAL_H_
 
 #include "aer/core/common.h"
 
-namespace scene {
+namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
@@ -85,6 +85,6 @@ struct MaterialRef {
 
 /* -------------------------------------------------------------------------- */
 
-}  // namespace scene
+} // namespace "assets"
 
-#endif // AER_SCENE_MATERIAL_H_
+#endif // AER_ASSETS_TYPES_MATERIAL_H_

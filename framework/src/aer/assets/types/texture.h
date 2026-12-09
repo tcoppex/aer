@@ -1,9 +1,9 @@
-#ifndef AER_SCENE_TEXTURE_H_
-#define AER_SCENE_TEXTURE_H_
+#ifndef AER_ASSETS_TYPES_TEXTURE_H_
+#define AER_ASSETS_TYPES_TEXTURE_H_
 
-#include "aer/scene/sampler.h"
+#include "aer/assets/types/sampler.h"
 
-namespace scene {
+namespace assets {
 
 /* -------------------------------------------------------------------------- */
 
@@ -30,6 +30,6 @@ struct Texture {
 
 /* -------------------------------------------------------------------------- */
 
-}  // namespace scene
+}  // namespace assets
 
-#endif // AER_SCENE_TEXTURE_H_
+#endif // AER_ASSETS_TYPES_TEXTURE_H_

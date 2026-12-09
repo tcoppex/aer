@@ -7,14 +7,14 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/scene/mesh.h"
+#include "aer/assets/types/mesh.h"
 #include "aer/scene/text/font.h"
 
 namespace scene {
 
 /* -------------------------------------------------------------------------- */
 
-class FontMesh : public Mesh {
+class FontMesh : public assets::Mesh {
  public:
   struct GlyphInfo {
     uint32_t primitive_index{};

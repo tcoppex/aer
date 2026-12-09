@@ -9,7 +9,7 @@
 
 #include "aer/backend/types.h"  //~ for backend::Image
 #include "aer/core/geometry.h"
-#include "aer/scene/image_data.h"
+#include "aer/assets/types/image_data.h"
 #include "aer/renderer/resources/device_asset.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
 
@@ -76,7 +76,7 @@ class GpuPool : public assets::AssetUploader {
 
  private:
   bool uploadImages(
-    std::span<scene::ImageData const> images,
+    std::span<assets::ImageData const> images,
     std::vector<uint32_t>& out_slots,        // per host image, kInvalidIndexU32 if unusable
     std::vector<uint32_t>& owned_slots       // appended: slots to free on release
   );
@@ -90,7 +90,7 @@ class GpuPool : public assets::AssetUploader {
   void writeTextureDescriptor(
     uint32_t texture_slot,
     uint32_t image_slot,
-    scene::Sampler const& sampler
+    assets::Sampler const& sampler
   );
 
   void buildBLAS(DeviceAsset&);
@@ -117,7 +117,7 @@ class GpuPool : public assets::AssetUploader {
   // (wip)
   std::vector<uint32_t> free_images_{};
   VmaVirtualAllocation default_texture_alloc_{};
-  scene::MaterialProxy::TextureBinding default_binding_{};
+  assets::MaterialProxy::TextureBinding default_binding_{};
   uint32_t fallback_image_slot_{}; // white 1x1
 
   struct Slot {

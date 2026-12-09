@@ -12,28 +12,28 @@
 
 namespace {
 
-scene::Sampler ExtractSampler(cgltf_sampler const* s) {
-  return s ? scene::Sampler(ConvertSamplerInfo(*s)) : scene::Sampler{};
+assets::Sampler ExtractSampler(cgltf_sampler const* s) {
+  return s ? assets::Sampler(ConvertSamplerInfo(*s)) : assets::Sampler{};
 }
 
 // ---------------------------------
 
-scene::MaterialModel GetMaterialModel(cgltf_material const& mat) {
+assets::MaterialModel GetMaterialModel(cgltf_material const& mat) {
   if (mat.unlit) {
-    return scene::MaterialModel::Unlit;
+    return assets::MaterialModel::Unlit;
   } else if (mat.has_pbr_metallic_roughness) {
-    return scene::MaterialModel::PBRMetallicRoughness;
+    return assets::MaterialModel::PBRMetallicRoughness;
   }
-  return scene::MaterialModel::Unknown;
+  return assets::MaterialModel::Unknown;
 }
 
-scene::MaterialStates GetMaterialStates(cgltf_material const& mat) {
-  return scene::MaterialStates{
+assets::MaterialStates GetMaterialStates(cgltf_material const& mat) {
+  return assets::MaterialStates{
     .alpha_mode = (mat.alpha_mode == cgltf_alpha_mode_opaque) ?
-        scene::MaterialStates::AlphaMode::Opaque
+        assets::MaterialStates::AlphaMode::Opaque
       : (mat.alpha_mode == cgltf_alpha_mode_blend) ?
-        scene::MaterialStates::AlphaMode::Blend
-      : scene::MaterialStates::AlphaMode::Mask
+        assets::MaterialStates::AlphaMode::Blend
+      : assets::MaterialStates::AlphaMode::Mask
       ,
   };
 }
@@ -109,7 +109,7 @@ namespace internal::gltf_loader {
 
 void ExtractImages(
   cgltf_data const* data,
-  std::vector<scene::ImageData>& images
+  std::vector<assets::ImageData>& images
 ) {
   // One ImageData per glTF image, so image index == glTF index.
   // asyncLoad captures `this`: the vector must never reallocate afterwards.
@@ -181,7 +181,7 @@ void ExtractImages(
 
 void ExtractTextures(
   cgltf_data const* data,
-  std::vector<scene::Texture>& textures
+  std::vector<assets::Texture>& textures
 ) {
   for (cgltf_size i = 0; i < data->textures_count; ++i) {
     cgltf_texture const& tex = data->textures[i];
@@ -201,10 +201,10 @@ void ExtractTextures(
 
 void ExtractMaterials(
   cgltf_data const* data,
-  std::vector<scene::ImageData>& images,
-  std::vector<scene::Texture> const& textures,
-  std::vector<scene::MaterialProxy>& proxies,
-  std::vector<scene::MaterialRef>& refs
+  std::vector<assets::ImageData>& images,
+  std::vector<assets::Texture> const& textures,
+  std::vector<assets::MaterialProxy>& proxies,
+  std::vector<assets::MaterialRef>& refs
 ) {
   // Sentinel when the slot is unset OR its image is unusable;
   auto get_texture = [&](cgltf_texture_view const& view) -> uint32_t {
@@ -227,9 +227,9 @@ void ExtractMaterials(
     return index;
   };
 
-  auto push = [&](scene::MaterialProxy proxy,
-                  scene::MaterialModel model,
-                  scene::MaterialStates states) {
+  auto push = [&](assets::MaterialProxy proxy,
+                  assets::MaterialModel model,
+                  assets::MaterialStates states) {
     refs.push_back({
       .model = model,
       .states = states,
@@ -243,11 +243,11 @@ void ExtractMaterials(
     auto const& pbr = mat.pbr_metallic_roughness;
 
     auto const model = GetMaterialModel(mat);
-    if (model == scene::MaterialModel::Unknown) {
+    if (model == assets::MaterialModel::Unknown) {
       LOGW("[GLTF] Material {} has unsupported material type.", uint32_t(i));
     }
 
-    scene::MaterialProxy proxy{
+    assets::MaterialProxy proxy{
       .bindings = {
         .basecolor          = get_color_texture(pbr.base_color_texture),
         .normal             = get_texture(mat.normal_texture),
@@ -272,14 +272,14 @@ void ExtractMaterials(
 
   // Default material (glTF spec) for primitives without one: always last.
   {
-    scene::MaterialProxy proxy{
+    assets::MaterialProxy proxy{
       .pbr_mr = {
         .basecolor_factor = vec4(1.0f),
         .metallic_factor  = 1.0f,
         .roughness_factor = 1.0f,
       }
     };
-    push(std::move(proxy), scene::MaterialModel::PBRMetallicRoughness, {});
+    push(std::move(proxy), assets::MaterialModel::PBRMetallicRoughness, {});
   }
 }
 
@@ -290,7 +290,7 @@ std::vector<uint32_t> ExtractMeshes(
   cgltf_data const* data,
   uint32_t default_material,
   assets::LoadOptions const& opts,
-  std::vector<scene::Mesh>& meshes
+  std::vector<assets::Mesh>& meshes
 ) {
   bool const restructure = !opts.keep_raw_attributes;
   bool const force32     = !opts.keep_indexing_format;
@@ -305,7 +305,7 @@ std::vector<uint32_t> ExtractMeshes(
   for (cgltf_size mesh_id = 0; mesh_id < data->meshes_count; ++mesh_id) {
     cgltf_mesh const& gl_mesh = data->meshes[mesh_id];
 
-    scene::Mesh mesh{};
+    assets::Mesh mesh{};
     if (restructure) {
       mesh.set_attributes(VertexLayout::GetAttributeInfoMap()); //
       mesh.set_topology(Geometry::Topology::TriangleList);
