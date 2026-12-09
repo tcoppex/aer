@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_TARGETS_RENDER_TARGET_H_
-#define AER_RENDERER_TARGETS_RENDER_TARGET_H_
+#ifndef AER_RENDERER_RENDER_TARGET_H_
+#define AER_RENDERER_RENDER_TARGET_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -154,4 +154,4 @@ class RenderTarget : public backend::RTInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_TARGETS_RENDER_TARGET_H_
+#endif // AER_RENDERER_RENDER_TARGET_H_

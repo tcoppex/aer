@@ -6,7 +6,7 @@
 #include "aer/core/common.h"
 #include "aer/backend/context.h"
 
-#include "aer/renderer/targets/render_target.h"
+#include "aer/renderer/render_target.h"
 #include "aer/renderer/resources/frame_resources.h"
 #include "aer/renderer/resources/sampler_pool.h"
 #include "aer/renderer/resources/descriptor_registry.h" //
