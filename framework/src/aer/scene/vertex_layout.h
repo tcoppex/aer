@@ -1,7 +1,7 @@
 #pragma once
 
 #include "aer/core/math/math.h"
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 
 namespace material_shader_interop {
 #include "aer/shaders/material/interop.h"

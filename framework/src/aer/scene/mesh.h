@@ -3,7 +3,7 @@
 
 #include <vector>
 
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 
 namespace scene {
 

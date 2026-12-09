@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_GEOMETRY_H_
-#define AER_SCENE_GEOMETRY_H_
+#ifndef AER_CORE_GEOMETRY_H_
+#define AER_CORE_GEOMETRY_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -259,4 +259,4 @@ class Geometry {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_GEOMETRY_H_
+#endif // AER_CORE_GEOMETRY_H_

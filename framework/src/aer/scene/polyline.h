@@ -2,7 +2,7 @@
 #define AER_SCENE_POLYLINE_H_
 
 #include "aer/core/common.h"
-#include "aer/scene/geometry.h" // (for Geometry::AttributeInfo)
+#include "aer/core/geometry.h" // (for Geometry::AttributeInfo)
 
 namespace scene {
 

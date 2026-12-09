@@ -9,7 +9,7 @@
 #include "aer/application.h"
 #include "aer/core/enum_array.h"
 
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 #include "aer/renderer/resources/mesh_utils.h"
 
 namespace shader_interop {
