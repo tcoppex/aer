@@ -5,7 +5,7 @@
 
 #include "aer/core/common.h"
 #include "aer/backend/types.h"  //~ for DrawDescriptor, AccelerationStructure
-#include "aer/assets/types/material.h"
+#include "aer/assets/types/material_ref.h" //~ for assets::MaterialStates
 
 class MaterialFx;
 
