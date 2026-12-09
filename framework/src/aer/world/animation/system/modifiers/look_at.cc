@@ -36,7 +36,7 @@ bool RotateJointWorld(Hierarchy& scene, entt::entity e, quat const& delta) {
 }
 
 [[nodiscard]]
-std::unique_ptr<LookAt> ResolveLookAt(Skeleton const& skeleton, LookAt::Desc const& desc) {
+std::unique_ptr<LookAt> ResolveLookAt(assets::Skeleton const& skeleton, LookAt::Desc const& desc) {
   uint32_t const head = skeleton.findJoint(std::string{desc.head});
   if (head == kInvalidIndexU32) {
     return nullptr;

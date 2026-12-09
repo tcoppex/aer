@@ -18,7 +18,7 @@ using namespace detail;
 namespace {
 
 [[nodiscard]]
-bool IsAncestor(Skeleton const& skeleton, uint32_t ancestor, uint32_t joint) {
+bool IsAncestor(assets::Skeleton const& skeleton, uint32_t ancestor, uint32_t joint) {
   for (size_t i = 0u; i < skeleton.parents.size(); ++i) {
     joint = ParentOf(skeleton, joint);
     if (joint == kInvalidIndexU32) {

@@ -74,7 +74,7 @@ quat WorldDeltaToLocal(quat const& parent_world, quat const& delta, quat const& 
 
 // ----------------------------------------------------------------------------
 
-uint32_t ParentOf(Skeleton const& skeleton, uint32_t joint) {
+uint32_t ParentOf(assets::Skeleton const& skeleton, uint32_t joint) {
   return (joint < skeleton.parents.size()) ? skeleton.parents[joint]
                                            : kInvalidIndexU32;
 }
@@ -116,7 +116,7 @@ void StartMotion(
 void StartClip(
   Animator& animator,
   PoseCache& cache,
-  Skeleton const& skeleton,
+  assets::Skeleton const& skeleton,
   uint32_t clip,
   bool loop,
   float fade_duration
