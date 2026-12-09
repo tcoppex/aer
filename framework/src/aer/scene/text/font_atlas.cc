@@ -202,7 +202,7 @@ bool FontAtlas::LoadOrGenerate(
   if (!font.load(font_file)) {
     return false;
   }
-  font.generateGlyphs(corpus, scene::Polyline::kDefaultCurveResolution);
+  font.generateGlyphs(corpus, Polyline::kDefaultCurveResolution);
   if (!out.generate(font, corpus, params)) {
     return false;
   }

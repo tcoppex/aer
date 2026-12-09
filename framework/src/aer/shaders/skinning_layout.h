@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 
 namespace skinning_shader_interop {
 #include "aer/shaders/skinning/interop.h"

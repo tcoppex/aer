@@ -645,7 +645,7 @@ class SampleApp final : public Application {
     vec3f clearColor{1.0, 0.78f, 0.29f};
 
     // Mesh.
-    int32_t fontCurveResolution{scene::Polyline::kDefaultCurveResolution};
+    int32_t fontCurveResolution{Polyline::kDefaultCurveResolution};
     float extrusionDepth{};
 
     // MSDF.

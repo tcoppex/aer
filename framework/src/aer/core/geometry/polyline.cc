@@ -1,8 +1,6 @@
-#include "aer/scene/polyline.h"
+#include "aer/core/geometry/polyline.h"
 
 #include <algorithm>
-
-namespace scene {
 
 /* -------------------------------------------------------------------------- */
 
@@ -70,5 +68,3 @@ void Polyline::reverseOrientation() noexcept {
 }
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "aer"

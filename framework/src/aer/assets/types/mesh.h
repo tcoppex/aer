@@ -3,7 +3,7 @@
 
 #include <vector>
 
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 
 namespace assets {
 

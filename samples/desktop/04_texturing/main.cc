@@ -7,7 +7,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 #include "aer/renderer/resources/mesh_utils.h" // for GetPipelineVertexBufferDescriptors
 
 namespace shader_interop {

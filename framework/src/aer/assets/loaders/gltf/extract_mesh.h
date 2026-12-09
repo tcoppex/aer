@@ -6,7 +6,7 @@
 #include "aer/assets/loaders/gltf/cgltf_wrapper.h"
 
 #include "aer/core/math/math.h"
-#include "aer/core/geometry.h"
+#include "aer/core/geometry/geometry.h"
 #include "aer/assets/types/mesh.h"
 
 #include "aer/shaders/vertex_layout.h"
