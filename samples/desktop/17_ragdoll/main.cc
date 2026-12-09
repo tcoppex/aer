@@ -11,14 +11,14 @@
 #include <algorithm>
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
-#include "aer/core/events.h"
+#include "aer/core/camera/arcball_controller.h"
+#include "aer/core/input/events.h"
 
-#include "aer/scene/asset.h"
-#include "aer/ecs/animation/animation_system.h"
-#include "aer/ecs/physics/physics_components.h"
-#include "aer/ecs/ragdoll/ragdoll_components.h"
-#include "aer/ecs/ragdoll/ragdoll_system.h"
+#include "aer/assets/asset.h"
+#include "aer/world/animation/system/animation_system.h"
+#include "aer/world/physics/system/physics_components.h"
+#include "aer/world/ragdoll/ragdoll_components.h"
+#include "aer/world/ragdoll/ragdoll_system.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -130,12 +130,12 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
 
     /* The bodies are drawn over the mesh. */
-    renderer_.physics().debug().enabled = false;
+    physics_system().debug().enabled = false;
 
     createFloor();
 
-    ball_asset_ = renderer_.gpu_pool().uploadAsset(
-      scene::CreateNamedMeshAsset("ball", BuildBallMesh(), MakeLook(
+    ball_asset_ = assets_.addAsset(
+      assets::CreateNamedMeshAsset("ball", BuildBallMesh(), MakeLook(
         lina::to_linear_channel(0.85f),
         lina::to_linear_channel(0.16f),
         lina::to_linear_channel(0.22f),
@@ -148,7 +148,7 @@ class SampleApp final : public Application {
 
   void update(float const dt) final {
     if (Events::Get().keyPressed(Key_R)) {
-      auto& ragdoll = renderer_.ragdoll();
+      auto& ragdoll = ragdoll_system();
       if (!ragdoll.isActive(character_)) {
         ragdoll.activate(character_);
       } else {
@@ -166,16 +166,16 @@ class SampleApp final : public Application {
   }
 
   void buildUI() final {
-    auto& physics = renderer_.physics();
+    auto& physics = physics_system();
     auto& debug = physics.debug();
-    auto& animation = renderer_.animation();
+    auto& animation = animation_system();
 
     ImGui::Begin("Settings");
     {
       ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
 
       auto const& stats = physics.stats();
-      ImGui::Text("Bodies: %u (active %u)", physics.world().body_count(), stats.active_bodies);
+      ImGui::Text("Bodies: %u (active %u)", physics.simulation().body_count(), stats.active_bodies);
       ImGui::Text("Steps: %u | %.2f ms (peak %.2f)", stats.steps, stats.update_ms, stats.update_peak_ms);
       ImGui::Text("Write back: %.2f ms", stats.writeback_ms);
       ImGui::Text("Debug draw: %.2f ms | %u lines", stats.debug_ms, stats.debug_lines);
@@ -205,7 +205,7 @@ class SampleApp final : public Application {
 
       ImGui::SeparatorText("Ragdoll");
       {
-        auto &ragdoll = renderer_.ragdoll();
+        auto &ragdoll = ragdoll_system();
         bool bodies = hasRagdoll();
 
         if (ImGui::Checkbox("Bodies", &bodies)) {
@@ -215,7 +215,7 @@ class SampleApp final : public Application {
             ragdoll.destroy(character_);
           }
         }
-        ImGui::Text("Physics bodies: %u", physics.world().body_count());
+        ImGui::Text("Physics bodies: %u", physics.simulation().body_count());
 
         if (ImGui::SliderFloat("Radius scale", &radius_scale_, 0.5f, 1.5f, "%.2f") && hasRagdoll()) {
           resetRagdoll();
@@ -259,8 +259,8 @@ class SampleApp final : public Application {
     using namespace ecs::component;
 
     auto const floorSize = vec3(kFloorHalfSize, 0.1f, kFloorHalfSize);
-    auto const ah = renderer_.gpu_pool().uploadAsset(
-      scene::CreateNamedMeshAsset("floor",
+    auto const ah = assets_.addAsset(
+      assets::CreateNamedMeshAsset("floor",
         BuildFloorMesh(floorSize),
         MakeLook(0.30f, 0.33f, 0.37f, 0.9f)
       )
@@ -270,12 +270,12 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto const e = renderer_.createInstance(ah);
+    auto const e = assets_.createInstance(ah);
     if (e == entt::null) {
       return;
     }
 
-    auto& hierarchy = renderer_.scene();
+    auto& hierarchy = scene_hierarchy();
     hierarchy.registry.emplace<Collider>(e, Collider{
       .shape = physics::BoxShape{floorSize},
       .friction = 0.6f,
@@ -289,15 +289,15 @@ class SampleApp final : public Application {
     if (!ball_asset_.valid()) {
       return;
     }
-    auto const e = renderer_.createInstance(ball_asset_);
+    auto const e = assets_.createInstance(ball_asset_);
     if (e == entt::null) {
       return;
     }
 
-    auto const& view = camera_.transform();
-    vec3 const direction = view.direction();
+    auto const& M = camera_.matrices();
+    vec3 const direction = M.direction();
 
-    auto& hierarchy = renderer_.scene();
+    auto& hierarchy = scene_hierarchy();
     hierarchy.registry.emplace<Collider>(e, Collider{
       .shape = physics::SphereShape{kBallRadius},
       .friction = 0.6f,
@@ -307,18 +307,18 @@ class SampleApp final : public Application {
       .density = 2000.0f,
       .linear_velocity = shoot_speed_ * direction,
     });
-    hierarchy.get<Transform>(e).translation = view.position() + 1.0f * direction;
+    hierarchy.get<Transform>(e).translation = M.position() + 1.0f * direction;
 
     balls_.push_back(e);
     if (balls_.size() > kMaxBalls) {
-      renderer_.destroyInstance(balls_.front());
+      assets_.destroyInstance(balls_.front());
       balls_.erase(balls_.begin());
     }
   }
 
   void clearBalls() {
     for (auto const e : balls_) {
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
     }
     balls_.clear();
   }
@@ -331,14 +331,14 @@ class SampleApp final : public Application {
   void activateOnBallHit(float dt) {
     using namespace ecs::component;
 
-    auto& registry = renderer_.scene().registry;
-    auto& ragdoll = renderer_.ragdoll();
+    auto& registry = scene_hierarchy().registry;
+    auto& ragdoll = ragdoll_system();
     if (!hasRagdoll() || ragdoll.isActive(character_)) {
       return;
     }
 
-    auto const& world = renderer_.physics().world();
-    float const look_ahead = std::max(dt, physics::WorldSettings{}.fixed_timestep);
+    auto const& world = physics_system().simulation();
+    float const look_ahead = std::max(dt, physics::SimulationSettings{}.fixed_timestep);
 
     // The bodies of a ragdoll carry their instance as user data.
     auto const owner = static_cast<uint64_t>(entt::to_integral(character_));
@@ -366,33 +366,33 @@ class SampleApp final : public Application {
   }
 
   void removeFallenBalls() {
-    auto& hierarchy = renderer_.scene();
+    auto& hierarchy = scene_hierarchy();
     std::erase_if(balls_, [&](entt::entity e) {
       if (hierarchy.get<ecs::component::Transform>(e).translation.y >= kKillHeight) {
         return false;
       }
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
       return true;
     });
   }
 
   void play() {
-    renderer_.animation().play(character_, clip_names_[clip_], true, kClipFade);
+    animation_system().play(character_, clip_names_[clip_], true, kClipFade);
   }
 
 
   bool createCharacter() {
-    asset_ = renderer_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
+    asset_ = assets_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
     if (!asset_.valid()) {
       return false;
     }
 
-    character_ = renderer_.createInstance(asset_);
+    character_ = assets_.createInstance(asset_);
     if (character_ == entt::null) {
       return false;
     }
 
-    clip_names_ = renderer_.animation().clipNames(character_);
+    clip_names_ = animation_system().clipNames(character_);
     if (!clip_names_.empty()) {
       clip_ = static_cast<int>(std::min(kDefaultClip, clip_names_.size() - 1u));
       play();
@@ -404,19 +404,19 @@ class SampleApp final : public Application {
 
   void createRagdoll() {
     auto const bones = MakeBones(radius_scale_);
-    if (!renderer_.ragdoll().create(character_, bones)) {
+    if (!ragdoll_system().create(character_, bones)) {
       LOGW("the ragdoll could not be created.");
     }
   }
 
   void resetRagdoll() {
-    renderer_.ragdoll().destroy(character_);
+    ragdoll_system().destroy(character_);
     createRagdoll();
     clearBalls();
   }
 
   bool hasRagdoll() {
-    return renderer_.scene().registry.all_of<ecs::component::Ragdoll>(character_);
+    return scene_hierarchy().registry.all_of<ecs::component::Ragdoll>(character_);
   }
 
  private:

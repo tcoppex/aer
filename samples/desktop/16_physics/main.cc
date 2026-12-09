@@ -20,10 +20,10 @@
 #include <vector>
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 
-#include "aer/scene/asset.h"
-#include "aer/ecs/physics/physics_components.h"
+#include "aer/assets/asset.h"
+#include "aer/world/physics/system/physics_components.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -78,7 +78,7 @@ class SampleApp final : public Application {
     renderer_.setSkybox(ASSETS_DIR "textures/qwantani_dusk_2_puresky_2k.hdr");
 
     /* Bodies are drawn as meshes, the physics debug overlay stays on top. */
-    renderer_.physics().debug().enabled = true;
+    physics_system().debug().enabled = true;
 
     createStaticScene();
     spawnStack();
@@ -87,7 +87,7 @@ class SampleApp final : public Application {
   }
 
   void buildUI() final {
-    auto& physics = renderer_.physics();
+    auto& physics = physics_system();
     auto& debug = physics.debug();
 
     ImGui::Begin("Settings");
@@ -95,7 +95,7 @@ class SampleApp final : public Application {
       ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
       
       auto const& stats = physics.stats();
-      ImGui::Text("Bodies: %u (active %u)", physics.world().body_count(), stats.active_bodies);
+      ImGui::Text("Bodies: %u (active %u)", physics.simulation().body_count(), stats.active_bodies);
       ImGui::Text("Steps: %u | %.2f ms (peak %.2f)", stats.steps, stats.update_ms, stats.update_peak_ms);
       ImGui::Text("Write back: %.2f ms", stats.writeback_ms);
       ImGui::Text("Debug draw: %.2f ms | %u lines", stats.debug_ms, stats.debug_lines);
@@ -214,8 +214,8 @@ class SampleApp final : public Application {
 
     auto it = shape_assets_.find(key);
     if (it == shape_assets_.end()) {
-      auto const ah = renderer_.gpu_pool().uploadAsset(
-        scene::CreateNamedMeshAsset("shape", BuildShapeMesh(shape), material)
+      auto const ah = assets_.addAsset(
+        assets::CreateNamedMeshAsset("shape", BuildShapeMesh(shape), material)
       );
       if (!ah.valid()) {
         LOGW("instantiateShape: invalid asset handle");
@@ -223,7 +223,7 @@ class SampleApp final : public Application {
       }
       it = shape_assets_.emplace(key, ah).first;
     }
-    return renderer_.createInstance(it->second);
+    return assets_.createInstance(it->second);
   }
 
   /* A static body: a Collider on an instance root, no RigidBody. */
@@ -241,7 +241,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto& scene = renderer_.scene();
+    auto& scene = scene_hierarchy();
     scene.registry.emplace<Collider>(e, Collider{
       .shape = shape,
       .friction = friction,
@@ -296,12 +296,12 @@ class SampleApp final : public Application {
   }
 
   void shoot() {
-    auto const& view = camera_.transform();
-    vec3 const direction = view.direction();
+    auto const& M = camera_.matrices();
+    vec3 const direction = M.direction();
 
     spawn(
       physics::SphereShape{0.2f},
-      view.position() + 1.0f * direction,
+      M.position() + 1.0f * direction,
       quat{lina::identity},
       shoot_speed_ * direction,
       BallLook(),
@@ -329,7 +329,7 @@ class SampleApp final : public Application {
       return;
     }
 
-    auto& scene = renderer_.scene();
+    auto& scene = scene_hierarchy();
     scene.registry.emplace<Collider>(e, Collider{
       .shape = shape,
       .friction = friction_,
@@ -349,7 +349,7 @@ class SampleApp final : public Application {
 
   void clearBodies() {
     for (auto const e : bodies_) {
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
     }
     bodies_.clear();
     stacks_ = 0;
@@ -358,13 +358,13 @@ class SampleApp final : public Application {
   /* Destroying the instance destroys its body. */
   void removeFallenBodies() {
     using namespace ecs::component;
-    auto& scene = renderer_.scene();
+    auto& scene = scene_hierarchy();
 
     std::erase_if(bodies_, [&](entt::entity e) {
       if (scene.get<Transform>(e).translation.y >= kKillHeight) {
         return false;
       }
-      renderer_.destroyInstance(e);
+      assets_.destroyInstance(e);
       return true;
     });
   }

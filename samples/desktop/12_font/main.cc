@@ -14,12 +14,12 @@
 #include "utf8/cpp20.h"
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 
 #include "aer/scene/text/font.h"
 #include "aer/scene/text/font_mesh.h"
 #include "aer/scene/text/font_atlas.h"
-#include "aer/renderer/vertex_layout.h"
+#include "aer/renderer/resources/mesh_utils.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"
@@ -165,7 +165,7 @@ class SampleApp final : public Application {
       .vertex = {
         .module = shader.handle,
         .entryPoint = "vertexMain",
-        .buffers = mesh.createPipelineVertexBufferDescriptors({
+        .buffers = CreatePipelineVertexBufferDescriptors(mesh, {
           { Geometry::AttributeType::Position, shader_interop::kAttribLocation_Position },
         }),
       },
@@ -188,7 +188,7 @@ class SampleApp final : public Application {
         .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
       },
       .primitive = {
-        .topology = mesh.vk_primitive_topology(),
+        .topology = ToVkPrimitiveTopology(mesh.topology()),
         .cullMode = VK_CULL_MODE_BACK_BIT,
       }
     });
@@ -393,10 +393,10 @@ class SampleApp final : public Application {
 
     updateResources();
 
-    auto const& C = camera_.transform();
+    auto const& M = camera_.matrices();
     host_data_.camera = {
-      .viewMatrix = C.view,
-      .projectionMatrix = C.projection,
+      .viewMatrix       = M.view,
+      .projectionMatrix = M.projection,
     };
     host_data_.fillColor = vec4(ui_.fillColor, 1.0f);
     host_data_.outlineColor = vec4(ui_.outlineColor, 1.0f);
@@ -485,7 +485,7 @@ class SampleApp final : public Application {
           vertex_buffer_, 0u, prim.bufferOffsets.at(Geometry::AttributeType::Position)
         );
         if (prim.indexCount > 0u) {
-          pass.bindIndexBuffer(index_buffer_, font_mesh_.vk_index_type(), prim.indexOffset);
+          pass.bindIndexBuffer(index_buffer_, ToVkIndexType(font_mesh_.index_format()), prim.indexOffset);
           pass.drawIndexed(prim.indexCount);
         } else {
           pass.draw(prim.vertexCount);

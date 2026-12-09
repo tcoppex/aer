@@ -6,8 +6,6 @@
 #include "msdfgen.h"
 #include "stb/stb_image.h"
 
-#include "aer/core/utils.h"
-
 // (only bake on desktop)
 #if !defined(ANDROID)
 #include <fstream>
@@ -15,6 +13,9 @@
 #define STBIW_STATIC
 #include "stb/stb_image_write.h"
 #endif
+
+#include "aer/platform/file_reader.h"
+
 namespace scene {
 
 /* -------------------------------------------------------------------------- */
@@ -168,7 +169,7 @@ bool FontAtlas::LoadOrGenerate(
 
 #if !defined(ANDROID)
   std::vector<uint8_t> font_bytes;
-  bool const has_font = utils::FileReader::Read(font_file, font_bytes);
+  bool const has_font = FileReader::Read(font_file, font_bytes);
   uint64_t const font_hash = has_font
     ? Fnv1a(kFnvOffset, font_bytes.data(), font_bytes.size())
     : 0ull;
@@ -178,7 +179,7 @@ bool FontAtlas::LoadOrGenerate(
 #endif
 
   std::vector<uint8_t> baked;
-  if (utils::FileReader::Read(cache_file, baked)) {
+  if (FileReader::Read(cache_file, baked)) {
     uint64_t baked_font_hash = 0ull;
     if (out.load(baked, key, &baked_font_hash)
      && (!has_font || baked_font_hash == font_hash)) {

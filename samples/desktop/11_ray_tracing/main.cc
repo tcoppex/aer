@@ -7,7 +7,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 
 #include "aer/renderer/fx/postprocess/ray_tracing/ray_tracing_fx.h"
 
@@ -231,7 +231,7 @@ class SampleApp final : public Application {
     ray_tracing_fx_.setup(renderer_.surface_size());
 
     /* Load a glTF Scene. */
-    root_ = renderer_.load(ASSETS_DIR "models/CornellBox-Original.gltf");
+    root_ = assets_.load(ASSETS_DIR "models/CornellBox-Original.gltf");
     if (root_ == entt::null) {
       return false;
     }
@@ -242,7 +242,7 @@ class SampleApp final : public Application {
   void release() final {
     ray_tracing_fx_.release();
     if (root_ != entt::null) {
-      renderer_.destroyInstance(root_);
+      assets_.destroyInstance(root_);
       root_ = entt::null;
     }
   }

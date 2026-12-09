@@ -1,5 +1,5 @@
 #include "aer/application.h"
-#include "aer/core/events.h"
+#include "aer/core/input/events.h"
 #include "aer/platform/window.h"
 
 /* -------------------------------------------------------------------------- */
@@ -89,7 +89,7 @@ bool Application::presetup(AppData_t app_data) {
   {
     Logger::Initialize();
     Events::Initialize();
-    scene::IntializeAssetLoaders();
+    assets::InitializeLoaders();
   }
 
   LOGD("--- Framework Setup ---");
@@ -146,7 +146,7 @@ bool Application::presetup(AppData_t app_data) {
 
   // ---------------------------------------
 
-  // Complete OpenXR setup (Controllers & Spaces).
+  /* Complete OpenXR setup (Controllers & Spaces). */
   if (xr_) {
     if (!xr_->completeSetup(camera_)) {
       LOGE("OpenXR initialization completion fails.");
@@ -154,11 +154,19 @@ bool Application::presetup(AppData_t app_data) {
     }
   }
 
+  /* World simulation handlers. */
+  if (! world_.setup()) {
+    LOGE("World managers failed to initialized.");
+    return false;
+  }
+
   /* Default Renderer. */
   if (!renderer_.init(context_, &swapchain_interface_)) {
     LOGE("Renderer failed to initialized.");
     return false;
   }
+
+  assets_.init(world_.scene(), renderer_.uploader());
 
   /* User Interface. */
   if (ui_ = std::make_unique<UIController>(); !ui_ || !ui_->init(renderer_, *wm_)) {
@@ -268,10 +276,40 @@ void Application::updateInternal() noexcept {
     }
   }
 
-  /* Application. */
   update(dt);
-  renderer_.update(camera_, elapsed_time());
+
+  /* Internal Systems. */
+  assets_.update(frame_time_);
+  world_.update(frame_time_);
+  renderer_.update(camera_, scene_hierarchy(), frame_time_);
+  submitPhysicsDebugDraw();
+
   lateUpdate(dt);
+}
+
+// ----------------------------------------------------------------------------
+
+void Application::submitPhysicsDebugDraw() {
+  auto& ph = world_.physics();
+  auto const& options = ph.debug();
+  if (!options.enabled) {
+    ph.set_debug_stats(0.0f, 0u);
+    return;
+  }
+
+  auto& dd = renderer_.debug_draw();
+  auto const depth = options.depth_test ? DebugDraw::Depth::On : DebugDraw::Depth::Off;
+
+  uint32_t lines = 0u;
+  auto const t0 = physics::Clock::now();
+  world_.submitDebugDraw(
+    camera_.matrices().position(),
+    [&](vec3 const& a, vec3 const& b, vec3 const& color) {
+      ++lines;
+      dd.line(a, b, color, options.line_width, depth);
+    }
+  );
+  ph.set_debug_stats(physics::ElapsedMs(t0), lines);
 }
 
 // ----------------------------------------------------------------------------
@@ -396,8 +434,14 @@ void Application::shutdown() {
     ui_.reset();
   }
 
+  LOGD("> Assets");
+  assets_.release();
+
   LOGD("> Renderer");
   renderer_.release();
+
+  LOGD("> World");
+  world_.release();
 
   if (xr_) {
     LOGD("> OpenXR");

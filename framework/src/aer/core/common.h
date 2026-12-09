@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "aer/core/defs.h"
+#include "aer/core/math/math.h"
 #include "aer/core/logger.h" //
 
 /* -------------------------------------------------------------------------- */

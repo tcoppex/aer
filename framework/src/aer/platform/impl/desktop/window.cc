@@ -3,7 +3,7 @@
 #endif
 
 #include "aer/platform/impl/desktop/window.h"
-#include "aer/core/events.h"
+#include "aer/core/input/events.h"
 #include "aer/core/logger.h"
 
 /* -------------------------------------------------------------------------- */

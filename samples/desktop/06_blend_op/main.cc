@@ -8,7 +8,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"

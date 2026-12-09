@@ -3,7 +3,7 @@
 
 #include "aer/core/common.h"
 
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 #include "aer/renderer/pipeline.h"
 #include "aer/renderer/fx/envmap.h"
 

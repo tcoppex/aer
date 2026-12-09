@@ -5,7 +5,7 @@
 #include "aer/core/common.h"
 #include "aer/platform/openxr/xr_common.h"
 #include "aer/platform/openxr/xr_vulkan_interface.h" //
-#include "aer/platform/swapchain_interface.h" //
+#include "aer/backend/swapchain_interface.h" //
 
 /* -------------------------------------------------------------------------- */
 

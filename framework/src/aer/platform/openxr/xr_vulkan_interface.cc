@@ -4,7 +4,7 @@
 
 // ----------------------------------------------------------------------------
 
-VkResult XRVulkanInterface::createVulkanInstance(
+VkResult XRVulkanInterface::createInstance(
   VkInstanceCreateInfo const* create_info,
   VkAllocationCallbacks const* allocator,
   VkInstance* vulkanInstance
@@ -26,7 +26,10 @@ VkResult XRVulkanInterface::createVulkanInstance(
 
 // ----------------------------------------------------------------------------
 
-void XRVulkanInterface::getGraphicsDevice(VkPhysicalDevice *physical_device) {
+void XRVulkanInterface::selectPhysicalDevice(
+  VkInstance /*instance*/,
+  VkPhysicalDevice* physical_device
+) {
   XrGraphicsRequirementsVulkan2KHR graphics_requirements{
     XR_TYPE_GRAPHICS_REQUIREMENTS_VULKAN2_KHR
   };
@@ -48,7 +51,7 @@ void XRVulkanInterface::getGraphicsDevice(VkPhysicalDevice *physical_device) {
 
 // ----------------------------------------------------------------------------
 
-VkResult XRVulkanInterface::createVulkanDevice(
+VkResult XRVulkanInterface::createDevice(
   VkPhysicalDevice physical_device,
   VkDeviceCreateInfo const* create_info,
   VkAllocationCallbacks const* allocator,

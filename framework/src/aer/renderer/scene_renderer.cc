@@ -3,14 +3,15 @@
 
 #include "aer/renderer/scene_renderer.h"
 
-#include "aer/platform/vulkan/command_encoder.h"
-#include "aer/scene/camera.h"
+#include "aer/backend/command_encoder.h"
+#include "aer/core/camera/camera.h"
 #include "aer/scene/skin_vertex.h"              // for material_shader_interop::SkinVertex
-#include "aer/ecs/animation/animation_components.h" // for component::Skin
+#include "aer/scene/vertex_layout.h"            // for material_shader_interop::FrameData
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/vertex_layout.h"         // for material_shader_interop::FrameData
 #include "aer/renderer/renderer_flags.h"
-#include "aer/renderer/blas_builder.h"          // for accel::Destroy
+#include "aer/renderer/rt/blas_builder.h"       // for accel::Destroy
+
+#include "aer/world/animation/system/animation_components.h" // for component::Skin
 
 /* -------------------------------------------------------------------------- */
 
@@ -363,7 +364,7 @@ void SceneRenderer::buildSkinning(ecs::Hierarchy& scene) {
 
   auto& reg = scene.registry;
 
-  reg.view<Renderable>().each(
+  scene.each<Renderable>(
     [&](entt::entity entity, Renderable const& renderable) {
       auto const* skin  = reg.try_get<Skin>(entity);
       auto const* morph = reg.try_get<MorphWeights>(entity);
@@ -603,7 +604,7 @@ void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) 
   using namespace ecs::component;
   bool const has_dissolve = scene.hasComponent<Dissolve>();
 
-  scene.registry.view<GlobalTransform, Renderable>().each(
+  scene.each<GlobalTransform, Renderable>(
     [&](entt::entity entity, GlobalTransform const& global, Renderable const& renderable) {
       // Resolve the asset, skip stale handles.
       auto const* da = pool_ptr_->find(renderable.asset);
@@ -706,7 +707,7 @@ void SceneRenderer::collectRayTracingInstances(ecs::Hierarchy& scene) {
   auto const vertex_base = pool_ptr_->vertex_buffer().address;
   auto const index_base  = pool_ptr_->index_buffer().address;
 
-  scene.registry.view<GlobalTransform, Renderable>().each(
+  scene.each<GlobalTransform, Renderable>(
     [&](entt::entity entity, GlobalTransform const& global, Renderable const& renderable) {
       auto const* da = pool_ptr_->find(renderable.asset);
       if (!da || (renderable.mesh_index >= da->meshes.size())) {
@@ -808,11 +809,12 @@ void SceneRenderer::buildFrameData(
 
   /* Copy the multiview camera transforms (bounded by the destination size). */
   {
-    static_assert(std::is_trivially_copyable_v<Camera::Transform>);
-    auto const& src = camera.transforms();
+    static_assert(std::is_trivially_copyable_v<Camera::Matrices>);
+    static_assert(sizeof(material_shader_interop::CameraData) == sizeof(Camera::Matrices));
+    auto const& src = camera.matrices_array();
     auto& dst = frame_data_.cameras;
     size_t const count = std::min<size_t>(src.size(), std::size(dst));
-    std::memcpy(dst, (void const*)src.data(), sizeof(Camera::Transform) * count);
+    std::memcpy(dst, (void const*)src.data(), sizeof(Camera::Matrices) * count);
   }
 }
 

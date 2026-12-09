@@ -3,7 +3,8 @@
 #include "aer/renderer/render_context.h"
 #include "aer/shaders/material/interop.h" // for kAttribLocation_*
 
-#include "aer/platform/swapchain_interface.h" //
+#include "aer/backend/swapchain_interface.h" //
+#include "aer/platform/file_reader.h"
 #include "aer/scene/image_data.h" // ~
 
 /* -------------------------------------------------------------------------- */
@@ -20,9 +21,9 @@ bool RenderContext::init(
   Settings const& settings,
   std::string_view app_name,
   std::vector<char const*> const& instance_extensions,
-  XRVulkanInterface *vulkan_xr
+  backend::DeviceFactory *device_factory
 ) {
-  if (!Context::init(app_name, instance_extensions, vulkan_xr)) {
+  if (!Context::init(app_name, instance_extensions, device_factory)) {
     return false;
   }
 
@@ -967,7 +968,7 @@ bool RenderContext::loadImage2D(
 
   /* Load an image into host memory. */
   {
-    utils::FileReader fr;
+    FileReader fr;
     if (!fr.read(filename)) {
       return false;
     }

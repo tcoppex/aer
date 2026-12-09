@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "aer/scene/geometry.h"
+#include "aer/core/geometry.h"
 
 namespace skinning_shader_interop {
 #include "aer/shaders/skinning/interop.h"
@@ -16,7 +16,6 @@ namespace scene {
 
 //
 // Skinning data of a vertex (4 influences max, from JOINTS_0 / WEIGHTS_0).
-// [move to renderer/ along vertex_layout.h ?]
 //
 struct SkinVertex : skinning_shader_interop::SkinVertex {
   static constexpr uint32_t kMaxInfluences{4u};

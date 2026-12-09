@@ -1,7 +1,7 @@
 #pragma once
 
 #include "aer/application.h"
-#include "aer/core/fly_view_controller.h"
+#include "aer/core/camera/fly_view_controller.h"
 
 #include "marching_cubes.h"
 #include "chunk_grid.h"

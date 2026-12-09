@@ -1,11 +1,11 @@
 # Customs
-assets
-projects
-DOCs
-build
-bin
-third_party
-_WIP_
+/assets/
+/projects/
+/DOCs/
+/build/
+/bin/
+/third_party/
+/_WIP_
 imgui.ini
 *.spv
 *.slang.dep

@@ -3,14 +3,15 @@
 
 /* -------------------------------------------------------------------------- */
 
-#include "aer/platform/openxr/xr_common.h"
+#include "aer/backend/device_factory.h"
 
+#include "aer/platform/openxr/xr_common.h"
 #include "aer/platform/openxr/xr_utils.h"
-#include "aer/platform/vulkan/types.h" // (for backend::Image)
+#include "aer/backend/types.h"              // backend::Image
 
 // ----------------------------------------------------------------------------
 
-struct XRVulkanInterface {
+struct XRVulkanInterface : public backend::DeviceFactory {
  public:
   XRVulkanInterface(XrInstance instance, XrSystemId system_id)
     : instance_(instance)
@@ -19,25 +20,39 @@ struct XRVulkanInterface {
 
   virtual ~XRVulkanInterface() {}
 
-  VkResult createVulkanInstance(
+  // ----------------------
+
+  VkResult createInstance(
     VkInstanceCreateInfo const* create_info,
     VkAllocationCallbacks const* allocator,
-    VkInstance* vulkanInstance
-  );
+    VkInstance* instance
+  ) override;
 
-  void getGraphicsDevice(VkPhysicalDevice *physical_device);
+  void selectPhysicalDevice(
+    VkInstance /*instance*/,
+    VkPhysicalDevice* physical_device
+  ) override;
 
-  VkResult createVulkanDevice(
+  VkResult createDevice(
     VkPhysicalDevice physical_device,
     VkDeviceCreateInfo const* create_info,
     VkAllocationCallbacks const* allocator,
-    VkDevice *device
-  );
+    VkDevice* device
+  ) override;
 
-  void setBindingQueue(uint32_t queue_family_index, uint32_t queue_index) noexcept {
+  void onQueueBound(
+    uint32_t queue_family_index,
+    uint32_t queue_index
+  ) noexcept override {
     binding_.queueFamilyIndex = queue_family_index;
     binding_.queueIndex = queue_index;
   }
+
+  void onFragmentDensityMapSupport(bool supported) noexcept override {
+    fragment_density_map_supported_ = supported;
+  }
+
+  // ----------------------
 
   [[nodiscard]]
   XrBaseInStructure const* binding() const noexcept {
@@ -57,10 +72,6 @@ struct XRVulkanInterface {
   );
 
   void destroySwapchainImages(std::vector<backend::Image>& images);
-
-  void set_fragment_density_map_supported(bool supported) noexcept {
-    fragment_density_map_supported_ = supported;
-  }
 
   [[nodiscard]]
   bool is_fragment_density_map_supported() const noexcept {

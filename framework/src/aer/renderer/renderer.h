@@ -5,33 +5,20 @@
 
 #include <string>
 #include <string_view>
-#include <functional>
-#include <future>
-#include <optional>
-#include <unordered_map>
-#include <vector>
 
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
 
-#include "aer/platform/vulkan/swapchain.h"
-#include "aer/platform/vulkan/command_encoder.h"
-
-#include "aer/scene/load_options.h"
-#include "aer/scene/asset.h"
-
-#include "aer/ecs/hierarchy.h"
-#include "aer/ecs/animation/animation_system.h"
-#include "aer/ecs/physics/physics_system.h"
-#include "aer/ecs/ragdoll/ragdoll_system.h"
+#include "aer/backend/swapchain.h"
+#include "aer/backend/command_encoder.h"
 
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/gpu_pool.h"
 #include "aer/renderer/renderer_flags.h"
 #include "aer/renderer/scene_renderer.h"
-#include "aer/renderer/ray_tracing_view.h"
-#include "aer/renderer/debug_draw.h"
+#include "aer/renderer/rt/ray_tracing_view.h"
+#include "aer/renderer/resources/gpu_pool.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
+#include "aer/renderer/fx/debug_draw.h"
 #include "aer/renderer/fx/skybox.h" //
 
 /* -------------------------------------------------------------------------- */
@@ -42,7 +29,7 @@
 //  Owns :
 //    - frames, targets, and swapchain
 //    - internal rendering parameters
-//    - (tmp?) global fx techniques
+//    - Global fx techniques
 //
 class Renderer {
  public:
@@ -69,14 +56,15 @@ class Renderer {
     void swapIndex() { index = (index + 1u) % swapchain().image_count(); }
   };
 
-  using LoadCallback = std::function<void(entt::entity root, bool success)>;
-
  public:
   Renderer() = default;
   ~Renderer() = default;
 
   [[nodiscard]]
-  bool init(RenderContext& context, SwapchainInterface** swapchain_ptr);
+  bool init(
+    RenderContext& context,
+    SwapchainInterface** swapchain_ptr
+  );
 
   void release();
 
@@ -87,7 +75,11 @@ class Renderer {
 
   bool endFrame();
 
-  void update(Camera const& camera, float elapsed_time);
+  void update(
+    Camera const& camera,
+    ecs::Hierarchy &scene,
+    float elapsed_time
+  );
 
   void render(RenderPassEncoder const& pass);
 
@@ -98,68 +90,8 @@ class Renderer {
     VkImageLayout src_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   ) const noexcept;
 
-  // -- Ray tracing --
-
   /* Record current frame's acceleration structures. */
   void buildAccelerationStructures(CommandEncoder const& cmd);
-
-  // -- Scene --
-
-  [[nodiscard]]
-  AssetHandle loadAsset(std::string_view filename, scene::LoadOptions = {});
-
-  bool releaseAsset(AssetHandle);
-
-  // [rename instantiate?]
-  entt::entity createInstance(
-    AssetHandle,
-    entt::entity parent = entt::null,
-    mat4 const& local = lina::identity
-  );
-
-  void destroyInstance(entt::entity instance_root);
-
-  /* Load a glTF file and instantiate it.
-   * The asset is cached by (filename, options) : loading the same file again
-   * instantiates the asset already on the device.
-   * It stays alive until `releaseAsset` (once no instance remains) or shutdown.  */
-  entt::entity load(
-    std::string_view filename,
-    entt::entity parent = entt::null,
-    mat4 const& local = lina::identity, // (switch to Transform?)
-    scene::LoadOptions = {}
-  );
-
-  /* Asynchronous version of `load`.
-   *
-   * Returns right away an empty instance root the caller can move,
-   * parent to or destroy. The file is parsed on a worker thread, then its
-   * content is uploaded and instantiated under that root from `update()`.
-   *
-   * `on_loaded` is called once when done, success or not. It is not called if
-   * the root is destroyed before the load completes.
-
-   * Uses the same cache as load : an asset already on the device is only instantiated.
-   */
-  entt::entity loadAsync(
-    std::string_view filename,
-    entt::entity parent = entt::null,
-    mat4 const& local = lina::identity,
-    scene::LoadOptions = {},
-    LoadCallback on_loaded = {}
-  );
-
-  /* True while the instance root is waiting for its async load. */
-  [[nodiscard]]
-  bool isLoading(entt::entity instance_root) const {
-    auto const& reg = scene_tree_.registry;
-    return reg.valid(instance_root)
-        && reg.all_of<ecs::component::Loading>(instance_root);
-  }
-
-  /* Number of async loads not committed yet. */
-  [[nodiscard]]
-  size_t pending_load_count() const noexcept { return pending_loads_.size(); }
 
  public:
   // --- Getters ---
@@ -208,29 +140,14 @@ class Renderer {
   [[nodiscard]]
   vec2 near_fade() const noexcept { return near_fade_; }
 
-  [[nodiscard]]
-  GpuPool& gpu_pool() noexcept { return gpu_pool_; }
-
-  [[nodiscard]]
+  [[nodiscard]] // [[deprecated]]
   GpuPool const& gpu_pool() const noexcept { return gpu_pool_; }
 
   [[nodiscard]]
-  ecs::Hierarchy& scene() noexcept { return scene_tree_; }
-
-  [[nodiscard]]
-  ecs::Hierarchy const& scene() const noexcept { return scene_tree_; }
+  assets::AssetUploader& uploader() noexcept { return gpu_pool_; }
 
   [[nodiscard]]
   LightManager& lights() noexcept { return scene_renderer_.light_manager(); } //
-
-  [[nodiscard]]
-  ecs::AnimationSystem& animation() noexcept { return animation_system_; }
-
-  [[nodiscard]]
-  ecs::PhysicsSystem& physics() noexcept { return physics_system_; }
-
-  [[nodiscard]]
-  ecs::RagdollSystem& ragdoll() noexcept { return ragdoll_system_; }
 
   [[nodiscard]]
   DebugDraw& debug_draw() noexcept { return debug_draw_; }
@@ -270,37 +187,11 @@ class Renderer {
   bool setSkybox(std::string_view hdr_filename, float hdr_intensity = 1.0f);
 
  private:
-  /* Cache key of the assets loaded by `load` / `loadAsync`. */
-  struct AssetKey {
-    std::string filename{};
-    scene::LoadOptions options{};
-    bool operator==(AssetKey const&) const = default;
-  };
-
-  struct AssetKeyHash {
-    size_t operator()(AssetKey const& k) const noexcept {
-      size_t h = std::hash<std::string>{}(k.filename);
-      h = utils::HashCombine(h, k.options.keep_raw_attributes);
-      h = utils::HashCombine(h, k.options.keep_indexing_format);
-      h = utils::HashCombine(h, k.options.load_animations);
-      h = utils::HashCombine(h, k.options.animation_framerate);
-      return h;
-    }
-  };
-
   void initViewResources();
 
   void releaseViewResources();
 
-  void updatePhysicsDebugDraw(Camera const& camera);
-
-  /* Upload and instantiate the async loads completed by the workers. */
-  void commitPendingLoads(float time);
-
-  /* Handle of the cached asset for `key`, invalid if none (or released since). */
-  [[nodiscard]]
-  AssetHandle findCachedAsset(AssetKey const& key);
-
+ private:
   /* Blit the main rt color to the swapchain */
   void blitColorToSwapchain(FrameHandler const& frame_handler);
 
@@ -333,29 +224,14 @@ class Renderer {
   /* [XR] Control whether to use fragment density map when available. */
   bool foveated_rendering_{true};
 
-  // ------------------------
   /* Display transform (the swapchain blit does the sRGB encoding). */
   float exposure_ev_{0.0f};
   Tonemapping tonemapping_{Tonemapping::PBRNeutral};
 
   /* Near camera screen-door fade (x: hidden distance, y: visible distance, y <= 0 : off). */
   vec2 near_fade_{};
-  // ------------------------
 
   // --- Scene ---
-
-  /* Assets being loaded by workers, committed from `update()`. */
-  struct PendingLoad {
-    entt::entity root{entt::null};
-    AssetKey key{};
-    LoadCallback on_loaded{};
-    AssetHandle cached{};
-    std::future<std::optional<scene::Asset>> future{};
-  };
-  std::vector<PendingLoad> pending_loads_{};
-
-  /* Assets loaded by `load` / `loadAsync`, by (filename, options). */
-  std::unordered_map<AssetKey, AssetHandle, AssetKeyHash> asset_cache_{};
 
   /* Scene shaders + materials parameters */
   MaterialFxRegistry material_fx_registry_{};
@@ -363,28 +239,14 @@ class Renderer {
   /* Scene device memory: vertex/index buffers, images + texture array, .. */
   GpuPool gpu_pool_{};
 
-  // [integrate to Hierarchy ?]
-  // -----------------
-  /* Scene hierarchy */
-  ecs::Hierarchy scene_tree_{};
-
-  /* Scene skeletal animations */
-  ecs::AnimationSystem animation_system_{};
-
-  /* Scene rigid body physics */
-  ecs::PhysicsSystem physics_system_{};
-
-  /* Scene ragdolls (physics bodies following skinned instances) */
-  ecs::RagdollSystem ragdoll_system_{};
-  // -----------------
-
   /* Rendering subsystems */
   SceneRenderer scene_renderer_{};
+
+  // --- Internal Effects ---
 
   /* Immediate mode debug draw helper */
   DebugDraw debug_draw_{};
 
-  // --- miscs ---
   Skybox skybox_{};
   bool skybox_initialized_{};
 };

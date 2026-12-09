@@ -2,8 +2,9 @@
 #define AER_RENDERER_FX_PP_RT_RAY_TRACING_FX_H_
 
 #include "aer/renderer/fx/postprocess/post_generic_fx.h"
-#include "aer/platform/vulkan/types.h"
-#include "aer/renderer/ray_tracing_view.h"
+
+#include "aer/backend/types.h"
+#include "aer/renderer/rt/ray_tracing_view.h"
 
 /* -------------------------------------------------------------------------- */
 

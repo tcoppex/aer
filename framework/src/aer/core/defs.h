@@ -5,17 +5,12 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 
 #include <concepts>
 #include <limits>
 #include <span>
 #include <type_traits>
-
-/* -------------------------------------------------------------------------- */
-/* -- Maths (with aliases) -- */
-
-#include "lina/lina.h"
-using namespace lina::aliases;
 
 /* -------------------------------------------------------------------------- */
 /* -- c++ features -- */

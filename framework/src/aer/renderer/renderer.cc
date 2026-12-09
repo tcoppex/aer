@@ -1,15 +1,10 @@
-#include <cmath>
-#include <chrono>
-
 #include "aer/renderer/renderer.h"
 
+#include "aer/core/camera/camera.h"
+#include "aer/scene/vertex_layout.h"
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/descriptor_registry.h"
-#include "aer/renderer/vertex_layout.h"
 #include "aer/renderer/renderer_flags.h"
-#include "aer/scene/asset.h"
-#include "aer/scene/camera.h"
-#include "aer/ecs/instantiate.h"
+#include "aer/renderer/resources/descriptor_registry.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -22,14 +17,8 @@ static constexpr VkClearValue kDefaultColorClearValue{{
   .float32 = {1.0f, 0.25f, 0.75f, 1.0f}
 }};
 
-/* Max number of finished async loads uploaded to the GPU per frame. */
-static constexpr uint32_t kMaxLoadCommitsPerFrame{ 1u };
-
 /* Distance to camera for full visibility. */
 static constexpr float kCameraFadInMaxDistance{0.25f};
-
-/* Duration of the async load fade-in (in seconds). */
-static constexpr float kAsyncLoadFadeIn{0.25f};
 
 }
 
@@ -51,22 +40,6 @@ bool Renderer::init(
   LOGD(" > Material Fx Registry");
   material_fx_registry_.init(context);
 
-  LOGD(" > Scene Hierarchy");
-  scene_tree_.setup();
-
-  LOGD(" > Animation");
-  animation_system_.setup(scene_tree_);
-
-  LOGD(" > Physics");
-  if (!physics_system_.setup(scene_tree_)) {
-    LOGE("PhysicsSystem failed to initialize.");
-    return false;
-  }
-
-  LOGD(" > Ragdoll");
-  ragdoll_system_.setup(scene_tree_, physics_system_.world(), animation_system_);
-
-  // --------------------------------------
   LOGD(" > GPU Pool");
   auto const &F = context.features();
   auto const pool_settings = GpuPool::Settings{
@@ -87,7 +60,6 @@ bool Renderer::init(
     LOGE("SceneRenderer failed to initialize.");
     return false;
   }
-  // --------------------------------------
 
   LOGD(" > Debug Draw");
   if (!debug_draw_.init(context, frames_in_flight())) {
@@ -153,47 +125,16 @@ void Renderer::releaseViewResources() {
 
 // ----------------------------------------------------------------------------
 
-void Renderer::updatePhysicsDebugDraw(Camera const& camera) {
-  auto const& options = physics_system_.debug();
-  if (!options.enabled) {
-    physics_system_.set_debug_stats(0.0f, 0u);
-    return;
-  }
-
-  auto const depth = options.depth_test ? DebugDraw::Depth::On
-                                        : DebugDraw::Depth::Off;
-
-  uint32_t lines = 0u;
-  auto const t0 = physics::Clock::now();
-
-  physics_system_.world().submitDebugDraw(
-    camera.transform().position(),
-    options,
-    [&](vec3 const& a, vec3 const& b, vec3 const& color) {
-      ++lines;
-      debug_draw_.line(a, b, color, options.line_width, depth);
-    }
-  );
-
-  physics_system_.set_debug_stats(physics::ElapsedMs(t0), lines);
-}
-
-// ----------------------------------------------------------------------------
-
 void Renderer::release() {
   if (context_ptr_ == nullptr) {
     return;
   }
   context_ptr_->deviceWaitIdle();
 
-  pending_loads_.clear();
-  asset_cache_.clear();
   if (skybox_initialized_) {
     skybox_.release();
   }
   debug_draw_.release();
-  ragdoll_system_.release();
-  physics_system_.release();
   scene_renderer_.release();
   gpu_pool_.release();
   material_fx_registry_.release();
@@ -359,254 +300,12 @@ void Renderer::blitColorToSwapchain(FrameHandler const& frame_handler) {
 
 /* -------------------------------------------------------------------------- */
 
-AssetHandle Renderer::loadAsset(std::string_view filename, scene::LoadOptions options) {
-  if (auto asset = scene::LoadGLTF(filename, options); asset) {
-    return gpu_pool_.uploadAsset(std::move(*asset));
-  }
-  LOGE("[Renderer] failed to load asset \"{}\"", filename);
-  return {};
-}
-
-// ----------------------------------------------------------------------------
-
-bool Renderer::releaseAsset(AssetHandle ah) {
-  if (!gpu_pool_.releaseAsset(ah)) {
-    return false;
-  }
-  std::erase_if(asset_cache_, [ah](auto const& entry) {
-    return entry.second == ah;
-  });
-  return true;
-}
-
-// ----------------------------------------------------------------------------
-
-AssetHandle Renderer::findCachedAsset(AssetKey const& key) {
-  auto const it = asset_cache_.find(key);
-  if (it == asset_cache_.end()) {
-    return {};
-  }
-  if (gpu_pool_.find(it->second)) {
-    return it->second;
-  }
-  asset_cache_.erase(it);
-  return {};
-}
-
-// ----------------------------------------------------------------------------
-
-entt::entity Renderer::createInstance(
-  AssetHandle ah,
-  entt::entity parent,
-  mat4 const& local
+void Renderer::update(
+  Camera const& camera,
+  ecs::Hierarchy &scene,
+  float elapsed_time
 ) {
-  auto* da = gpu_pool_.find(ah);
-  if (!da || !da->prefab) {
-    LOGE("[Renderer] createInstance: stale or invalid asset handle.");
-    return entt::null;
-  }
-  int const scene_index = -1; //
-  auto const root = ecs::Instantiate(
-    scene_tree_, *da->prefab, ah, parent, local, scene_index
-  );
-  if (root != entt::null) {
-    ++da->instance_count;
-  }
-  return root;
-}
-
-// ----------------------------------------------------------------------------
-
-void Renderer::destroyInstance(entt::entity instance_root) {
-  auto& reg = scene_tree_.registry;
-  if (!reg.valid(instance_root) || !reg.all_of<ecs::component::Instance>(instance_root)) {
-    LOGE("[Renderer] destroyInstance: entity is not an instance root.");
-    return;
-  }
-
-  /* As the subtree may contain nested instances (children instantiated under it)
-   * we release every count, not just the root's. */
-  for (auto const e : scene_tree_.collectSubtree(instance_root)) {
-    if (auto const* inst = reg.try_get<ecs::component::Instance>(e)) {
-      if (auto* da = gpu_pool_.find(inst->asset); da && da->instance_count > 0u) {
-        --da->instance_count;
-      }
-    }
-  }
-  scene_tree_.destroySubtree(instance_root);
-}
-
-// ----------------------------------------------------------------------------
-
-entt::entity Renderer::load(
-  std::string_view filename,
-  entt::entity parent,
-  mat4 const& local,
-  scene::LoadOptions options
-) {
-  AssetKey key{std::string(filename), options};
-
-  auto ah = findCachedAsset(key);
-  bool const from_cache = ah.valid();
-  if (!from_cache) {
-    ah = loadAsset(filename, options);
-  }
-
-  if (ah.valid()) {
-    if (auto e = createInstance(ah, parent, local); e != entt::null) {
-      if (!from_cache) {
-        asset_cache_[std::move(key)] = ah;
-      }
-      return e;
-    }
-    if (!from_cache) {
-      releaseAsset(ah);
-    }
-  }
-  return entt::null;
-}
-
-// ----------------------------------------------------------------------------
-
-entt::entity Renderer::loadAsync(
-  std::string_view filename,
-  entt::entity parent,
-  mat4 const& local,
-  scene::LoadOptions options,
-  LoadCallback on_loaded
-) {
-  auto& reg = scene_tree_.registry;
-
-  if (parent != entt::null && !reg.valid(parent)) {
-    LOGE("[Renderer] loadAsync: invalid parent entity.");
-    return entt::null;
-  }
-
-  /* Placeholder: an empty instance root, filled once the asset is committed. */
-  auto const root = scene_tree_.createStagingEntity<>(parent);
-  {
-    auto& t = reg.get<ecs::component::Transform>(root);
-    lina::decompose_transform_from_matrix(local, t.translation, t.rotation, t.scale);
-    reg.emplace<ecs::component::Instance>(root); // (no asset yet)
-    reg.emplace<ecs::component::Loading>(root);
-  }
-
-  PendingLoad job{
-    .root      = root,
-    .key       = {std::string(filename), options},
-    .on_loaded = std::move(on_loaded),
-  };
-
-  if (auto const ah = findCachedAsset(job.key); ah.valid()) {
-    job.cached = ah;
-  } else {
-    job.future = utils::RunTaskGeneric<std::optional<scene::Asset>>(
-      [file = job.key.filename, options] {
-        return scene::LoadGLTF(file, options);
-      }
-    );
-  }
-
-  pending_loads_.push_back(std::move(job));
-  return root;
-}
-
-// ----------------------------------------------------------------------------
-
-void Renderer::commitPendingLoads(float time) {
-  auto& reg = scene_tree_.registry;
-
-  struct Completed {
-    entt::entity root;
-    LoadCallback on_loaded;
-    bool success;
-  };
-  std::vector<Completed> completed{};
-  uint32_t uploads = 0u;
-
-  for (auto it = pending_loads_.begin();
-       it != pending_loads_.end() && uploads < kMaxLoadCommitsPerFrame;
-  ) {
-    bool const ready = it->cached.valid()
-                    || it->future.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
-    if (!ready) {
-      ++it;
-      continue;
-    }
-
-    /* Take the job out of the list before touching the scene. */
-    PendingLoad job = std::move(*it);
-    it = pending_loads_.erase(it);
-
-    std::optional<scene::Asset> asset{};
-    if (job.future.valid()) {
-      asset = job.future.get();
-    }
-
-    /* The instance was destroyed while loading: drop the host data, no notification. */
-    if (!reg.valid(job.root)) {
-      continue;
-    }
-
-    auto ah = job.cached;
-    bool uploaded = false;
-    if (!ah.valid()) {
-      ah = findCachedAsset(job.key);
-    }
-    if (!ah.valid()) {
-      if (asset) {
-        ++uploads;
-        ah = gpu_pool_.uploadAsset(std::move(*asset));
-        uploaded = ah.valid();
-        if (uploaded) {
-          asset_cache_[job.key] = ah;
-        }
-      } else {
-        LOGE("[Renderer] loadAsync: failed to load \"{}\".", job.key.filename);
-      }
-    }
-
-    bool success = false;
-    auto* da = gpu_pool_.find(ah);
-    if (da && da->prefab
-     && ecs::InstantiateInto(scene_tree_, *da->prefab, ah, job.root)) {
-      ++da->instance_count;
-      reg.remove<ecs::component::Loading>(job.root);
-
-      /* Fade the content in (a Dissolve set on the placeholder is kept). */
-      if constexpr (kAsyncLoadFadeIn > 0.0f) {
-        ecs::AddDissolveTween(scene_tree_, job.root, time, kAsyncLoadFadeIn);
-      }
-      success = true;
-    } else if (ah.valid()) {
-      LOGE("[Renderer] loadAsync: failed to commit \"{}\".", job.key.filename);
-      if (uploaded) {
-        releaseAsset(ah);
-      }
-    }
-
-    completed.push_back({job.root, std::move(job.on_loaded), success});
-  }
-
-  /* Notify once the list is stable: callbacks may start new loads or destroy instances. */
-  for (auto& c : completed) {
-    if (c.on_loaded) {
-      c.on_loaded(c.root, c.success);
-    }
-    if (!c.success && reg.valid(c.root)) {
-      destroyInstance(c.root);
-    }
-  }
-}
-
-// ----------------------------------------------------------------------------
-
-void Renderer::update(Camera const& camera, float elapsed_time) {
   RendererFlags renderer_flags{};
-
-  /* Instantiate the assets finished loading in the background. */
-  commitPendingLoads(elapsed_time);
-  ecs::UpdateDissolveTweens(scene_tree_, elapsed_time);
 
   /* Display transform : exposure (EV stops -> linear scale) + tonemapping. */
   float const exposure = std::exp2(exposure_ev_);
@@ -622,19 +321,8 @@ void Renderer::update(Camera const& camera, float elapsed_time) {
 
   debug_draw_.update(camera);
 
-  // -------------------------------
-  animation_system_.preUpdate(elapsed_time);
-  ragdoll_system_.preStep(elapsed_time);
-  physics_system_.update(elapsed_time);
-  ragdoll_system_.postStep();
-  scene_tree_.update();
-  animation_system_.postUpdate();
-  // -------------------------------
-
-  updatePhysicsDebugDraw(camera);
-
   scene_renderer_.update(
-    scene_tree_,
+    scene,
     camera,
     elapsed_time,
     renderer_flags

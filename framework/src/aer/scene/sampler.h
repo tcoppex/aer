@@ -1,7 +1,7 @@
 #ifndef AER_SCENE_SAMPLER_H_
 #define AER_SCENE_SAMPLER_H_
 
-#include "aer/platform/vulkan/vulkan_wrapper.h" // for VkSamplerCreateInfo..
+#include "aer/backend/vulkan_wrapper.h" // for VkSamplerCreateInfo..
 
 namespace scene {
 

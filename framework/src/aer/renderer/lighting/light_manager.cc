@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "aer/core/utils.h"
-#include "aer/ecs/light_components.h"
+#include "aer/world/ecs/light_components.h"
 #include "aer/renderer/render_context.h"
 
 /* -------------------------------------------------------------------------- */
@@ -125,7 +125,7 @@ void LightManager::update(ecs::Hierarchy& scene) {
   directionals_.clear();
   positionals_.clear();
 
-  scene.registry.view<GlobalTransform, Light>().each(
+  scene.each<GlobalTransform, Light>(
     [&](GlobalTransform const& global, Light const& light) {
       if (!light.enabled) {
         return;

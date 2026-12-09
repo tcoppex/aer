@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/scene/camera.h"
+#include "aer/core/camera/camera.h"
 #include "aer/renderer/render_context.h"
 
 #include "chunk_types.h"

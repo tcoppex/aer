@@ -12,7 +12,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
-#include "aer/core/arcball_controller.h"
+#include "aer/core/camera/arcball_controller.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"
@@ -81,7 +81,7 @@ class SampleApp final : public Application {
       auto const gltf_filename = std::string{ASSETS_DIR "models/suzanne.glb"};
 
       /* Load the model asset directly on device memory (but not on the scene tree). */
-      if (auto ah = renderer_.loadAsset(gltf_filename); ah.valid()) {
+      if (auto ah = assets_.loadAsset(gltf_filename); ah.valid()) {
         asset_ = renderer_.gpu_pool().find(ah);
       } else {
         LOGE("Asset \"{}\" failed to load.", gltf_filename);

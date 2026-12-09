@@ -1,0 +1,37 @@
+#ifndef AER_WORLD_ECS_INSTANTIATE_H_
+#define AER_WORLD_ECS_INSTANTIATE_H_
+
+#include "aer/assets/asset_handle.h"
+#include "aer/world/ecs/hierarchy.h"
+
+namespace assets {
+
+struct Prefab;
+
+/* Returns the instance root, or entt::null on failure.
+ * scene_index < 0 selects prefab.default_scene. */
+[[nodiscard]]
+entt::entity Instantiate(
+  ecs::Hierarchy&,
+  Prefab const&,
+  AssetHandle,
+  entt::entity parent,
+  mat4 const& local,
+  int scene_index = -1
+);
+
+/* Populate an existing entity with the prefab nodes and mark it as an instance
+ * of `asset` (replacing any previous Instance component, e.g. a loading placeholder).
+ * Returns false on failure, in which case the entity is left untouched. */
+[[nodiscard]]
+bool InstantiateInto(
+  ecs::Hierarchy&,
+  Prefab const&,
+  AssetHandle,
+  entt::entity instance_root,
+  int scene_index = -1
+);
+
+} // namespace "assets"
+
+#endif // AER_WORLD_ECS_INSTANTIATE_H_

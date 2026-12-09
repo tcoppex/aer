@@ -1,11 +1,11 @@
 #ifndef AER_SCENE_TEXT_FONT_H_
 #define AER_SCENE_TEXT_FONT_H_
 
-#include "aer/core/common.h"
-#include "aer/core/utils.h"     // (for utils::FileReader)
-#include "aer/scene/text/path_2d.h"
-
 #include <stb/stb_truetype.h>
+
+#include "aer/core/common.h"
+#include "aer/scene/path_2d.h"
+#include "aer/platform/file_reader.h"
 
 namespace scene {
 
@@ -84,7 +84,7 @@ class Font {
   }
 
  private:
-  utils::FileReader file_reader_{};
+  FileReader file_reader_{};
   stbtt_fontinfo font_{};
   std::unordered_map<char16_t, Glyph> glyph_map_{};
   bool is_ttf_{};
