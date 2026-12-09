@@ -34,11 +34,24 @@ bool IsValidStencilFormat(
   VkFormat format
 );
 
+// ----------------------------------------------------------------------------
+
+[[nodiscard]]
+VkShaderModule CreateShaderModuleFromBytes(
+  VkDevice device,
+  std::span<uint8_t const> spirv_bytes,
+  char const* debug_name
+);
+
+// [[deprecated]]
+[[nodiscard]]
 VkShaderModule CreateShaderModule(
   VkDevice device,
   char const* shader_directory,
   char const* shader_name
 );
+
+// ----------------------------------------------------------------------------
 
 // (from nvpro_sample/minimal_latest)
 std::tuple<VkPipelineStageFlags2, VkAccessFlags2> MakePipelineStageAccessTuple(
