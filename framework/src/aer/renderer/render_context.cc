@@ -205,27 +205,6 @@ std::unique_ptr<RenderTarget> RenderContext::createDefaultRenderTarget() const {
 
 // ----------------------------------------------------------------------------
 
-std::unique_ptr<Framebuffer> RenderContext::createFramebuffer(
-  SwapchainInterface const& swapchain
-) const {
-  return std::unique_ptr<Framebuffer>(new Framebuffer(*this, swapchain));
-}
-
-// ----------------------------------------------------------------------------
-
-std::unique_ptr<Framebuffer> RenderContext::createFramebuffer(
-  SwapchainInterface const& swapchain,
-  Framebuffer::Descriptor_t const& desc
-) const {
-  if (auto framebuffer = createFramebuffer(swapchain); framebuffer) {
-    framebuffer->setup(desc);
-    return framebuffer;
-  }
-  return nullptr;
-}
-
-// ----------------------------------------------------------------------------
-
 void RenderContext::destroyPipelineLayout(VkPipelineLayout layout) const {
   vkDestroyPipelineLayout(device(), layout, nullptr);
 }

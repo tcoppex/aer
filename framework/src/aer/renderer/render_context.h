@@ -5,7 +5,7 @@
 
 #include "aer/core/common.h"
 #include "aer/backend/context.h"
-#include "aer/renderer/targets/framebuffer.h"
+
 #include "aer/renderer/targets/render_target.h"
 #include "aer/renderer/resources/frame_resources.h"
 #include "aer/renderer/resources/sampler_pool.h"
@@ -77,19 +77,6 @@ class RenderContext : public Context {
 
   [[nodiscard]]
   std::unique_ptr<RenderTarget> createDefaultRenderTarget() const;
-
-  // --- Framebuffer (Legacy Rendering) ---
-
-  [[nodiscard]]
-  std::unique_ptr<Framebuffer> createFramebuffer(
-    SwapchainInterface const& swapchain
-  ) const;
-
-  [[nodiscard]]
-  std::unique_ptr<Framebuffer> createFramebuffer(
-    SwapchainInterface const& swapchain,
-    Framebuffer::Descriptor_t const& desc
-  ) const;
 
   // --- Pipeline Layout ---
 
