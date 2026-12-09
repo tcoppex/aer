@@ -1,5 +1,5 @@
-#ifndef AER_CORE_PLATFORM_OPENXR_CONTEXT_H_
-#define AER_CORE_PLATFORM_OPENXR_CONTEXT_H_
+#ifndef AER_PLATFORM_OPENXR_CONTEXT_H_
+#define AER_PLATFORM_OPENXR_CONTEXT_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -266,4 +266,4 @@ class OpenXRContext {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_CORE_PLATFORM_OPENXR_CONTEXT_H_
+#endif // AER_PLATFORM_OPENXR_CONTEXT_H_
