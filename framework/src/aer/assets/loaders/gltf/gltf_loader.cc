@@ -299,15 +299,15 @@ std::vector<uint32_t> ExtractMeshes(
   std::vector<uint32_t> mesh_remap(data->meshes_count, kInvalidIndexU32);
 
   // reused scratch buffers
-  std::vector<VertexInternal_t> vertices{};
-  std::vector<scene::SkinVertex> skin_vertices{};
+  std::vector<VertexLayout> vertices{};
+  std::vector<SkinningLayout> skin_vertices{};
 
   for (cgltf_size mesh_id = 0; mesh_id < data->meshes_count; ++mesh_id) {
     cgltf_mesh const& gl_mesh = data->meshes[mesh_id];
 
     scene::Mesh mesh{};
     if (restructure) {
-      mesh.set_attributes(VertexInternal_t::GetAttributeInfoMap()); //
+      mesh.set_attributes(VertexLayout::GetAttributeInfoMap()); //
       mesh.set_topology(Geometry::Topology::TriangleList);
     }
 

@@ -1,7 +1,7 @@
 #include "aer/renderer/resources/descriptor_registry.h"
 
 #include "aer/renderer/renderer.h" //
-#include "aer/scene/vertex_layout.h"
+#include "aer/shaders/vertex_layout.h"
 
 // #include "aer/renderer/fx/skybox.h" //
 

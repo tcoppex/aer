@@ -10,7 +10,7 @@
 #include "aer/core/enum_array.h"
 #include "aer/backend/types.h"
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/scene/vertex_layout.h" //
+#include "aer/shaders/vertex_layout.h" //
 #include "aer/renderer/resources/gpu_pool.h"
 #include "aer/renderer/rt/blas_builder.h"
 #include "aer/renderer/rt/ray_tracing_view.h"

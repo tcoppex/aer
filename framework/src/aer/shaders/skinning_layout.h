@@ -1,5 +1,5 @@
-#ifndef AER_SCENE_SKIN_VERTEX_H_
-#define AER_SCENE_SKIN_VERTEX_H_
+#ifndef AER_SHADERS_SKIN_LAYOUT_H_
+#define AER_SHADERS_SKIN_LAYOUT_H_
 
 #include <cstddef>
 #include <cstdint>
@@ -12,12 +12,10 @@ namespace skinning_shader_interop {
 
 /* -------------------------------------------------------------------------- */
 
-namespace scene {
-
 //
 // Skinning data of a vertex (4 influences max, from JOINTS_0 / WEIGHTS_0).
 //
-struct SkinVertex : skinning_shader_interop::SkinVertex {
+struct SkinningLayout : skinning_shader_interop::SkinVertex {
   static constexpr uint32_t kMaxInfluences{4u};
 
   // uint32_t joints[kMaxInfluences]{};   // indices in Skeleton joints
@@ -31,29 +29,34 @@ struct SkinVertex : skinning_shader_interop::SkinVertex {
         Geometry::AttributeType::Joints,
         {
           .format = Geometry::AttributeFormat::RGBA_U32,
-          .offset = offsetof(SkinVertex, joints),
-          .stride = sizeof(SkinVertex),
+          .offset = offsetof(SkinningLayout, joints),
+          .stride = sizeof(SkinningLayout),
         }
       },
       {
         Geometry::AttributeType::Weights,
         {
           .format = Geometry::AttributeFormat::RGBA_F32,
-          .offset = offsetof(SkinVertex, weights),
-          .stride = sizeof(SkinVertex),
+          .offset = offsetof(SkinningLayout, weights),
+          .stride = sizeof(SkinningLayout),
         }
       },
     };
   }
 };
 
+static_assert(sizeof(SkinningLayout) == 32u,
+  "SkinningLayout must stay tightly packed."
+);
+
+// ----------------------------------------------------------------------------
+
 using MorphDelta = skinning_shader_interop::MorphDelta;
 
-static_assert(sizeof(SkinVertex) == 32u, "SkinVertex must stay tightly packed.");
-static_assert(sizeof(MorphDelta) == 32u, "MorphDelta must stay tightly packed.");
-
-}  // namespace "scene"
+static_assert(sizeof(MorphDelta) == 32u,
+  "MorphDelta must stay tightly packed."
+);
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_SCENE_SKIN_VERTEX_H_
+#endif // AER_SHADERS_SKIN_LAYOUT_H_
