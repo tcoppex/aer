@@ -1,4 +1,4 @@
-#include "aer/assets/instantiate.h"
+#include "aer/world/ecs/instantiate.h"
 
 #include <unordered_map>
 #include <vector>
@@ -8,9 +8,9 @@
 #include "aer/world/ecs/scene_components.h"
 #include "aer/world/animation/system/animation_components.h"
 
-namespace assets {
+namespace ecs {
 
-using namespace ecs::component;
+using namespace component;
 
 /* -------------------------------------------------------------------------- */
 
@@ -22,7 +22,7 @@ using namespace ecs::component;
 
 entt::entity Instantiate(
   ecs::Hierarchy& scene,
-  Prefab const& prefab,
+  assets::Prefab const& prefab,
   AssetHandle asset_handle,
   entt::entity parent,
   mat4 const& local,
@@ -53,7 +53,7 @@ entt::entity Instantiate(
 
 bool InstantiateInto(
   ecs::Hierarchy& scene,
-  Prefab const& prefab,
+  assets::Prefab const& prefab,
   AssetHandle asset_handle,
   entt::entity instance_root,
   int scene_index
@@ -172,4 +172,4 @@ bool InstantiateInto(
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "assets"
+} // namespace "ecs"

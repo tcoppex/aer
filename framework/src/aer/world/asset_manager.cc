@@ -1,13 +1,13 @@
-#include "aer/assets/asset_manager.h"
+#include "aer/world/asset_manager.h"
 
 #include <chrono>
 
 #include "aer/assets/asset_uploader.h"
-#include "aer/assets/instantiate.h"
+#include "aer/world/ecs/instantiate.h"
 #include "aer/world/ecs/scene_components.h"
 #include "aer/world/effects/dissolve_tween.h"
 
-namespace assets {
+using namespace assets;
 
 /* -------------------------------------------------------------------------- */
 
@@ -364,4 +364,3 @@ void AssetManager::commitPendingLoads(float time) {
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "assets"
