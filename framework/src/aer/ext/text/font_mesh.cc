@@ -1,6 +1,4 @@
-#include "aer/scene/text/font_mesh.h"
-
-namespace scene {
+#include "aer/ext/text/font_mesh.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -79,5 +77,3 @@ FontMesh::TextDrawInfo FontMesh::buildTextDrawInfo(
 }
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "scene"

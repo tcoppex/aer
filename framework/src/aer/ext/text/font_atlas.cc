@@ -1,4 +1,4 @@
-#include "aer/scene/text/font_atlas.h"
+#include "aer/ext/text/font_atlas.h"
 
 #include <algorithm>
 #include <bit>
@@ -15,8 +15,6 @@
 #endif
 
 #include "aer/platform/file_reader.h"
-
-namespace scene {
 
 /* -------------------------------------------------------------------------- */
 
@@ -603,5 +601,3 @@ bool FontAtlas::writePNG(std::string const& filename) const {
 }
 
 /* -------------------------------------------------------------------------- */
-
-} // namespace "scene"

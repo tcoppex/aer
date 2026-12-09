@@ -5,8 +5,8 @@
 // Where we play with font rendering, ALL KINDS OF !
 //
 //  Two render modes:
-//   - Mesh : triangulated + extruded glyph meshes (scene::FontMesh).
-//   - MSDF : one quad per glyph sampling an MTSDF atlas (scene::FontAtlas).
+//   - Mesh : triangulated + extruded glyph meshes (FontMesh).
+//   - MSDF : one quad per glyph sampling an MTSDF atlas (FontAtlas).
 //
 
 /* -------------------------------------------------------------------------- */
@@ -15,11 +15,11 @@
 
 #include "aer/application.h"
 #include "aer/core/camera/arcball_controller.h"
-
-#include "aer/scene/text/font.h"
-#include "aer/scene/text/font_mesh.h"
-#include "aer/scene/text/font_atlas.h"
 #include "aer/renderer/resources/mesh_utils.h"
+
+#include "aer/ext/text/font.h"
+#include "aer/ext/text/font_mesh.h"
+#include "aer/ext/text/font_atlas.h"
 
 namespace shader_interop {
 #include "shaders/interop.h"
@@ -268,7 +268,7 @@ class SampleApp final : public Application {
       LOGW("Cannot load font \"{}\".", filename);
       return false;
     }
-    font_.generateGlyphs(scene::Font::kDefaultCorpus, ui_.fontCurveResolution);
+    font_.generateGlyphs(Font::kDefaultCorpus, ui_.fontCurveResolution);
     return true;
   }
 
@@ -345,11 +345,11 @@ class SampleApp final : public Application {
 
   /* Generate the MTSDF atlas on CPU, upload it and rebind it. */
   bool rebuildAtlas() {
-    scene::FontAtlas::Params params{};
+    FontAtlas::Params params{};
     params.pixelsPerEm = ui_.atlasPixelsPerEm;
     params.pxRange = 4.0f;
 
-    if (!atlas_.generate(font_, scene::Font::kDefaultCorpus, params)) {
+    if (!atlas_.generate(font_, Font::kDefaultCorpus, params)) {
       LOGW("MTSDF atlas generation failed");
       return false;
     }
@@ -619,15 +619,15 @@ class SampleApp final : public Application {
   // ----
 
   /* Shared. */
-  scene::Font font_{};
+  Font font_{};
 
   /* Mesh mode. */
-  scene::FontMesh font_mesh_{};
-  scene::FontMesh::TextDrawInfo text_draw_info_{};
+  FontMesh font_mesh_{};
+  FontMesh::TextDrawInfo text_draw_info_{};
 
   /* MSDF mode. */
-  scene::FontAtlas atlas_{};
-  scene::FontAtlas::TextLayout msdf_layout_{};
+  FontAtlas atlas_{};
+  FontAtlas::TextLayout msdf_layout_{};
 
   // ----
 
