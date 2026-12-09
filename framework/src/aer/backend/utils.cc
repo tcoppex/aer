@@ -5,11 +5,30 @@
 
 #include "aer/core/utils.h"
 #include "aer/core/logger.h"
-#include "aer/platform/file_reader.h"
+
+#include "aer/platform/file_reader.h" // [todo: remove platform dependency]
 
 /* -------------------------------------------------------------------------- */
 
 namespace vk_utils {
+
+VkShaderModule CreateShaderModuleFromBytes(
+  VkDevice device,
+  std::span<uint8_t const> spirv_bytes,
+  char const* debug_name
+) {
+  VkShaderModuleCreateInfo shader_module_info{
+    .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+    .codeSize = spirv_bytes.size(),
+    .pCode = reinterpret_cast<uint32_t const*>(spirv_bytes.data()),
+  };
+
+  VkShaderModule module{};
+  CHECK_VK(vkCreateShaderModule(device, &shader_module_info, nullptr, &module));
+  SetDebugObjectName(device, module, debug_name);
+
+  return module;
+}
 
 VkShaderModule CreateShaderModule(
   VkDevice device,
@@ -17,37 +36,26 @@ VkShaderModule CreateShaderModule(
   char const* shader_name
 ) {
   /*
-  * Note:
-  * Since maintenance5, shader module creation can be bypassed if
-  * VkShaderModuleCreateInfo is passed to the VkPipelineShaderStageCreateInfo.
-  *
-  * https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html#VkShaderModule
-  */
+   * Note:
+   * Since maintenance5, shader module creation can be bypassed if
+   * VkShaderModuleCreateInfo is passed to the VkPipelineShaderStageCreateInfo.
+   *
+   * https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html#VkShaderModule
+   */
 
   namespace fs = std::filesystem;
-  fs::path spirv_path = fs::path(shader_directory).empty()
-                          ? fs::path(shader_name).concat(".spv")
-                          : fs::path(shader_directory) / (std::string(shader_name) + ".spv")
-                          ;
+  fs::path spirv_path = (fs::path(shader_directory).empty()
+    ? fs::path(shader_name)
+    : fs::path(shader_directory) / std::string(shader_name))
+    .concat(".spv");
 
-  auto const filename{spirv_path.string()};
-
-  ::FileReader reader;
-  if (!reader.read(filename)) {
+  std::vector<uint8_t> bytes;
+  if (!::FileReader::Read(spirv_path.string(), bytes)) {
     LOG_FATAL("The spirv shader \"{}\" could not be found.\n", spirv_path.string());
+    return {};
   }
 
-  VkShaderModuleCreateInfo shader_module_info{
-    .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-    .codeSize = reader.buffer.size(),
-    .pCode = reinterpret_cast<uint32_t*>(reader.buffer.data()),
-  };
-
-  VkShaderModule module{};
-  CHECK_VK( vkCreateShaderModule(device, &shader_module_info, nullptr, &module) );
-  SetDebugObjectName(device, module, shader_name);
-
-  return module;
+  return CreateShaderModuleFromBytes(device, bytes, shader_name);
 }
 
 // ----------------------------------------------------------------------------
