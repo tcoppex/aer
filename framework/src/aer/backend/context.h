@@ -6,10 +6,10 @@
 #include <set>
 
 #include "aer/core/enum_array.h"
-#include "aer/backend/types.h"
-#include "aer/backend/command_encoder.h"
 #include "aer/backend/allocator.h"
-#include "aer/platform/openxr/xr_vulkan_interface.h" //
+#include "aer/backend/command_encoder.h"
+#include "aer/backend/device_factory.h"
+#include "aer/backend/types.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -55,7 +55,7 @@ class Context {
   bool init(
     std::string_view app_name,
     std::vector<char const*> const& instance_extensions,
-    XRVulkanInterface *vulkan_xr
+    backend::DeviceFactory *device_factory = nullptr
   );
 
   void release();
@@ -142,7 +142,7 @@ class Context {
 
   [[nodiscard]]
   bool has_xr() const noexcept {
-    return vulkan_xr_ != nullptr;
+    return device_factory_ != nullptr; //
   }
 
   [[nodiscard]]
@@ -601,7 +601,8 @@ class Context {
   // --------------------------
 
   backend::Allocator allocator_{};
-  XRVulkanInterface *vulkan_xr_{}; //
+
+  backend::DeviceFactory* device_factory_{};
 };
 
 /* -------------------------------------------------------------------------- */

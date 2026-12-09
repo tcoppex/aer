@@ -6,7 +6,7 @@
 #include "aer/backend/types.h"
 class Context;
 
-#include "aer/platform/swapchain_interface.h" //
+#include "aer/backend/swapchain_interface.h" //
 
 /* -------------------------------------------------------------------------- */
 

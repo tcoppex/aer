@@ -1,5 +1,5 @@
-#ifndef AER_PLATEFORM_SWAPCHAIN_INTERFACE_H_
-#define AER_PLATEFORM_SWAPCHAIN_INTERFACE_H_
+#ifndef AER_BACKEND_SWAPCHAIN_INTERFACE_H_
+#define AER_BACKEND_SWAPCHAIN_INTERFACE_H_
 
 #include <vector>
 #include "aer/backend/vulkan_wrapper.h"
@@ -43,4 +43,4 @@ class SwapchainInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATEFORM_SWAPCHAIN_INTERFACE_H_
+#endif // AER_BACKEND_SWAPCHAIN_INTERFACE_H_

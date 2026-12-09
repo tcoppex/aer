@@ -2,7 +2,7 @@
 
 #include "aer/backend/context.h"
 #include "aer/renderer/targets/render_target.h" // (for kDefaultColorImageUsageFlags)
-#include "aer/platform/swapchain_interface.h"
+#include "aer/backend/swapchain_interface.h"
 
 /* -------------------------------------------------------------------------- */
 
