@@ -1,5 +1,5 @@
-#ifndef AER_PLATEFORM_WM_INTERFACE_H_
-#define AER_PLATEFORM_WM_INTERFACE_H_
+#ifndef AER_PLATFORM_WM_INTERFACE_H_
+#define AER_PLATFORM_WM_INTERFACE_H_
 
 #include "aer/core/common.h"
 #include "aer/platform/common.h"
@@ -65,4 +65,4 @@ struct WMInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif  // AER_PLATEFORM_WM_INTERFACE_H_
+#endif  // AER_PLATFORM_WM_INTERFACE_H_

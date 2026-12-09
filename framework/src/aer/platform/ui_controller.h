@@ -1,5 +1,5 @@
-#ifndef AER_PLATEFORM_UI_UI_CONTROLLER_H_
-#define AER_PLATEFORM_UI_UI_CONTROLLER_H_
+#ifndef AER_PLATFORM_UI_UI_CONTROLLER_H_
+#define AER_PLATFORM_UI_UI_CONTROLLER_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -42,4 +42,4 @@ class UIController {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_PLATEFORM_UI_UI_CONTROLLER_H_
+#endif // AER_PLATFORM_UI_UI_CONTROLLER_H_
