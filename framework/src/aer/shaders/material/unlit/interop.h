@@ -1,5 +1,5 @@
-#ifndef SHADERS_SCENE_UNLIT_H_
-#define SHADERS_SCENE_UNLIT_H_
+#ifndef AER_SHADERS_MATERIAL_UNLIT_H_
+#define AER_SHADERS_MATERIAL_UNLIT_H_
 
 #include <material/interop.h>
 #include <material/push_constant_generic.h>

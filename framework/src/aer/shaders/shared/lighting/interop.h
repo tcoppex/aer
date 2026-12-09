@@ -1,5 +1,5 @@
-#ifndef SHADERS_SHARED_LIGHTING_INTEROP_H_
-#define SHADERS_SHARED_LIGHTING_INTEROP_H_
+#ifndef AER_SHADERS_SHARED_LIGHTING_INTEROP_H_
+#define AER_SHADERS_SHARED_LIGHTING_INTEROP_H_
 
 #if !defined(SLANG_PUBLIC)
 #if defined(__SLANG__)
@@ -49,4 +49,4 @@ struct LightingData {
 
 // ----------------------------------------------------------------------------
 
-#endif // SHADERS_SHARED_LIGHTING_INTEROP_H_
+#endif // AER_SHADERS_SHARED_LIGHTING_INTEROP_H_
