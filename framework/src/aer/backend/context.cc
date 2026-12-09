@@ -7,11 +7,11 @@
 bool Context::init(
   std::string_view app_name,
   std::vector<char const*> const& instance_extensions,
-  XRVulkanInterface *vulkan_xr
+  backend::DeviceFactory *device_factory
 ) {
   CHECK_VK(volkInitialize());
 
-  vulkan_xr_ = vulkan_xr;
+  device_factory_ = device_factory;
   initInstance(app_name, instance_extensions);
   selectGPU();
 
@@ -618,8 +618,8 @@ void Context::initInstance(
     .ppEnabledExtensionNames = instance_extension_names_.data(),
   };
 
-  if (vulkan_xr_) {
-    CHECK_VK(vulkan_xr_->createVulkanInstance(
+  if (device_factory_) {
+    CHECK_VK(device_factory_->createInstance(
       &instance_create_info, nullptr, &instance_
     ));
   } else {
@@ -663,8 +663,8 @@ void Context::initInstance(
 // ----------------------------------------------------------------------------
 
 void Context::selectGPU() {
-  if (vulkan_xr_) {
-    vulkan_xr_->getGraphicsDevice(&gpu_);
+  if (device_factory_) {
+    device_factory_->selectPhysicalDevice(instance_, &gpu_);
   } else {
     uint32_t gpu_count{0u};
     CHECK_VK( vkEnumeratePhysicalDevices(instance_, &gpu_count, nullptr) );
@@ -813,7 +813,7 @@ bool Context::initDevice() {
 #endif
 
     // XR only.
-    if (vulkan_xr_) {
+    if (has_xr()) {
       add_device_feature(
         VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME,
         features_.fragment_density_map,
@@ -833,11 +833,11 @@ bool Context::initDevice() {
     vkGetPhysicalDeviceFeatures2(gpu_, &features_.base);
 
     /* Check features. */
-    if (vulkan_xr_) {
+    if (has_xr()) {
       LOG_CHECK(features_.v11.multiview && "Multiview required (Vulkan 1.1 core)");
 
-      vulkan_xr_->set_fragment_density_map_supported(
-        (features_.fragment_density_map.fragmentDensityMap == VK_TRUE)
+      device_factory_->onFragmentDensityMapSupport(
+        features_.fragment_density_map.fragmentDensityMap == VK_TRUE
       );
     }
 
@@ -982,8 +982,8 @@ bool Context::initDevice() {
       .pEnabledFeatures = nullptr,
     };
 
-    if (vulkan_xr_) {
-      CHECK_VK(vulkan_xr_->createVulkanDevice(gpu_, &device_info, nullptr, &handle_));
+    if (device_factory_) {
+      CHECK_VK(device_factory_->createDevice(gpu_, &device_info, nullptr, &handle_));
     } else {
       CHECK_VK(vkCreateDevice(gpu_, &device_info, nullptr, &handle_));
     }
@@ -1017,9 +1017,10 @@ bool Context::initDevice() {
       handle_, queue->family_index, queue->queue_index, &queue->handle
     );
   }
-  if (vulkan_xr_) {
-    auto const& Q = queues_[TargetQueue::Main];
-    vulkan_xr_->setBindingQueue(Q.family_index, Q.queue_index);
+
+  if (device_factory_) {
+    auto const& Q = queues_[TargetQueue::Main]; //
+    device_factory_->onQueueBound(Q.family_index, Q.queue_index);
   }
 
 #ifndef NDEBUG

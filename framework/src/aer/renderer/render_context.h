@@ -41,7 +41,7 @@ class RenderContext : public Context {
     Settings const& settings,
     std::string_view app_name,
     std::vector<char const*> const& instance_extensions,
-    XRVulkanInterface *vulkan_xr
+    backend::DeviceFactory *device_factory = nullptr
   );
 
   void release();
