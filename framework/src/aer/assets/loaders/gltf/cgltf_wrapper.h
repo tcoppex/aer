@@ -31,11 +31,11 @@ Geometry::IndexFormat ConvertIndexFormat(cgltf_accessor const* accessor);
 
 Geometry::Topology ConvertTopology(cgltf_primitive const& primitive);
 
-VkFilter ConvertMagFilter(int glFilter);
+VkFilter ConvertMagFilter(cgltf_filter_type glFilter);
 
-VkFilter ConvertMinFilter(int glFilter, VkSamplerMipmapMode &mipmapMode);
+VkFilter ConvertMinFilter(cgltf_filter_type glFilter, VkSamplerMipmapMode &mipmapMode);
 
-VkSamplerAddressMode ConvertWrapMode(int wrap);
+VkSamplerAddressMode ConvertWrapMode(cgltf_wrap_mode wrap);
 
 VkSamplerCreateInfo ConvertSamplerInfo(cgltf_sampler const& sampler);
 
