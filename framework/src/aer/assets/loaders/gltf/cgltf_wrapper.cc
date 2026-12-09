@@ -1,6 +1,7 @@
 #include "aer/assets/loaders/gltf/cgltf_wrapper.h"
-#include "aer/core/logger.h"
+
 #include <cassert>
+#include "aer/core/logger.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -102,62 +103,68 @@ Geometry::Topology ConvertTopology(cgltf_primitive const& primitive) {
   }
 }
 
-VkFilter ConvertMagFilter(int glFilter) {
+/* -------------------------------------------------------------------------- */
+
+VkFilter ConvertMagFilter(cgltf_filter_type glFilter) {
   switch (glFilter) {
-    case 9728: return VK_FILTER_NEAREST;
-    case 9729: return VK_FILTER_LINEAR;
-    default:   return VK_FILTER_LINEAR;  // glTF default
+    case cgltf_filter_type_nearest: return VK_FILTER_NEAREST;
+    case cgltf_filter_type_linear:  return VK_FILTER_LINEAR;
+    default:                        return VK_FILTER_LINEAR;  // glTF default
   }
 }
 
-VkFilter ConvertMinFilter(int glFilter, VkSamplerMipmapMode &mipmapMode) {
+VkFilter ConvertMinFilter(cgltf_filter_type glFilter, VkSamplerMipmapMode &mipmapMode) {
   VkFilter vkFilter;
   switch (glFilter) {
-    case 9728: // NEAREST
-      vkFilter = VK_FILTER_NEAREST;
-      mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    case cgltf_filter_type_nearest:
+      vkFilter    = VK_FILTER_NEAREST;
+      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     break;
 
-    case 9729: // LINEAR
-      vkFilter = VK_FILTER_LINEAR;
-      mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    case cgltf_filter_type_linear:
+      vkFilter    = VK_FILTER_LINEAR;
+      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     break;
 
-    case 9984: // NEAREST_MIPMAP_NEAREST
-      vkFilter = VK_FILTER_NEAREST;
-      mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    case cgltf_filter_type_nearest_mipmap_nearest:
+      vkFilter    = VK_FILTER_NEAREST;
+      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     break;
 
-    case 9985: // LINEAR_MIPMAP_NEAREST
-      vkFilter = VK_FILTER_LINEAR;
-      mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    case cgltf_filter_type_linear_mipmap_nearest:
+      vkFilter    = VK_FILTER_LINEAR;
+      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     break;
 
-    case 9986: // NEAREST_MIPMAP_LINEAR
-      vkFilter = VK_FILTER_NEAREST;
-      mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+    case cgltf_filter_type_nearest_mipmap_linear:
+      vkFilter    = VK_FILTER_NEAREST;
+      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_LINEAR;
     break;
 
-    case 9987: // LINEAR_MIPMAP_LINEAR
-      vkFilter = VK_FILTER_LINEAR;
-      mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+    case cgltf_filter_type_linear_mipmap_linear:
+      vkFilter    = VK_FILTER_LINEAR;
+      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_LINEAR;
     break;
 
     default:
-      vkFilter = VK_FILTER_LINEAR;
-      mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+      vkFilter    = VK_FILTER_LINEAR;
+      mipmapMode  = VK_SAMPLER_MIPMAP_MODE_LINEAR;
     break;
   }
 
   return vkFilter;
 }
 
-VkSamplerAddressMode ConvertWrapMode(int wrap) {
+VkSamplerAddressMode ConvertWrapMode(cgltf_wrap_mode wrap) {
   switch (wrap) {
-    case 33071: return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    case 33648: return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
-    case 10497: return VK_SAMPLER_ADDRESS_MODE_REPEAT;
-    default:    return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    case cgltf_wrap_mode_clamp_to_edge:
+      return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    case cgltf_wrap_mode_mirrored_repeat:
+      return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+    case cgltf_wrap_mode_repeat:
+      return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    default:
+      return VK_SAMPLER_ADDRESS_MODE_REPEAT;
   }
 }
 
