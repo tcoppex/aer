@@ -12,11 +12,11 @@
 #include "aer/world/ecs/hierarchy.h"
 
 #include "aer/renderer/skinning.h"
-#include "aer/renderer/resources/gpu_pool.h"
-#include "aer/renderer/resources/retired_buffers.h"
-#include "aer/renderer/rt/blas_builder.h"
+#include "aer/renderer/scene_ray_tracing.h"
 #include "aer/renderer/rt/ray_tracing_view.h"
 #include "aer/renderer/lighting/light_manager.h"
+#include "aer/renderer/resources/gpu_pool.h"
+#include "aer/renderer/resources/retired_buffers.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
 
 #include "aer/shaders/vertex_layout.h" //
@@ -32,10 +32,8 @@ enum class RendererFlags : uint32_t;
 
 ///
 /// Per-frame drawing
-/// owns what depends on scene content (draw lists, transforms, Skinning, TLAS)
-/// allocated as ring buffers.
-///
-/// (TODO? move specifics to custom classes, like Skinning & RayTracing)
+/// owns what depends on scene content (draw lists, transforms, frame data)
+/// allocated as ring buffers, and drives the Skinning & SceneRayTracing passes.
 ///
 class SceneRenderer {
  private:
@@ -120,12 +118,6 @@ class SceneRenderer {
   uint32_t frames_in_flight_{};
   uint64_t frame_counter_{}; //
 
-  // ------------------------
-  float    exposure_{1.0f};
-  uint32_t tonemapping_{};
-  vec2     near_fade_{0.0f, 0.0f};
-  // ------------------------
-
   backend::Buffer   frame_sbo_{};
   VkDeviceSize      frame_data_stride_{};
   VkDeviceAddress   frame_data_current_address_{};
@@ -148,7 +140,13 @@ class SceneRenderer {
   // -- Draw sort --
   EnumArray<FxDrawablesLookup, AlphaMode> lookups_{};
 
-  // -- Ray tracing (CPU side) --
+  // ------------------------
+  float    exposure_{1.0f};
+  uint32_t tonemapping_{};
+  vec2     near_fade_{0.0f, 0.0f};
+  // ------------------------
+
+  // -- Ray tracing --
  public:
   /* When false skip building the raster draw lists (eg. for ray traced only frame). */
   void set_rasterization_enabled(bool enabled) noexcept {
@@ -156,12 +154,11 @@ class SceneRenderer {
   }
 
   /* When false skip building TLAS data. */
-  void set_ray_tracing_enabled(bool enabled);
+  void set_ray_tracing_enabled(bool enabled) {
+    ray_tracing_.set_enabled(enabled);
+  }
 
   void recordAccelerationStructures(CommandEncoder const& cmd);
-
-  // [[nodiscard]]
-  // uint64_t ray_tracing_version() const noexcept { return rt_version_; }
 
   /* Current frame's ray tracing data.
    * Invalid when RT is disabled, nothing is traceable, or recordAccelerationStructures()
@@ -170,69 +167,8 @@ class SceneRenderer {
   RayTracingView ray_tracing_view() const;
 
  private:
-  static constexpr uint64_t kNoVersion = kInvalidIndexU64;
-
-  // Rebuild skinned meshes BLAS every N frames to avoid drift.
-  static constexpr uint32_t kSkinnedBLASRebuildPeriod = 60u;
-
-  /* BLAS of one dynamic entity, for one frame slot (refit every frame). */
-  struct RTDynamicBLAS {
-    backend::AccelerationStructure  blas{};
-    DeviceMesh const*               mesh{};
-    uint32_t                        since_rebuild{};
-    bool                            built{};
-    bool                            used{};
-  };
-
-  /* A dynamic instance of the TLAS (collected at update, patched at record). */
-  struct RTDynamicInstance {
-    entt::entity                    entity{};
-    DeviceAsset const*              asset{};
-    DeviceMesh const*               mesh{};
-    uint32_t                        instance_index{};
-    uint32_t                        first_geometry{};
-    uint32_t                        first_job{};
-  };
-
-  struct RayTracingFrame {
-    struct Dynamic {
-      std::unordered_map<entt::entity, RTDynamicBLAS> blas{};
-      backend::Buffer scratch{};
-      VkDeviceSize scratch_size{};
-    };
-
-    backend::AccelerationStructure  tlas{};
-    backend::Buffer                 tlas_scratch{};
-    backend::Buffer                 instances{};
-    backend::Buffer                 geometry_table{};
-    Dynamic                         dynamic{};
-    uint32_t                        instance_capacity{};
-    uint32_t                        geometry_capacity{};
-    uint32_t                        instance_count{};
-    uint64_t                        built_version{kNoVersion};
-  };
-
-  void collectRayTracingInstances(ecs::Hierarchy& scene);
-
-  bool ensureRayTracingFrame(RayTracingFrame&);
-
-  void recordDynamicBLAS(CommandEncoder const&, RayTracingFrame&);
-
-  void releaseRayTracing();
-
-  struct {
-    bool enabled{};
-    uint64_t version{};
-
-    std::vector<VkAccelerationStructureInstanceKHR> instances{};
-    std::vector<VkAccelerationStructureInstanceKHR> prev_instances{};
-    std::vector<material_shader_interop::RTGeometryData> geometries{};
-    std::vector<material_shader_interop::RTGeometryData> prev_geometries{};
-    std::vector<RayTracingFrame> frames{};
-    std::vector<RTDynamicInstance> dynamic_instances{}; // (mainly skinned mesh currently)
-  } rt_;
-
   bool raster_enabled_{true}; //
+  SceneRayTracing ray_tracing_{};
 };
 
 /* -------------------------------------------------------------------------- */
