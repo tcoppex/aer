@@ -1,27 +1,31 @@
-#ifndef AER_PLATEFORM_COMMON_H_
-#define AER_PLATEFORM_COMMON_H_
+#ifndef AER_PLATFORM_COMMON_H_
+#define AER_PLATFORM_COMMON_H_
 
 /* -------------------------------------------------------------------------- */
-
-extern "C" {
+// -- Android
 
 #if defined(ANDROID)
 
+extern "C" {
 #include <jni.h>
-
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android/window.h>
 #include <android/keycodes.h>
-
 #include <android_native_app_glue.h> //
-
-#endif
-
 }
+
+#endif // defined(ANDROID)
+
+/* -------------------------------------------------------------------------- */
+// -- OpenXR
 
 #if defined(USE_OPENXR)
 #include "aer/platform/openxr/openxr_context.h"
+#endif
+
+#if !defined(AER_USE_OPENXR)
+#define AER_USE_OPENXR 0 //
 #endif
 
 /* -------------------------------------------------------------------------- */
@@ -54,37 +58,6 @@ struct AppCmdCallbacks {
   virtual void onSaveState(AppData_t app) {}
   virtual void onDestroy(AppData_t app) {}
 };
-
-/* -------------------------------------------------------------------------- */
-// -- Macros
-
-#if !defined(AER_USE_OPENXR)
-#define AER_USE_OPENXR 0
-#endif
-
-#if defined(ANDROID)
-
-#define ENTRY_POINT(AppClass)                                           \
-extern "C" {                                                            \
-  void android_main(struct android_app* app_data) {                     \
-    std::unique_ptr<Application> app = std::make_unique<AppClass>();    \
-    auto settings = app->settings();                                    \
-    settings.use_xr = bool(AER_USE_OPENXR);                             \
-    app->run(settings, app_data);                                       \
-  }                                                                     \
-}
-
-#else // DESKTOP
-
-#define ENTRY_POINT(AppClass)                                           \
-  int main(int argc, char *argv[]) {                                    \
-    std::unique_ptr<Application> app = std::make_unique<AppClass>();    \
-    auto settings = app->settings();                                    \
-    settings.use_xr = bool(AER_USE_OPENXR);                             \
-    return app->run(settings);                                          \
-  }                                                                     \
-
-#endif
 
 /* -------------------------------------------------------------------------- */
 

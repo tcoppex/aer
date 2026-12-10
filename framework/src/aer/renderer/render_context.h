@@ -5,13 +5,13 @@
 
 #include "aer/core/common.h"
 #include "aer/backend/context.h"
-#include "aer/renderer/targets/framebuffer.h"
-#include "aer/renderer/targets/render_target.h"
+
+#include "aer/renderer/render_target.h"
 #include "aer/renderer/resources/frame_resources.h"
 #include "aer/renderer/resources/sampler_pool.h"
 #include "aer/renderer/resources/descriptor_registry.h" //
 #include "aer/renderer/pipeline.h"
-#include "aer/scene/material.h" // ~ (for scene::MaterialModel)
+#include "aer/assets/types/material_ref.h" // ~ (for assets::MaterialModel)
 
 class SwapchainInterface;
 
@@ -29,7 +29,7 @@ class RenderContext : public Context {
     VkFormat color_format{VK_FORMAT_UNDEFINED};
     VkFormat depth_stencil_format{VK_FORMAT_UNDEFINED};
     VkSampleCountFlagBits sample_count{VK_SAMPLE_COUNT_1_BIT};
-    scene::MaterialModel material_model{scene::MaterialModel::Unknown};
+    assets::MaterialModel material_model{assets::MaterialModel::Unknown};
   };
 
  public:
@@ -78,17 +78,28 @@ class RenderContext : public Context {
   [[nodiscard]]
   std::unique_ptr<RenderTarget> createDefaultRenderTarget() const;
 
-  // --- Framebuffer (Legacy Rendering) ---
+  // --- Shader Module ---
 
   [[nodiscard]]
-  std::unique_ptr<Framebuffer> createFramebuffer(
-    SwapchainInterface const& swapchain
+  backend::ShaderModule createShaderModule(
+    std::string_view directory,
+    std::string_view shader_name
   ) const;
 
   [[nodiscard]]
-  std::unique_ptr<Framebuffer> createFramebuffer(
-    SwapchainInterface const& swapchain,
-    Framebuffer::Descriptor_t const& desc
+  backend::ShaderModule createShaderModule(
+    std::string_view filepath
+  ) const;
+
+  [[nodiscard]]
+  std::vector<backend::ShaderModule> createShaderModules(
+    std::string_view directory,
+    std::vector<std::string_view> const& shader_names
+  ) const;
+
+  [[nodiscard]]
+  std::vector<backend::ShaderModule> createShaderModules(
+    std::vector<std::string_view> const& filepaths
   ) const;
 
   // --- Pipeline Layout ---
@@ -255,7 +266,7 @@ class RenderContext : public Context {
   }
 
   [[nodiscard]]
-  scene::MaterialModel default_material_model() const noexcept {
+  assets::MaterialModel default_material_model() const noexcept {
     return settings_.material_model;
   }
 

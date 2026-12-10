@@ -3,7 +3,7 @@
 
 #include "aer/renderer/fx/postprocess/fragment/fragment_fx.h"
 #include "aer/renderer/fx/postprocess/post_generic_fx.h"
-#include "aer/renderer/targets/render_target.h"
+#include "aer/renderer/render_target.h"
 
 /* -------------------------------------------------------------------------- */
 

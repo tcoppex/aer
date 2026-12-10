@@ -28,13 +28,20 @@
 
 #include "aer/renderer/renderer.h"
 #include "aer/backend/context.h"
+#include "aer/backend/swapchain_interface.h"
 #include "aer/backend/command_encoder.h"
+#include "aer/backend/types.h" // for RTInterface
 
 #include "aer/platform/impl/desktop/window.h" // for glfwGetWindowContentScale
 
 /* -------------------------------------------------------------------------- */
 
-bool UIController::init(Renderer const& renderer, WMInterface const& wm) {
+bool UIController::init(
+  Context const& context,
+  backend::RTInterface const& main_rt,
+  SwapchainInterface const* swapchain,
+  WMInterface const& wm
+) {
   IMGUI_CHECKVERSION();
 
   wm_ptr_ = &wm;
@@ -45,8 +52,6 @@ bool UIController::init(Renderer const& renderer, WMInterface const& wm) {
   if (!ImGui_ImplGlfw_InitForVulkan(reinterpret_cast<GLFWwindow*>(wm.handle()), true)) {
     return false;
   }
-
-  auto const& context = renderer.context();
 
   std::array<VkDescriptorPoolSize, 1u> const pool_sizes{
     { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 512u },
@@ -65,7 +70,7 @@ bool UIController::init(Renderer const& renderer, WMInterface const& wm) {
   ));
 
   std::array<VkFormat, 1u> const color_formats{
-    renderer.main_render_target().resolve_attachment().format //
+    main_rt.resolve_attachment().format
   };
   VkFormat const depth_stencil_format{
     VK_FORMAT_UNDEFINED
@@ -81,7 +86,7 @@ bool UIController::init(Renderer const& renderer, WMInterface const& wm) {
     .Queue = main_queue.handle,
     .DescriptorPool = imgui_descriptor_pool_,
     .MinImageCount = 2, //
-    .ImageCount = renderer.swapchain_image_count(), //
+    .ImageCount = swapchain->image_count(), //
     .UseDynamicRendering = true, //
     .PipelineRenderingCreateInfo = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,

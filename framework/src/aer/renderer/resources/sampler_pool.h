@@ -3,7 +3,8 @@
 
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
-#include "aer/scene/sampler.h"
+#include "aer/assets/types/sampler.h"
+#include "aer/backend/vulkan_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -113,34 +114,12 @@ class SamplerPool {
     return anyso_repeat_linear_;
   }
 
-  [[nodiscard]]
-  VkSampler get(VkSamplerCreateInfo info) const {
-    info.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    if (auto it = map_.find(info); it != map_.end()) {
-      return it->second;
-    }
-    VkSampler sampler = createSampler(info);
-    map_[info] = sampler;
-    return sampler;
-  }
+  VkSampler get(VkSamplerCreateInfo info) const;
 
   [[nodiscard]]
-  VkSampler convert(scene::Sampler const& scene_sampler) const {
-    return scene_sampler.use_default() ? default_sampler()
-                                       : get(scene_sampler.info)
-                                       ;
-  }
+  VkSampler convert(assets::Sampler const& s) const;
 
-  void destroy(VkSampler sampler) {
-    for (auto it = map_.begin(); it != map_.end(); ) {
-      if (it->second == sampler) {
-        vkDestroySampler(device_, it->second, nullptr);
-        it = map_.erase(it);
-      } else {
-        ++it;
-      }
-    }
-  }
+  void destroy(VkSampler sampler);
 
  private:
   struct InfoHash {
@@ -172,13 +151,7 @@ class SamplerPool {
   };
 
   [[nodiscard]]
-  VkSampler createSampler(VkSamplerCreateInfo info) const {
-    LOG_CHECK( device_ != VK_NULL_HANDLE );
-    VkSampler sampler{};
-    info.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    CHECK_VK( vkCreateSampler(device_, &info, nullptr, &sampler) );
-    return sampler;
-  }
+  VkSampler createSampler(VkSamplerCreateInfo info) const;
 
  private:
   VkDevice device_{};

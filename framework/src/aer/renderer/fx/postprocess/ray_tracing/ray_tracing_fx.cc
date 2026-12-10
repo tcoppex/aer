@@ -1,5 +1,5 @@
 #include "aer/renderer/fx/postprocess/ray_tracing/ray_tracing_fx.h"
-#include "aer/scene/vertex_layout.h"
+#include "aer/shaders/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */
 

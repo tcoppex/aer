@@ -1,5 +1,5 @@
 #include "aer/renderer/fx/material/material_fx.h"
-#include "aer/scene/vertex_layout.h"
+#include "aer/shaders/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -22,7 +22,7 @@ void MaterialFx::release() {
 
 // ----------------------------------------------------------------------------
 
-void MaterialFx::createPipelines(std::vector<scene::MaterialStates> const& states) {
+void MaterialFx::createPipelines(std::vector<assets::MaterialStates> const& states) {
   auto shaders = createShaderModules();
 
   // Retrieve specific descriptors.
@@ -52,7 +52,7 @@ void MaterialFx::createPipelines(std::vector<scene::MaterialStates> const& state
 
 void MaterialFx::prepareDrawState(
   RenderPassEncoder const& pass,
-  scene::MaterialStates const& states
+  assets::MaterialStates const& states
 ) {
   LOG_CHECK(pipelines_.contains(states));
 
@@ -111,7 +111,7 @@ void MaterialFx::createPipelineLayout() {
 
 GraphicsPipelineDescriptor_t MaterialFx::graphics_pipeline_descriptor(
   backend::ShaderMap const& shaders,
-  scene::MaterialStates const& states
+  assets::MaterialStates const& states
 ) const {
   LOG_CHECK(shaders.contains(backend::ShaderStage::Vertex));
   LOG_CHECK(shaders.contains(backend::ShaderStage::Fragment));
@@ -144,10 +144,10 @@ GraphicsPipelineDescriptor_t MaterialFx::graphics_pipeline_descriptor(
       .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
     },
   };
-  if (states.alpha_mode == scene::MaterialStates::AlphaMode::Mask) {
+  if (states.alpha_mode == assets::MaterialStates::AlphaMode::Mask) {
     desc.fragment.specializationConstants[0] = { 0u, VK_TRUE };
   }
-  if (states.alpha_mode == scene::MaterialStates::AlphaMode::Blend) {
+  if (states.alpha_mode == assets::MaterialStates::AlphaMode::Blend) {
     desc.fragment.targets[0].blend = {
       .enable = VK_TRUE,
       .color = {

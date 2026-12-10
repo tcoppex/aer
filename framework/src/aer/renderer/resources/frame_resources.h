@@ -3,7 +3,7 @@
 
 #include "aer/backend/types.h"
 #include "aer/backend/command_encoder.h"
-#include "aer/renderer/targets/render_target.h"
+#include "aer/renderer/render_target.h"
 
 #include <memory>
 

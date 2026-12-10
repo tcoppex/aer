@@ -1,5 +1,5 @@
-#ifndef AER_PLATEFORM_IMPL_DESKTOP_WINDOW_H_
-#define AER_PLATEFORM_IMPL_DESKTOP_WINDOW_H_
+#ifndef AER_PLATFORM_IMPL_DESKTOP_WINDOW_H_
+#define AER_PLATFORM_IMPL_DESKTOP_WINDOW_H_
 
 #include "aer/platform/wm_interface.h"
 #include "aer/platform/impl/desktop/xr_desktop.h"
@@ -68,4 +68,4 @@ class Window : public WMInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif  // AER_PLATEFORM_IMPL_DESKTOP_WINDOW_H_
+#endif  // AER_PLATFORM_IMPL_DESKTOP_WINDOW_H_

@@ -1,5 +1,5 @@
-#ifndef AER_CORE_PLATFORM_OPENXR_XR_PLATFORM_INTERFACE_H_
-#define AER_CORE_PLATFORM_OPENXR_XR_PLATFORM_INTERFACE_H_
+#ifndef AER_PLATFORM_OPENXR_XR_PLATFORM_INTERFACE_H_
+#define AER_PLATFORM_OPENXR_XR_PLATFORM_INTERFACE_H_
 
 extern "C" {
 #include <openxr/openxr.h>
@@ -22,4 +22,4 @@ struct XRPlatformInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_CORE_PLATFORM_OPENXR_XR_PLATFORM_INTERFACE_H_
+#endif // AER_PLATFORM_OPENXR_XR_PLATFORM_INTERFACE_H_

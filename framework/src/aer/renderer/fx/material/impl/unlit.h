@@ -48,7 +48,7 @@ class UnlitMaterialFx final : public TMaterialFx<unlit_shader_interop::Material>
   }
 
  private:
-  ShaderMaterial convertMaterialProxy(scene::MaterialProxy const& proxy) const final {
+  ShaderMaterial convertMaterialProxy(assets::MaterialProxy const& proxy) const final {
     return {
       .diffuse_factor = proxy.pbr_mr.basecolor_factor,
       .diffuse_texture_id = proxy.bindings.basecolor,

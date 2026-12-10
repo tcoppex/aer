@@ -38,7 +38,7 @@ void StartBlendTree(
 void EnterState(
   Animator& animator,
   PoseCache& cache,
-  Skeleton const& skeleton,
+  assets::Skeleton const& skeleton,
   StateId state,
   float fade_duration
 ) {
@@ -96,7 +96,7 @@ uint32_t WriteTrigger(
 
 /* Returns the index of the first valid transition, or kInvalidIndexU32. */
 [[nodiscard]]
-uint32_t FindTransition(Animator const& animator, Skeleton const& skeleton) {
+uint32_t FindTransition(Animator const& animator, assets::Skeleton const& skeleton) {
   auto const& transitions = animator.graph->transitions;
 
   for (uint32_t i = 0u; i < transitions.size(); ++i) {
@@ -159,7 +159,7 @@ void TickTriggers(Animator& animator, float dt) {
 void UpdateStateMachine(
   Animator& animator,
   PoseCache& cache,
-  Skeleton const& skeleton
+  assets::Skeleton const& skeleton
 ) {
   if (!animator.graph
    || !animator.state.valid()
@@ -452,7 +452,7 @@ std::vector<std::string> AnimationSystem::stateNames(entt::entity instance_root)
 
 std::shared_ptr<animation::Graph const> AnimationSystem::acquireGraph(
   std::shared_ptr<animation::GraphDesc const> const& desc,
-  Skeleton const& skeleton
+  assets::Skeleton const& skeleton
 ) {
   GraphKey const key{desc.get(), &skeleton};
 

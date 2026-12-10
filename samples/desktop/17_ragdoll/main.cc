@@ -34,8 +34,8 @@ class SampleApp final : public Application {
   static constexpr size_t kMaxBalls       = 24u;
 
   static
-  scene::Mesh BuildBallMesh() {
-    scene::Mesh mesh{};
+  assets::Mesh BuildBallMesh() {
+    assets::Mesh mesh{};
     Geometry::MakeSphere(mesh, kBallRadius);
     return mesh;
   }
@@ -46,8 +46,8 @@ class SampleApp final : public Application {
   }
 
   static
-  scene::MaterialProxy MakeLook(float r, float g, float b, float roughness) {
-    scene::MaterialProxy m{};
+  assets::MaterialProxy MakeLook(float r, float g, float b, float roughness) {
+    assets::MaterialProxy m{};
     m.pbr_mr.basecolor_factor = vec4(r, g, b, 1.0f);
     m.pbr_mr.metallic_factor  = 0.0f;
     m.pbr_mr.roughness_factor = roughness;
@@ -55,8 +55,8 @@ class SampleApp final : public Application {
   }
 
   static
-  scene::Mesh BuildFloorMesh(vec3 size) {
-    scene::Mesh mesh{};
+  assets::Mesh BuildFloorMesh(vec3 size) {
+    assets::Mesh mesh{};
     Geometry::MakeBox(mesh, size.x, size.y, size.z);
     return mesh;
   }

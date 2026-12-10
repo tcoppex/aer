@@ -4,8 +4,8 @@
 #include "aer/core/common.h"
 #include "aer/backend/types.h"
 
-#include "aer/core/geometry.h"
-#include "aer/scene/vertex_layout.h"
+#include "aer/core/geometry/geometry.h"
+#include "aer/shaders/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -40,7 +40,7 @@ VertexBufferDescriptors CreatePipelineVertexBufferDescriptors(
 
 /* -------------------------------------------------------------------------- */
 
-/* Vulkan vertex input / pipeline buffers of a geometry laid out as `VertexInternal_t`. */
+/* Vulkan vertex input / pipeline buffers of a geometry laid out as `VertexLayout`. */
 
 [[nodiscard]]
 inline
@@ -52,8 +52,8 @@ VertexInputDescriptor GetVertexInputDescriptor(
   return CreateVertexInputDescriptor(
     geo,
     base_vertex_offset,
-    VertexInternal_t::GetAttributeOffsetMap(buffer_offset),
-    VertexInternal_t::GetDefaultAttributeLocationMap()
+    VertexLayout::GetAttributeOffsetMap(buffer_offset),
+    VertexLayout::GetDefaultAttributeLocationMap()
   );
 }
 
@@ -64,7 +64,7 @@ VertexBufferDescriptors GetPipelineVertexBufferDescriptors(
   uint32_t primitive_index = 0u
 ) {
   return CreatePipelineVertexBufferDescriptors(
-    geo, VertexInternal_t::GetDefaultAttributeLocationMap(), primitive_index
+    geo, VertexLayout::GetDefaultAttributeLocationMap(), primitive_index
   );
 }
 

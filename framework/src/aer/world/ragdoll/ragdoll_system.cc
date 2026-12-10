@@ -49,7 +49,7 @@ bool HasUnitScale(mat4 const& m, float tolerance = 0.02f) {
   return true;
 }
 
-/* Pose of a frame. */
+/* assets::Pose of a frame. */
 physics::BodyPose PoseOf(mat4 const& frame) {
   physics::BodyPose pose{};
   vec3 scale{};

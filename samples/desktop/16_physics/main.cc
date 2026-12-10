@@ -34,8 +34,8 @@ class SampleApp final : public Application {
   static constexpr float  kFloorHalfSize = 12.0f;
 
   static
-  scene::MaterialProxy MakeLook(float r, float g, float b, float roughness) {
-    scene::MaterialProxy m{};
+  assets::MaterialProxy MakeLook(float r, float g, float b, float roughness) {
+    assets::MaterialProxy m{};
     m.pbr_mr.basecolor_factor = vec4(r, g, b, 1.0f);
     m.pbr_mr.metallic_factor  = 0.0f;
     m.pbr_mr.roughness_factor = roughness;
@@ -43,7 +43,7 @@ class SampleApp final : public Application {
   }
 
   static
-  scene::MaterialProxy CrateLook() {
+  assets::MaterialProxy CrateLook() {
     return MakeLook(
       lina::to_linear_channel(0.50f),
       lina::to_linear_channel(0.32f),
@@ -53,7 +53,7 @@ class SampleApp final : public Application {
   }
 
   static
-  scene::MaterialProxy BallLook() {
+  assets::MaterialProxy BallLook() {
     return MakeLook(
       lina::to_linear_channel(0.85f),
       lina::to_linear_channel(0.16f),
@@ -169,7 +169,7 @@ class SampleApp final : public Application {
   };
 
   static
-  ShapeKey KeyOf(physics::ShapeDesc const& shape, scene::MaterialProxy const& material) {
+  ShapeKey KeyOf(physics::ShapeDesc const& shape, assets::MaterialProxy const& material) {
     auto const& pbr = material.pbr_mr;
     std::array<float, 6> const look{
       pbr.basecolor_factor.x, pbr.basecolor_factor.y,
@@ -190,8 +190,8 @@ class SampleApp final : public Application {
 
   /* Visual mesh at the physics size of the shape. */
   static
-  scene::Mesh BuildShapeMesh(physics::ShapeDesc const& shape) {
-    scene::Mesh mesh{};
+  assets::Mesh BuildShapeMesh(physics::ShapeDesc const& shape) {
+    assets::Mesh mesh{};
     std::visit([&](auto const& s) {
       using T = std::decay_t<decltype(s)>;
       if constexpr (std::is_same_v<T, physics::BoxShape>) {
@@ -208,7 +208,7 @@ class SampleApp final : public Application {
   /* Instance of the (cached) visual of a shape, or entt::null on failure. */
   entt::entity instantiateShape(
     physics::ShapeDesc const& shape,
-    scene::MaterialProxy const& material
+    assets::MaterialProxy const& material
   ) {
     auto const key = KeyOf(shape, material);
 
@@ -232,7 +232,7 @@ class SampleApp final : public Application {
     vec3 const& position,
     quat const& rotation,
     float friction,
-    scene::MaterialProxy const& material
+    assets::MaterialProxy const& material
   ) {
     using namespace ecs::component;
 
@@ -315,7 +315,7 @@ class SampleApp final : public Application {
     vec3 const& position,
     quat const& rotation = quat{lina::identity},
     vec3 const& velocity = vec3{},
-    scene::MaterialProxy look = CrateLook(),
+    assets::MaterialProxy look = CrateLook(),
     float density = 1000.0f
   ) {
     using namespace ecs::component;

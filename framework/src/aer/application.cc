@@ -169,7 +169,8 @@ bool Application::presetup(AppData_t app_data) {
   assets_.init(world_.scene(), renderer_.uploader());
 
   /* User Interface. */
-  if (ui_ = std::make_unique<UIController>(); !ui_ || !ui_->init(renderer_, *wm_)) {
+  ui_ = std::make_unique<UIController>();
+  if (!ui_ || !ui_->init(context_, renderer_.main_render_target(), swapchain_interface_, *wm_)) {
     LOGE("[UI] imgui initialization failed.");
     return false;
   }

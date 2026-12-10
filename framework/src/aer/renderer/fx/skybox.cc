@@ -3,7 +3,7 @@
 #include "aer/renderer/fx/skybox.h"
 
 #include "aer/core/camera/camera.h"
-#include "aer/scene/vertex_layout.h"
+#include "aer/shaders/vertex_layout.h"
 #include "aer/renderer/resources/mesh_utils.h"
 #include "aer/backend/command_encoder.h"
 #include "aer/renderer/render_context.h"

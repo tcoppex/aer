@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "aer/assets/asset.h"
-#include "aer/scene/vertex_layout.h"
+#include "aer/shaders/vertex_layout.h"
 #include "aer/renderer/resources/mesh_utils.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/rt/blas_builder.h"
@@ -16,8 +16,8 @@ namespace {
 constexpr uint64_t kVertexAlignment = 16u; //
 constexpr uint64_t kIndexAlignment  = 4u; //
 
-scene::MaterialProxy MakeDefaultMaterialProxy() {
-  scene::MaterialProxy proxy{};
+assets::MaterialProxy MakeDefaultMaterialProxy() {
+  assets::MaterialProxy proxy{};
   proxy.pbr_mr.basecolor_factor = vec4(1.0f);
   proxy.pbr_mr.metallic_factor  = 1.0f;
   proxy.pbr_mr.roughness_factor = 1.0f;
@@ -84,7 +84,7 @@ bool GpuPool::setup(
   constexpr uint32_t kNumDefaultTextures = 5u;
   if (settings_.max_textures >= kNumDefaultTextures)
   {
-    std::vector<scene::ImageData> defaults{};
+    std::vector<assets::ImageData> defaults{};
     defaults.reserve(kNumDefaultTextures);
     defaults.emplace_back(255, 255, 255, 255);  // basecolor
     defaults.emplace_back(128, 128, 255, 255);  // normal
@@ -100,7 +100,7 @@ bool GpuPool::setup(
     }
 
     fallback_image_slot_ = image_slot[0];
-    scene::Sampler const default_sampler{};
+    assets::Sampler const default_sampler{};
     uint32_t first_u32 = static_cast<uint32_t>(first);
     for (uint32_t i = 0; i < kNumDefaultTextures; ++i) {
       writeTextureDescriptor(first_u32 + i, image_slot[i], default_sampler);
@@ -251,7 +251,7 @@ AssetHandle GpuPool::uploadAsset(assets::Asset&& asset) {
   //     proxy and a ref together, so both arrays stay one-to-one.
   bool const needs_default_material = std::any_of(
     asset.meshes.begin(), asset.meshes.end(),
-    [](scene::Mesh const& m) {
+    [](assets::Mesh const& m) {
       return m.primitive_materials_index.size() < m.primitive_count();
     }
   );
@@ -259,7 +259,7 @@ AssetHandle GpuPool::uploadAsset(assets::Asset&& asset) {
   if (needs_default_material) {
     asset.materials.push_back(MakeDefaultMaterialProxy());
     asset.material_refs.push_back({
-      .model       = scene::MaterialModel::PBRMetallicRoughness,  // (glTF default)
+      .model       = assets::MaterialModel::PBRMetallicRoughness,  // (glTF default)
       .proxy_index = default_material,
     });
   }
@@ -361,7 +361,7 @@ AssetHandle GpuPool::uploadAsset(assets::Asset&& asset) {
   // 8. Materials.
   {
     if (auto const model = context_ptr_->default_material_model();
-        model != scene::MaterialModel::Unknown) {
+        model != assets::MaterialModel::Unknown) {
       for (auto& ref : asset.material_refs) {
         ref.model = model;
       }
@@ -449,7 +449,7 @@ DeviceAsset* GpuPool::find(AssetHandle h) {
 /* -------------------------------------------------------------------------- */
 
 bool GpuPool::uploadImages(
-  std::span<scene::ImageData const> images,
+  std::span<assets::ImageData const> images,
   std::vector<uint32_t>& out_slots,
   std::vector<uint32_t>& owned_slots
 ) {
@@ -603,7 +603,7 @@ bool GpuPool::uploadGeometry(
 void GpuPool::writeTextureDescriptor(
   uint32_t texture_slot,
   uint32_t image_slot,
-  scene::Sampler const& sampler
+  assets::Sampler const& sampler
 ) {
   context_ptr_->descriptor_registry().updateSceneTexture(texture_slot, {
     .sampler = context_ptr_->sampler_pool().convert(sampler),

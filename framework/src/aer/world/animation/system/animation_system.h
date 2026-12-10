@@ -242,7 +242,7 @@ class AnimationSystem {
   [[nodiscard]]
   std::shared_ptr<Graph const> acquireGraph(
     std::shared_ptr<GraphDesc const> const& desc,
-    Skeleton const& skeleton
+    assets::Skeleton const& skeleton
   );
 
   using ModifierFactory = std::function<
@@ -258,13 +258,13 @@ class AnimationSystem {
   ) const;
 
  private:
-  using GraphKey = std::pair<GraphDesc const*, Skeleton const*>;
+  using GraphKey = std::pair<GraphDesc const*, assets::Skeleton const*>;
 
   Hierarchy* scene_{};
 
   PoseCache poses_{};
   std::map<GraphKey, std::weak_ptr<Graph const>> graph_cache_{};
-  std::vector<ClipEventHit> hits_{};
+  std::vector<assets::ClipEventHit> hits_{};
   std::vector<EventDesc> events_{};
 
   std::optional<float> last_elapsed_time_{};

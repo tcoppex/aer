@@ -5,7 +5,7 @@
 #include <memory>
 #include <string_view>
 
-#include "aer/world/animation/skeleton.h"
+#include "aer/assets/types/skeleton.h"
 #include "aer/world/animation/sampling.h"
 #include "aer/world/animation/graph.h"
 #include "aer/world/animation/pose_cache.h"
@@ -15,14 +15,14 @@
 namespace animation {
 
 struct PoseContext {
-  Skeleton const& skeleton;
+  assets::Skeleton const& skeleton;
   PoseCache& cache;
   std::span<float const> parameters{};  // animator values, indexed by ParamId
   float dt{};                           // seconds elapsed (not scaled by speed)
   float delta{};                        // signed seconds to advance (dt * speed)
   bool reverse{false};                  // playback direction (speed < 0)
   bool playing{false};
-  std::vector<ClipEventHit>* events{};
+  std::vector<assets::ClipEventHit>* events{};
 };
 
 //
@@ -34,7 +34,7 @@ class PoseNode {
  public:
   virtual ~PoseNode() = default;
 
-  virtual void evaluate(PoseContext const& ctx, Pose& out) = 0;
+  virtual void evaluate(PoseContext const& ctx, assets::Pose& out) = 0;
 
   [[nodiscard]] virtual std::string_view name() const = 0;
   [[nodiscard]] virtual float time() const = 0;            // seconds
@@ -56,14 +56,14 @@ class PoseNode {
 
 class ClipNode final : public PoseNode {
  public:
-  ClipNode(Clip const& clip, bool loop, bool reverse)
+  ClipNode(assets::Clip const& clip, bool loop, bool reverse)
     : clip_(&clip)
     , time_(reverse ? clip.duration : 0.0f)
     , loop_(loop)
     , reverse_(reverse)
   {}
 
-  void evaluate(PoseContext const& ctx, Pose& out) override;
+  void evaluate(PoseContext const& ctx, assets::Pose& out) override;
 
   std::string_view name() const override { return clip_->name; }
 
@@ -78,7 +78,7 @@ class ClipNode final : public PoseNode {
   void onResume(bool reverse) override;
 
  private:
-  Clip const* clip_{};
+  assets::Clip const* clip_{};
   float time_{};
   bool loop_{true};
   bool reverse_{false};
@@ -97,7 +97,7 @@ class BlendNode1D final : public PoseNode {
     , reverse_(reverse)
   {}
 
-  void evaluate(PoseContext const& ctx, Pose& out) override;
+  void evaluate(PoseContext const& ctx, assets::Pose& out) override;
 
   std::string_view name() const override { return tree_->name; }
   float time() const override { return phase_ * duration_; }
@@ -125,7 +125,7 @@ class FadeNode final : public PoseNode {
     , duration_(duration)
   {}
 
-  void evaluate(PoseContext const& ctx, Pose& out) override;
+  void evaluate(PoseContext const& ctx, assets::Pose& out) override;
 
   std::string_view name() const override { return child_->name(); }
   float time() const override { return child_->time(); }

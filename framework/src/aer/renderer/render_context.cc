@@ -1,11 +1,11 @@
 #include <set>
+#include <filesystem>
 
 #include "aer/renderer/render_context.h"
-#include "aer/shaders/material/interop.h" // for kAttribLocation_*
 
-#include "aer/backend/swapchain_interface.h" //
 #include "aer/platform/file_reader.h"
-#include "aer/scene/image_data.h" // ~
+#include "aer/backend/swapchain_interface.h"  //
+#include "aer/assets/types/image_data.h"      // ~
 
 /* -------------------------------------------------------------------------- */
 
@@ -13,7 +13,35 @@ namespace {
 
 char const* kDefaulShaderEntryPoint{ "main" }; //
 
+VkShaderModule CreateShaderModule(
+  VkDevice device,
+  char const* shader_directory,
+  char const* shader_name
+) {
+  /*
+   * Note:
+   * Since maintenance5, shader module creation can be bypassed if
+   * VkShaderModuleCreateInfo is passed to the VkPipelineShaderStageCreateInfo.
+   *
+   * https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html#VkShaderModule
+   */
+
+  namespace fs = std::filesystem;
+  fs::path spirv_path = (fs::path(shader_directory).empty()
+    ? fs::path(shader_name)
+    : fs::path(shader_directory) / std::string(shader_name))
+    .concat(".spv");
+
+  std::vector<uint8_t> bytes;
+  if (!::FileReader::Read(spirv_path.string(), bytes)) {
+    LOG_FATAL("The spirv shader \"{}\" could not be found.\n", spirv_path.string());
+    return {};
+  }
+
+  return vk_utils::CreateShaderModuleFromBytes(device, bytes, shader_name);
 }
+
+} // namespace ""
 
 /* -------------------------------------------------------------------------- */
 
@@ -206,23 +234,46 @@ std::unique_ptr<RenderTarget> RenderContext::createDefaultRenderTarget() const {
 
 // ----------------------------------------------------------------------------
 
-std::unique_ptr<Framebuffer> RenderContext::createFramebuffer(
-  SwapchainInterface const& swapchain
+backend::ShaderModule RenderContext::createShaderModule(
+  std::string_view directory,
+  std::string_view shader_name
 ) const {
-  return std::unique_ptr<Framebuffer>(new Framebuffer(*this, swapchain));
+  return {
+    .handle = ::CreateShaderModule(
+      device(),
+      directory.data(),
+      shader_name.data()
+    ),
+    .basename = utils::ExtractBasename(shader_name, true),
+  };
 }
 
 // ----------------------------------------------------------------------------
 
-std::unique_ptr<Framebuffer> RenderContext::createFramebuffer(
-  SwapchainInterface const& swapchain,
-  Framebuffer::Descriptor_t const& desc
+std::vector<backend::ShaderModule> RenderContext::createShaderModules(
+  std::string_view directory,
+  std::vector<std::string_view> const& shader_names
 ) const {
-  if (auto framebuffer = createFramebuffer(swapchain); framebuffer) {
-    framebuffer->setup(desc);
-    return framebuffer;
+  std::vector<backend::ShaderModule> shaders{};
+  shaders.reserve(shader_names.size());
+  for (auto name : shader_names) {
+    shaders.push_back(createShaderModule(directory, name));
   }
-  return nullptr;
+  return shaders;
+}
+
+// ----------------------------------------------------------------------------
+
+backend::ShaderModule RenderContext::createShaderModule(std::string_view filepath) const {
+  return createShaderModule("", filepath); //
+}
+
+// ----------------------------------------------------------------------------
+
+std::vector<backend::ShaderModule> RenderContext::createShaderModules(
+  std::vector<std::string_view> const& filepaths
+) const {
+  return createShaderModules("", filepaths); //
 }
 
 // ----------------------------------------------------------------------------
@@ -964,7 +1015,7 @@ bool RenderContext::loadImage2D(
 ) const {
   bool const is_hdr{ stbi_is_hdr(filename.data()) != 0 };
 
-  scene::ImageData image_data{};
+  assets::ImageData image_data{};
 
   /* Load an image into host memory. */
   {

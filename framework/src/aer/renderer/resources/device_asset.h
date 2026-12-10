@@ -5,7 +5,7 @@
 
 #include "aer/core/common.h"
 #include "aer/backend/types.h"  //~ for DrawDescriptor, AccelerationStructure
-#include "aer/scene/material.h"
+#include "aer/assets/types/material_ref.h" //~ for assets::MaterialStates
 
 class MaterialFx;
 
@@ -33,13 +33,24 @@ struct DeviceSubmesh {
   uint32_t morph_count{};
 
   [[nodiscard]]
-  bool has_skin() const noexcept { return skin_vertex_offset != kInvalidIndexU64; }
+  bool has_skin() const noexcept {
+    return skin_vertex_offset != kInvalidIndexU64;
+  }
 
   [[nodiscard]]
-  bool has_morph() const noexcept { return morph_count > 0u && morph_offset != kInvalidIndexU64; }
+  bool has_morph() const noexcept {
+    return morph_count > 0u && morph_offset != kInvalidIndexU64;
+  }
 
   [[nodiscard]]
-  bool is_deformable() const noexcept { return has_skin() || has_morph(); }
+  bool is_deformable() const noexcept {
+    return has_skin() || has_morph();
+  }
+
+  [[nodiscard]]
+  bool has_skinned_output() const noexcept {
+    return is_deformable() && (draw_descriptor.vertexCount > 0u);
+  }
 };
 
 struct DeviceMesh {
@@ -57,7 +68,7 @@ struct DeviceMesh {
 
 struct DeviceMaterial {
   MaterialFx* fx{};
-  scene::MaterialStates states{};
+  assets::MaterialStates states{};
   uint32_t material_index{};        // slot in the fx's own buffer
   bool double_sided{};
 };

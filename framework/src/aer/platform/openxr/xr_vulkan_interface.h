@@ -1,5 +1,5 @@
-#ifndef AER_CORE_PLATFORM_OPENXR_XR_VULKAN_INTERFACE_H_
-#define AER_CORE_PLATFORM_OPENXR_XR_VULKAN_INTERFACE_H_
+#ifndef AER_PLATFORM_OPENXR_XR_VULKAN_INTERFACE_H_
+#define AER_PLATFORM_OPENXR_XR_VULKAN_INTERFACE_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -116,4 +116,4 @@ struct XRVulkanInterface : public backend::DeviceFactory {
 
 // ----------------------------------------------------------------------------
 
-#endif // AER_CORE_PLATFORM_OPENXR_XR_VULKAN_INTERFACE_H_
+#endif // AER_PLATFORM_OPENXR_XR_VULKAN_INTERFACE_H_
