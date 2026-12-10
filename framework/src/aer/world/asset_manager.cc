@@ -1,8 +1,7 @@
 #include "aer/world/asset_manager.h"
 
-#include <chrono>
+#include <algorithm>
 
-#include "aer/assets/asset_uploader.h"
 #include "aer/world/ecs/instantiate.h"
 #include "aer/world/ecs/scene_components.h"
 #include "aer/world/effects/dissolve_tween.h"
@@ -25,23 +24,15 @@ constexpr float kAsyncLoadFadeIn{ 0.25f };
 
 void AssetManager::init(ecs::Hierarchy& scene, AssetUploader& uploader) {
   scene_ = &scene;
-  uploader_ = &uploader;
+  library_.init(uploader);
 }
 
 // ----------------------------------------------------------------------------
 
 void AssetManager::release() {
-  for (auto& job : pending_loads_) {
-    if (job.future.valid()) {
-      job.future.wait();
-    }
-  }
   pending_loads_.clear();
-  asset_cache_.clear();
-  entries_.clear();
-
+  library_.release(); // (waits for the workers)
   scene_ = nullptr;
-  uploader_ = nullptr;
 }
 
 // ----------------------------------------------------------------------------
@@ -54,7 +45,7 @@ void AssetManager::update(float time) {
 // ----------------------------------------------------------------------------
 
 AssetHandle AssetManager::addAsset(Asset&& asset) {
-  return adopt(std::move(asset));
+  return library_.add(std::move(asset));
 }
 
 // ----------------------------------------------------------------------------
@@ -63,57 +54,25 @@ AssetHandle AssetManager::loadAsset(
   std::string_view filename,
   LoadOptions options
 ) {
-  LOG_CHECK(scene_ && uploader_);
-
-  if (auto asset = LoadGLTF(filename, options); asset) {
-    return adopt(std::move(*asset));
-  }
-  LOGE("[AssetManager] failed to load asset \"{}\"", filename);
-  return {};
+  LOG_CHECK(scene_);
+  return library_.load(filename, options);
 }
 
 // ----------------------------------------------------------------------------
 
 bool AssetManager::releaseAsset(AssetHandle ah) {
-  LOG_CHECK(scene_ && uploader_);
-
-  if (!ah.valid()) {
-    LOGE("[AssetManager] releaseAsset: invalid handle");
-    return false;
-  }
-
-  auto const it = entries_.find(ah.index);
-  if (it == entries_.end() || it->second.handle != ah) {
-    LOGW("[AssetManager] releaseAsset: stale handle");
-    return false;
-  }
-
-  /* An async load might still target it. */
-  for (auto const& job : pending_loads_) {
-    if (job.cached == ah) {
-      LOGE("[AssetManager] releaseAsset: a pending load uses this asset.");
-      return false;
-    }
-  }
+  LOG_CHECK(scene_);
 
   /* The scene is the source of truth for the live instances. */
-  auto& reg = scene_->registry;
-  for (auto const [e, inst] : reg.view<ecs::component::Instance>().each()) {
-    if (inst.asset == ah) {
-      LOGE("[AssetManager] releaseAsset: instance(s) still alive.");
-      return false;
+  if (ah.valid()) {
+    for (auto const [e, inst] : scene_->registry.view<ecs::component::Instance>().each()) {
+      if (inst.asset == ah) {
+        LOGE("[AssetManager] releaseAsset: instance(s) still alive.");
+        return false;
+      }
     }
   }
-
-  if (!uploader_->releaseAsset(ah)) {
-    return false;
-  }
-
-  std::erase_if(asset_cache_, [ah](auto const& entry) {
-    return entry.second == ah;
-  });
-  entries_.erase(it);
-  return true;
+  return library_.releaseAsset(ah);
 }
 
 // ----------------------------------------------------------------------------
@@ -130,7 +89,7 @@ entt::entity AssetManager::createInstance(
 
   auto const* prefab = findPrefab(ah);
   if (!prefab) {
-    LOGE("[AssetManager] createInstance: asset {} was not registered through AssetManager (use addAsset/loadAsset)", ah.index);
+    LOGE("[AssetManager] createInstance: asset {} was not registered through assets::Library.", ah.index);
     return entt::null;
   }
   int const scene_index = -1; // (default scene)
@@ -162,25 +121,15 @@ entt::entity AssetManager::load(
   mat4 const& local,
   assets::LoadOptions options
 ) {
-  AssetKey key{std::string(filename), options};
-
-  auto ah = findCachedAsset(key);
-  bool const from_cache = ah.valid();
-  if (!from_cache) {
-    ah = loadAsset(filename, options);
-  }
+  auto const [ah, reused] = library_.loadCached(filename, options);
   if (!ah.valid()) {
     return entt::null;
   }
-
   if (auto const e = createInstance(ah, parent, local); e != entt::null) {
-    if (!from_cache) {
-      asset_cache_[std::move(key)] = ah;
-    }
     return e;
   }
-  if (!from_cache) {
-    releaseAsset(ah);
+  if (!reused) {
+    library_.releaseAsset(ah);
   }
   return entt::null;
 }
@@ -211,23 +160,12 @@ entt::entity AssetManager::loadAsync(
     reg.emplace<ecs::component::Loading>(root);
   }
 
-  PendingLoad job{
+  pending_loads_.push_back({
     .root      = root,
-    .key       = {std::string(filename), options},
+    .ticket    = library_.request(filename, options),
     .on_loaded = std::move(on_loaded),
-  };
+  });
 
-  if (auto const ah = findCachedAsset(job.key); ah.valid()) {
-    job.cached = ah;
-  } else {
-    job.future = utils::RunTaskGeneric<std::optional<Asset>>(
-      [file = job.key.filename, options] {
-        return LoadGLTF(file, options);
-      }
-    );
-  }
-
-  pending_loads_.push_back(std::move(job));
   return root;
 }
 
@@ -239,40 +177,10 @@ bool AssetManager::isLoading(entt::entity instance_root) const {
       && reg.all_of<ecs::component::Loading>(instance_root);
 }
 
-/* -------------------------------------------------------------------------- */
-
-AssetHandle AssetManager::adopt(Asset&& asset) {
-  /* Keep the prefab before the asset is consumed by the uploader. */
-  auto prefab = asset.prefab;
-
-  auto const ah = uploader_->uploadAsset(std::move(asset));
-  if (ah.valid()) {
-    entries_[ah.index] = Entry{ah, std::move(prefab)};
-  }
-  return ah;
-}
-
 // ----------------------------------------------------------------------------
 
 Prefab const* AssetManager::findPrefab(AssetHandle ah) const {
-  auto const it = entries_.find(ah.index);
-  return (it != entries_.end() && it->second.handle == ah)
-       ? it->second.prefab.get()
-       : nullptr;
-}
-
-// ----------------------------------------------------------------------------
-
-AssetHandle AssetManager::findCachedAsset(AssetKey const& key) {
-  auto const it = asset_cache_.find(key);
-  if (it == asset_cache_.end()) {
-    return {};
-  }
-  if (findPrefab(it->second)) {
-    return it->second;
-  }
-  asset_cache_.erase(it);
-  return {};
+  return library_.findPrefab(ah);
 }
 
 // ----------------------------------------------------------------------------
@@ -281,73 +189,50 @@ void AssetManager::commitPendingLoads(float time) {
   auto& scene = *scene_;
   auto& reg = scene.registry;
 
+  /* Instances destroyed while loading: tell the library to drop their result. */
+  std::erase_if(pending_loads_, [&](PendingLoad const& job) {
+    if (reg.valid(job.root)) {
+      return false;
+    }
+    library_.cancel(job.ticket);
+    return true;
+  });
+
   struct Completed {
     entt::entity root;
     LoadCallback on_loaded;
     bool success;
   };
   std::vector<Completed> completed{};
-  uint32_t uploads = 0u;
 
-  for (auto it = pending_loads_.begin();
-       it != pending_loads_.end() && uploads < kMaxLoadCommitsPerFrame;
-  ) {
-    bool const ready = it->cached.valid()
-                    || it->future.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
-    if (!ready) {
-      ++it;
+  for (auto const& done : library_.poll(kMaxLoadCommitsPerFrame)) {
+    auto const it = std::ranges::find(
+      pending_loads_, done.ticket, &PendingLoad::ticket
+    );
+    if (it == pending_loads_.end()) {
       continue;
     }
 
-    /* Take the job out of the list before touching the scene. */
     PendingLoad job = std::move(*it);
-    it = pending_loads_.erase(it);
-
-    std::optional<Asset> asset{};
-    if (job.future.valid()) {
-      asset = job.future.get();
-    }
-
-    /* The instance was destroyed while loading: drop the host data, no notification. */
-    if (!reg.valid(job.root)) {
-      continue;
-    }
-
-    auto ah = job.cached;
-    bool uploaded = false;
-    if (!ah.valid()) {
-      ah = findCachedAsset(job.key);
-    }
-    if (!ah.valid()) {
-      if (asset) {
-        ++uploads;
-        ah = adopt(std::move(*asset));
-        uploaded = ah.valid();
-        if (uploaded) {
-          asset_cache_[job.key] = ah;
-        }
-      } else {
-        LOGE("[AssetManager] loadAsync: failed to load \"{}\".", job.key.filename);
-      }
-    }
+    pending_loads_.erase(it);
 
     bool success = false;
-    if (auto const* prefab = findPrefab(ah);
-        prefab && InstantiateInto(scene, *prefab, ah, job.root)) {
+    auto const* prefab = library_.findPrefab(done.handle);
+    if (prefab && InstantiateInto(scene, *prefab, done.handle, job.root)) {
       reg.remove<ecs::component::Loading>(job.root);
-
+      // ------------------
       /* Fade the content in (a Dissolve set on the placeholder is kept). */
       if constexpr (kAsyncLoadFadeIn > 0.0f) {
         ecs::AddDissolveTween(scene, job.root, time, kAsyncLoadFadeIn);
       }
+      // ------------------
       success = true;
-    } else if (ah.valid()) {
-      LOGE("[AssetManager] loadAsync: failed to commit \"{}\".", job.key.filename);
-      if (uploaded) {
-        releaseAsset(ah);
+    } else if (done.handle.valid()) {
+      LOGE("[AssetManager] loadAsync: failed to commit asset {}.", done.handle.index);
+      if (!done.reused) {
+        library_.releaseAsset(done.handle);
       }
     }
-
     completed.push_back({job.root, std::move(job.on_loaded), success});
   }
 
