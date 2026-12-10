@@ -1,43 +1,43 @@
-#ifndef AER_WORLD_ASSET_MANAGER_H_
-#define AER_WORLD_ASSET_MANAGER_H_
+#ifndef AER_WORLD_SCENE_LOADER_H_
+#define AER_WORLD_SCENE_LOADER_H_
 
 #include <functional>
-#include <future> //
-#include <memory>
-#include <optional>
-#include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/assets/asset_handle.h"
-#include "aer/assets/load_options.h"
-#include "aer/assets/asset.h" //
-
+#include "aer/assets/library.h"
 #include "aer/world/ecs/hierarchy.h"
-
-namespace assets {
-class AssetUploader;
-}
 
 /* -------------------------------------------------------------------------- */
 
-class AssetManager {
+//
+//    SceneLoader
+//
+//  World side of the asset pipeline : instantiates the assets of an
+//  `assets::Library` into the scene hierarchy, and orchestrates async loads
+//  (placeholder entity, per-frame commit, fade-in, callbacks).
+//
+//  It never owns the library : it must outlive the loader.
+//
+class SceneLoader {
  public:
   using LoadCallback = std::function<void(entt::entity, bool)>;
 
  public:
-  void init(ecs::Hierarchy&, assets::AssetUploader&);
+  void init(assets::Library&, ecs::Hierarchy&);
+
   void release();
+
   void update(float time);
 
-  [[nodiscard]]
-  AssetHandle addAsset(assets::Asset&&);
+  // --- Library forwarding ---
 
-  AssetHandle loadAsset(std::string_view, assets::LoadOptions = {});
-
+  /* Release an asset of the library.
+   * Refuses while an instance of it is alive in the scene. */
   bool releaseAsset(AssetHandle);
+
+  // --- Instances ---
 
   entt::entity createInstance(
     AssetHandle,
@@ -66,7 +66,7 @@ class AssetManager {
    *
    * `on_loaded` is called once when done, success or not. It is not called if
    * the root is destroyed before the load completes.
-
+   *
    * Uses the same cache as load : an asset already on the device is only instantiated.
    */
   entt::entity loadAsync(
@@ -81,9 +81,6 @@ class AssetManager {
   [[nodiscard]]
   bool isLoading(entt::entity instance_root) const;
 
-  [[nodiscard]]
-  assets::Prefab const* findPrefab(AssetHandle) const;
-
   /* Number of async loads not committed yet. */
   [[nodiscard]]
   size_t pending_load_count() const noexcept {
@@ -91,59 +88,23 @@ class AssetManager {
   }
 
  private:
-  struct Entry {
-    AssetHandle handle{};
-    std::shared_ptr<const assets::Prefab> prefab{};
-  };
-
-  /* Cache key of the assets loaded by `load` / `loadAsync`. */
-  struct AssetKey {
-    std::string filename{};
-    assets::LoadOptions options{};
-    bool operator==(AssetKey const&) const = default;
-  };
-
-  struct AssetKeyHash {
-    size_t operator()(AssetKey const& k) const noexcept {
-      size_t h = std::hash<std::string>{}(k.filename);
-      h = utils::HashCombine(h, k.options.keep_raw_attributes);
-      h = utils::HashCombine(h, k.options.keep_indexing_format);
-      h = utils::HashCombine(h, k.options.load_animations);
-      h = utils::HashCombine(h, k.options.animation_framerate);
-      return h;
-    }
-  };
-
-  /* Assets being loaded by workers, committed from `update()`. */
+  /* An async load, waiting for the library to hand its asset over. */
   struct PendingLoad {
     entt::entity root{entt::null};
-    AssetKey key{};
+    assets::Library::Ticket ticket{assets::Library::kInvalidTicket};
     LoadCallback on_loaded{};
-    AssetHandle cached{};
-    std::future<std::optional<assets::Asset>> future{};
   };
 
  private:
-  /* Upload and instantiate the async loads completed by the workers. */
+  /* Instantiate the async loads completed by the library. */
   void commitPendingLoads(float time);
 
-  /* Handle of the cached asset for `key`, invalid if none (or released since). */
-  [[nodiscard]]
-  AssetHandle findCachedAsset(AssetKey const& key);
-
-  [[nodiscard]]
-  AssetHandle adopt(assets::Asset&&);
-
  private:
+  assets::Library* library_{};
   ecs::Hierarchy* scene_{};
-  assets::AssetUploader* uploader_{};
-
-  std::unordered_map<uint32_t, Entry> entries_{};
-
-  std::unordered_map<AssetKey, AssetHandle, AssetKeyHash> asset_cache_{};
   std::vector<PendingLoad> pending_loads_{};
 };
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ASSET_MANAGER_H_
+#endif // AER_WORLD_SCENE_LOADER_H_
