@@ -1,22 +1,21 @@
-#ifndef AER_WORLD_ASSET_MANAGER_H_
-#define AER_WORLD_ASSET_MANAGER_H_
+#ifndef AER_ASSET_MANAGER_H_
+#define AER_ASSET_MANAGER_H_
 
-#include <functional>
-#include <memory>
-#include <string>
 #include <string_view>
-#include <vector>
 
 #include "aer/core/common.h"
 #include "aer/assets/library.h"
-#include "aer/world/ecs/hierarchy.h"
+#include "aer/world/scene_loader.h"
 
 /* -------------------------------------------------------------------------- */
 
+///
+///   AssetManager
+///
+///     Bridge between assets:Library & World's SceneLoader
+///     -> Load Assets & Instantiate them in the world
+///
 class AssetManager {
- public:
-  using LoadCallback = std::function<void(entt::entity, bool)>;
-
  public:
   void init(ecs::Hierarchy&, assets::AssetUploader&);
 
@@ -24,20 +23,7 @@ class AssetManager {
 
   void update(float time);
 
-  [[nodiscard]]
-  AssetHandle addAsset(assets::Asset&&);
-
-  AssetHandle loadAsset(std::string_view, assets::LoadOptions = {});
-
-  bool releaseAsset(AssetHandle);
-
-  entt::entity createInstance(
-    AssetHandle,
-    entt::entity parent = entt::null,
-    mat4 const& local = lina::identity
-  );
-
-  void destroyInstance(entt::entity);
+  // --- Load Assets + Instanciate ---
 
   /* Load a glTF file and instantiate it.
    * The asset is cached by (filename, options) : loading the same file again
@@ -66,40 +52,49 @@ class AssetManager {
     entt::entity parent = entt::null,
     mat4 const& local = lina::identity,
     assets::LoadOptions = {},
-    LoadCallback = {}
+    SceneLoader::LoadCallback = {}
   );
 
   /* True while the instance root is waiting for its async load. */
   [[nodiscard]]
   bool isLoading(entt::entity instance_root) const;
 
+  // --- Procedural / reusable assets ---
+
+  [[nodiscard]]
+  AssetHandle addAsset(assets::Asset&&);
+
+  bool releaseAsset(AssetHandle);
+
+  entt::entity createInstance(
+    AssetHandle,
+    entt::entity parent = entt::null,
+    mat4 const& local = lina::identity
+  );
+
+  void destroyInstance(entt::entity);
+
+  // --- Device-only (no instance) ---
+
+  [[nodiscard]]
+  AssetHandle loadAsset(std::string_view, assets::LoadOptions = {});
+
   [[nodiscard]]
   assets::Prefab const* findPrefab(AssetHandle) const;
 
-  /* Number of async loads not committed yet. */
+  // --- Getters ---
+
   [[nodiscard]]
-  size_t pending_load_count() const noexcept {
-    return pending_loads_.size();
-  }
+  assets::Library& library() noexcept { return library_; }
+
+  [[nodiscard]]
+  SceneLoader& loader() noexcept { return loader_; }
 
  private:
-  /* An async load, waiting for the library to hand its asset over. */
-  struct PendingLoad {
-    entt::entity root{entt::null};
-    assets::Library::Ticket ticket{assets::Library::kInvalidTicket};
-    LoadCallback on_loaded{};
-  };
-
- private:
-  /* Instantiate the async loads completed by the library. */
-  void commitPendingLoads(float time);
-
- private:
-  ecs::Hierarchy* scene_{};
   assets::Library library_{};
-  std::vector<PendingLoad> pending_loads_{};
+  SceneLoader loader_{};
 };
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_WORLD_ASSET_MANAGER_H_
+#endif // AER_ASSET_MANAGER_H_

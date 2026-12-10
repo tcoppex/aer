@@ -1,4 +1,4 @@
-#include "aer/world/asset_manager.h"
+#include "aer/world/scene_loader.h"
 
 #include <algorithm>
 
@@ -22,74 +22,67 @@ constexpr float kAsyncLoadFadeIn{ 0.25f };
 
 /* -------------------------------------------------------------------------- */
 
-void AssetManager::init(ecs::Hierarchy& scene, AssetUploader& uploader) {
+void SceneLoader::init(Library& library, ecs::Hierarchy& scene) {
+  library_ = &library;
   scene_ = &scene;
-  library_.init(uploader);
 }
 
 // ----------------------------------------------------------------------------
 
-void AssetManager::release() {
+void SceneLoader::release() {
+  /* Nobody will collect these results : let the library drop them. */
+  if (library_) {
+    for (auto const& job : pending_loads_) {
+      library_->cancel(job.ticket);
+    }
+  }
   pending_loads_.clear();
-  library_.release(); // (waits for the workers)
+  library_ = nullptr;
   scene_ = nullptr;
 }
 
 // ----------------------------------------------------------------------------
 
-void AssetManager::update(float time) {
+void SceneLoader::update(float time) {
   /* Instantiate the assets finished loading in the background. */
   commitPendingLoads(time);
 }
 
 // ----------------------------------------------------------------------------
 
-AssetHandle AssetManager::addAsset(Asset&& asset) {
-  return library_.add(std::move(asset));
-}
-
-// ----------------------------------------------------------------------------
-
-AssetHandle AssetManager::loadAsset(
-  std::string_view filename,
-  LoadOptions options
-) {
+bool SceneLoader::releaseAsset(AssetHandle ah) {
   LOG_CHECK(scene_);
-  return library_.load(filename, options);
-}
-
-// ----------------------------------------------------------------------------
-
-bool AssetManager::releaseAsset(AssetHandle ah) {
-  LOG_CHECK(scene_);
+  LOG_CHECK(library_);
 
   /* The scene is the source of truth for the live instances. */
   if (ah.valid()) {
     for (auto const [e, inst] : scene_->registry.view<ecs::component::Instance>().each()) {
       if (inst.asset == ah) {
-        LOGE("[AssetManager] releaseAsset: instance(s) still alive.");
+        LOGE("[SceneLoader] releaseAsset: instance(s) still alive.");
         return false;
       }
     }
   }
-  return library_.releaseAsset(ah);
+  return library_->releaseAsset(ah);
 }
 
 // ----------------------------------------------------------------------------
 
-entt::entity AssetManager::createInstance(
+entt::entity SceneLoader::createInstance(
   AssetHandle ah,
   entt::entity parent,
   mat4 const& local
 ) {
+  LOG_CHECK(library_);
+
   if (!ah.valid()) {
-    LOGE("[AssetManager] createInstance: invalid handle");
-    return {};
+    LOGE("[SceneLoader] createInstance: invalid handle");
+    return entt::null;
   }
 
-  auto const* prefab = findPrefab(ah);
+  auto const* prefab = library_->findPrefab(ah);
   if (!prefab) {
-    LOGE("[AssetManager] createInstance: asset {} was not registered through assets::Library.", ah.index);
+    LOGE("[SceneLoader] createInstance: asset {} was not registered through assets::Library.", ah.index);
     return entt::null;
   }
   int const scene_index = -1; // (default scene)
@@ -102,11 +95,12 @@ entt::entity AssetManager::createInstance(
 
 // ----------------------------------------------------------------------------
 
-void AssetManager::destroyInstance(entt::entity instance_root) {
+void SceneLoader::destroyInstance(entt::entity instance_root) {
+  LOG_CHECK(scene_);
   auto& reg = scene_->registry;
   if (!reg.valid(instance_root)
    || !reg.all_of<ecs::component::Instance>(instance_root)) {
-    LOGE("[AssetManager] destroyInstance: entity is not an instance root.");
+    LOGE("[SceneLoader] destroyInstance: entity is not an instance root.");
     return;
   }
 
@@ -115,13 +109,16 @@ void AssetManager::destroyInstance(entt::entity instance_root) {
 
 // ----------------------------------------------------------------------------
 
-entt::entity AssetManager::load(
+entt::entity SceneLoader::load(
   std::string_view filename,
   entt::entity parent,
   mat4 const& local,
   assets::LoadOptions options
 ) {
-  auto const [ah, reused] = library_.loadCached(filename, options);
+  LOG_CHECK(library_);
+
+  bool reused{};
+  auto const ah = library_->load(filename, options, &reused);
   if (!ah.valid()) {
     return entt::null;
   }
@@ -129,25 +126,28 @@ entt::entity AssetManager::load(
     return e;
   }
   if (!reused) {
-    library_.releaseAsset(ah);
+    // Remove the unused asset from the cache when instantiation failed.
+    library_->releaseAsset(ah);
   }
   return entt::null;
 }
 
 // ----------------------------------------------------------------------------
 
-entt::entity AssetManager::loadAsync(
+entt::entity SceneLoader::loadAsync(
   std::string_view filename,
   entt::entity parent,
   mat4 const& local,
   assets::LoadOptions options,
   LoadCallback on_loaded
 ) {
+  LOG_CHECK(library_);
+
   auto& scene = *scene_;
   auto& reg = scene.registry;
 
   if (parent != entt::null && !reg.valid(parent)) {
-    LOGE("[AssetManager] loadAsync: invalid parent entity.");
+    LOGE("[SceneLoader] loadAsync: invalid parent entity.");
     return entt::null;
   }
 
@@ -162,7 +162,7 @@ entt::entity AssetManager::loadAsync(
 
   pending_loads_.push_back({
     .root      = root,
-    .ticket    = library_.request(filename, options),
+    .ticket    = library_->request(filename, options),
     .on_loaded = std::move(on_loaded),
   });
 
@@ -171,7 +171,7 @@ entt::entity AssetManager::loadAsync(
 
 // ----------------------------------------------------------------------------
 
-bool AssetManager::isLoading(entt::entity instance_root) const {
+bool SceneLoader::isLoading(entt::entity instance_root) const {
   auto const& reg = scene_->registry;
   return reg.valid(instance_root)
       && reg.all_of<ecs::component::Loading>(instance_root);
@@ -179,13 +179,8 @@ bool AssetManager::isLoading(entt::entity instance_root) const {
 
 // ----------------------------------------------------------------------------
 
-Prefab const* AssetManager::findPrefab(AssetHandle ah) const {
-  return library_.findPrefab(ah);
-}
-
-// ----------------------------------------------------------------------------
-
-void AssetManager::commitPendingLoads(float time) {
+void SceneLoader::commitPendingLoads(float time) {
+  auto& library = *library_;
   auto& scene = *scene_;
   auto& reg = scene.registry;
 
@@ -194,7 +189,7 @@ void AssetManager::commitPendingLoads(float time) {
     if (reg.valid(job.root)) {
       return false;
     }
-    library_.cancel(job.ticket);
+    library.cancel(job.ticket);
     return true;
   });
 
@@ -205,7 +200,7 @@ void AssetManager::commitPendingLoads(float time) {
   };
   std::vector<Completed> completed{};
 
-  for (auto const& done : library_.poll(kMaxLoadCommitsPerFrame)) {
+  for (auto const& done : library.poll(kMaxLoadCommitsPerFrame)) {
     auto const it = std::ranges::find(
       pending_loads_, done.ticket, &PendingLoad::ticket
     );
@@ -217,7 +212,7 @@ void AssetManager::commitPendingLoads(float time) {
     pending_loads_.erase(it);
 
     bool success = false;
-    auto const* prefab = library_.findPrefab(done.handle);
+    auto const* prefab = library.findPrefab(done.handle);
     if (prefab && InstantiateInto(scene, *prefab, done.handle, job.root)) {
       reg.remove<ecs::component::Loading>(job.root);
       // ------------------
@@ -228,9 +223,9 @@ void AssetManager::commitPendingLoads(float time) {
       // ------------------
       success = true;
     } else if (done.handle.valid()) {
-      LOGE("[AssetManager] loadAsync: failed to commit asset {}.", done.handle.index);
+      LOGE("[SceneLoader] loadAsync: failed to commit asset {}.", done.handle.index);
       if (!done.reused) {
-        library_.releaseAsset(done.handle);
+        library.releaseAsset(done.handle);
       }
     }
     completed.push_back({job.root, std::move(job.on_loaded), success});
@@ -248,4 +243,3 @@ void AssetManager::commitPendingLoads(float time) {
 }
 
 /* -------------------------------------------------------------------------- */
-

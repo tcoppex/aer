@@ -29,7 +29,7 @@ void Library::release() {
 
 // ----------------------------------------------------------------------------
 
-AssetHandle Library::add(Asset&& asset) {
+AssetHandle Library::upload(Asset&& asset) {
   LOG_CHECK(uploader_);
 
   /* Keep the prefab before the asset is consumed by the uploader. */
@@ -44,9 +44,9 @@ AssetHandle Library::add(Asset&& asset) {
 
 // ----------------------------------------------------------------------------
 
-AssetHandle Library::load(std::string_view filename, LoadOptions options) {
+AssetHandle Library::loadUncached(std::string_view filename, LoadOptions options) {
   if (auto asset = LoadGLTF(filename, options); asset) {
-    return add(std::move(*asset));
+    return upload(std::move(*asset));
   }
   LOGE("[Library] failed to load asset \"{}\"", filename);
   return {};
@@ -54,17 +54,20 @@ AssetHandle Library::load(std::string_view filename, LoadOptions options) {
 
 // ----------------------------------------------------------------------------
 
-Library::Loaded Library::loadCached(std::string_view filename, LoadOptions options) {
+AssetHandle Library::load(std::string_view filename, LoadOptions options, bool *out_reused) {
   Key key{std::string(filename), options};
 
   if (auto const ah = findCached(key); ah.valid()) {
-    return {ah, true};
+    if (out_reused) { *out_reused = true; }
+    return ah;
   }
-  auto const ah = load(filename, options);
+
+  auto const ah = loadUncached(filename, options);
   if (ah.valid()) {
+    if (out_reused) { *out_reused = false; }
     cache_[std::move(key)] = ah;
   }
-  return {ah, false};
+  return ah;
 }
 
 // ----------------------------------------------------------------------------
@@ -177,7 +180,7 @@ std::vector<Library::Completed> Library::poll(uint32_t max_uploads) {
       out.reused = true;
     } else if (asset) {
       ++uploads;
-      out.handle = add(std::move(*asset));
+      out.handle = upload(std::move(*asset));
       if (out.handle.valid()) {
         cache_[job.key] = out.handle;
       }
