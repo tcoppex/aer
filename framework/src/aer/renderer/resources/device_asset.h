@@ -33,13 +33,24 @@ struct DeviceSubmesh {
   uint32_t morph_count{};
 
   [[nodiscard]]
-  bool has_skin() const noexcept { return skin_vertex_offset != kInvalidIndexU64; }
+  bool has_skin() const noexcept {
+    return skin_vertex_offset != kInvalidIndexU64;
+  }
 
   [[nodiscard]]
-  bool has_morph() const noexcept { return morph_count > 0u && morph_offset != kInvalidIndexU64; }
+  bool has_morph() const noexcept {
+    return morph_count > 0u && morph_offset != kInvalidIndexU64;
+  }
 
   [[nodiscard]]
-  bool is_deformable() const noexcept { return has_skin() || has_morph(); }
+  bool is_deformable() const noexcept {
+    return has_skin() || has_morph();
+  }
+
+  [[nodiscard]]
+  bool has_skinned_output() const noexcept {
+    return is_deformable() && (draw_descriptor.vertexCount > 0u);
+  }
 };
 
 struct DeviceMesh {

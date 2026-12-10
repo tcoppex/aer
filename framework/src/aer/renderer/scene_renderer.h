@@ -10,12 +10,16 @@
 #include "aer/core/enum_array.h"
 #include "aer/backend/types.h"
 #include "aer/world/ecs/hierarchy.h"
-#include "aer/shaders/vertex_layout.h" //
+
+#include "aer/renderer/skinning.h"
 #include "aer/renderer/resources/gpu_pool.h"
+#include "aer/renderer/resources/retired_buffers.h"
 #include "aer/renderer/rt/blas_builder.h"
 #include "aer/renderer/rt/ray_tracing_view.h"
 #include "aer/renderer/lighting/light_manager.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
+
+#include "aer/shaders/vertex_layout.h" //
 
 class Camera;
 class RenderContext;
@@ -38,35 +42,7 @@ class SceneRenderer {
   static constexpr uint32_t kInitialRenderableCapacity = 1024u;
   static constexpr VkDeviceSize kSliceAlignment = 256u;
 
-  static constexpr uint32_t kJointsWarnThreshold = 256u;
-  static constexpr VkDeviceSize kSkinnedAlignment = 16u;
-
  private:
-  struct RetiredBuffer {
-    backend::Buffer buffer{};
-    uint64_t frame{};
-  };
-
-  struct SliceBuffer {
-    backend::Buffer buffer{};
-    VkDeviceSize    stride{};
-    VkDeviceAddress current_address{};
-  };
-
-  struct SkinningJob {
-    uint64_t vertex_offset{};
-    uint64_t skin_offset{kInvalidIndexU64};
-    uint64_t morph_offset{kInvalidIndexU64};
-    uint64_t out_offset{};
-
-    uint32_t palette_offset{};    // in mat4 slots of palette_staging_
-    uint32_t weights_offset{};    // same
-    uint32_t joint_count{};
-    uint32_t vertex_count{};
-    uint32_t morph_count{};
-    uint32_t mode{};
-  };
-
   struct DrawItem {
     DeviceSubmesh const*  submesh{};
     DeviceMaterial const* material{};
@@ -128,24 +104,6 @@ class SceneRenderer {
 
   void collectRetired();
 
-  // ---
-
-  bool ensureSliceBuffer(
-    SliceBuffer&,
-    VkDeviceSize min_slice_bytes,
-    VkBufferUsageFlags2KHR usage,
-    VmaMemoryUsage memory_usage,
-    VmaAllocationCreateFlags flags
-  );
-
-  bool setupSkinningPipeline();
-
-  void buildSkinning(ecs::Hierarchy&);
-
-  void uploadSkinning();
-
-  // ---
-
   void buildDrawLists(ecs::Hierarchy&, Camera const&);
 
   void buildFrameData(Camera const& camera, float elapsed_time, RendererFlags renderer_flags);
@@ -168,12 +126,10 @@ class SceneRenderer {
   vec2     near_fade_{0.0f, 0.0f};
   // ------------------------
 
-  backend::Buffer frame_sbo_{};
-  VkDeviceSize    frame_data_stride_{};
-  VkDeviceAddress frame_data_current_address_{};
+  backend::Buffer   frame_sbo_{};
+  VkDeviceSize      frame_data_stride_{};
+  VkDeviceAddress   frame_data_current_address_{};
   material_shader_interop::FrameData frame_data_{}; //
-
-  std::vector<RetiredBuffer> retired_buffers_{};
 
   // -- Transforms --
   backend::Buffer   transforms_sbo_{};
@@ -182,19 +138,14 @@ class SceneRenderer {
   VkDeviceAddress   transforms_current_address_{};
   std::vector<mat4> transforms_staging_{};
 
-  // -- GPU Skinning (CPU side) --
-  std::vector<SkinningJob> skinning_jobs_{};
-  std::vector<mat4>        palette_staging_{};
-  uint64_t                 skinned_bytes_{};
-  SliceBuffer              palette_{};
-  SliceBuffer              skinned_{};
-  VkPipelineLayout         skinning_layout_{};
-  Pipeline                 skinning_pipeline_{};
-  bool                     skinning_pending_{};
+  // -- Skinning --
+  RetiredBuffers    retired_{};
+  Skinning          skinning_{};
 
-  std::unordered_map<entt::entity, uint32_t> skinned_first_job_{};
+  // -- Lighting --
+  LightManager      light_manager_{};
 
-  LightManager light_manager_{};
+  // -- Draw sort --
   EnumArray<FxDrawablesLookup, AlphaMode> lookups_{};
 
   // -- Ray tracing (CPU side) --
