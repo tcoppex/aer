@@ -5,7 +5,7 @@
 #include "aer/core/camera/camera.h"
 #include "aer/shaders/vertex_layout.h"
 #include "aer/renderer/resources/mesh_utils.h"
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/pipeline.h"
 #include "aer/renderer/fx/postprocess/compute/compute_fx.h" //

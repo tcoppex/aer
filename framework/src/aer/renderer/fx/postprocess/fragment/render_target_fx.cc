@@ -1,5 +1,5 @@
 #include "aer/renderer/fx/postprocess/fragment/render_target_fx.h"
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/renderer.h"
 
 /* -------------------------------------------------------------------------- */
@@ -41,20 +41,20 @@ void RenderTargetFx::execute(CommandEncoder const& cmd) const {
 
 // ----------------------------------------------------------------------------
 
-backend::Image RenderTargetFx::image_output(uint32_t index) const {
+gpu::Image RenderTargetFx::image_output(uint32_t index) const {
   return render_target_->color_attachment(index); //
 }
 
 // ----------------------------------------------------------------------------
 
-std::vector<backend::Image> RenderTargetFx::image_outputs() const {
+std::vector<gpu::Image> RenderTargetFx::image_outputs() const {
   return render_target_->color_attachments();
 }
 
 // ----------------------------------------------------------------------------
 
 GraphicsPipelineDescriptor_t RenderTargetFx::graphics_pipeline_descriptor(
-  std::vector<backend::ShaderModule> const& shaders
+  std::vector<gpu::ShaderModule> const& shaders
 ) const {
    return {
     // .offscreenSingleView = true,

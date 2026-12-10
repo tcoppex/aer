@@ -7,7 +7,7 @@
 #include "aer/core/common.h"
 #include "aer/assets/asset_uploader.h"
 
-#include "aer/backend/types.h"  //~ for backend::Image
+#include "aer/gpu/types.h"  //~ for gpu::Image
 #include "aer/core/geometry/geometry.h"
 #include "aer/assets/types/image_data.h"
 #include "aer/renderer/resources/device_asset.h"
@@ -66,13 +66,13 @@ class GpuPool : public assets::AssetUploader {
   Settings const& settings() const noexcept { return settings_; }
 
   [[nodiscard]]
-  backend::Buffer const& vertex_buffer() const noexcept { return vertex_buffer_; }
+  gpu::Buffer const& vertex_buffer() const noexcept { return vertex_buffer_; }
 
   [[nodiscard]]
-  backend::Buffer const& index_buffer() const noexcept { return index_buffer_; }
+  gpu::Buffer const& index_buffer() const noexcept { return index_buffer_; }
 
   [[nodiscard]]
-  std::vector<backend::Image> const& images() const noexcept { return images_; }
+  std::vector<gpu::Image> const& images() const noexcept { return images_; }
 
  private:
   bool uploadImages(
@@ -106,12 +106,12 @@ class GpuPool : public assets::AssetUploader {
   bool ray_tracing_enabled_{};
 
   VmaVirtualBlock vertex_vblock_{};
-  backend::Buffer vertex_buffer_{};
+  gpu::Buffer vertex_buffer_{};
 
-  backend::Buffer index_buffer_{};
+  gpu::Buffer index_buffer_{};
   VmaVirtualBlock index_vblock_{};
 
-  std::vector<backend::Image> images_{};
+  std::vector<gpu::Image> images_{};
   VmaVirtualBlock texture_vblock_{};
 
   // (wip)

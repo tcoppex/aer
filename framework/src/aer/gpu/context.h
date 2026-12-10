@@ -1,15 +1,15 @@
-#ifndef AER_BACKEND_CONTEXT_H_
-#define AER_BACKEND_CONTEXT_H_
+#ifndef AER_GPU_CONTEXT_H_
+#define AER_GPU_CONTEXT_H_
 
 /* -------------------------------------------------------------------------- */
 
 #include <set>
 
 #include "aer/core/enum_array.h"
-#include "aer/backend/allocator.h"
-#include "aer/backend/command_encoder.h"
-#include "aer/backend/device_factory.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/allocator.h"
+#include "aer/gpu/command_encoder.h"
+#include "aer/gpu/device_factory.h"
+#include "aer/gpu/types.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -55,7 +55,7 @@ class Context {
   bool init(
     std::string_view app_name,
     std::vector<char const*> const& instance_extensions,
-    backend::DeviceFactory *device_factory = nullptr
+    gpu::DeviceFactory *device_factory = nullptr
   );
 
   void release();
@@ -85,7 +85,7 @@ class Context {
   }
 
   [[nodiscard]]
-  backend::Queue const& queue(
+  gpu::Queue const& queue(
     TargetQueue const target = TargetQueue::Main
   ) const noexcept {
     return queues_[target];
@@ -130,7 +130,7 @@ class Context {
   }
 
   [[nodiscard]]
-  backend::Allocator const& allocator() const noexcept {
+  gpu::Allocator const& allocator() const noexcept {
     return allocator_;
   }
 
@@ -160,7 +160,7 @@ class Context {
   // --- Buffer (Allocator interface) --
 
   [[nodiscard]]
-  backend::Buffer createBuffer(
+  gpu::Buffer createBuffer(
     std::string const& name,
     VkDeviceSize const size,
     VkBufferUsageFlags2KHR const usage,
@@ -171,7 +171,7 @@ class Context {
   }
 
   [[nodiscard]]
-  backend::Buffer createBuffer(
+  gpu::Buffer createBuffer(
     VkDeviceSize const size,
     VkBufferUsageFlags2KHR const usage,
     VmaMemoryUsage const memory_usage = VMA_MEMORY_USAGE_AUTO,
@@ -180,12 +180,12 @@ class Context {
     return createBuffer("", size, usage, memory_usage, flags);
   }
 
-  void destroyBuffer(backend::Buffer const& buffer) const {
+  void destroyBuffer(gpu::Buffer const& buffer) const {
     allocator_.destroyBuffer(buffer);
   }
 
   [[nodiscard]]
-  backend::Buffer createStagingBuffer(
+  gpu::Buffer createStagingBuffer(
     size_t const bytesize,
     void const* host_data = nullptr,
     size_t host_data_size = 0u
@@ -198,20 +198,20 @@ class Context {
   }
 
   template<typename T>
-  void mapMemory(backend::Buffer const& buffer, T **data) const {
+  void mapMemory(gpu::Buffer const& buffer, T **data) const {
     allocator_.mapMemory(buffer, (void**)data);
   }
 
-  void unmapMemory(backend::Buffer const& buffer) const {
+  void unmapMemory(gpu::Buffer const& buffer) const {
     allocator_.unmapMemory(buffer);
   }
 
-  void flushBuffer(backend::Buffer const& buffer, VkDeviceSize offset = 0, VkDeviceSize size = VK_WHOLE_SIZE) const {
+  void flushBuffer(gpu::Buffer const& buffer, VkDeviceSize offset = 0, VkDeviceSize size = VK_WHOLE_SIZE) const {
     allocator_.flushBuffer(buffer, offset, size);
   }
 
   size_t writeBuffer(
-    backend::Buffer const& dst_buffer,
+    gpu::Buffer const& dst_buffer,
     size_t dst_offset,
     void const* host_data,
     size_t host_offset,
@@ -223,7 +223,7 @@ class Context {
   }
 
   size_t writeBuffer(
-    backend::Buffer const& dst_buffer,
+    gpu::Buffer const& dst_buffer,
     void const* host_data,
     size_t bytesize
   ) const {
@@ -232,7 +232,7 @@ class Context {
 
   template<SpanConvertible T>
   size_t writeBuffer(
-    backend::Buffer const& dst_buffer,
+    gpu::Buffer const& dst_buffer,
     T const& host_data
   ) const {
     auto const host_span = std::span{ host_data };
@@ -241,7 +241,7 @@ class Context {
 
   template<NonSpanConvertible T>
   size_t writeBuffer(
-    backend::Buffer const& dst_buffer,
+    gpu::Buffer const& dst_buffer,
     T const& host_data
   ) const {
     return writeBuffer(dst_buffer, &host_data, sizeof(T));
@@ -250,7 +250,7 @@ class Context {
   // --- Image (Allocator Interface) ---
 
   [[nodiscard]]
-  backend::Image createImage(
+  gpu::Image createImage(
     VkImageCreateInfo const& image_info,
     VkImageViewCreateInfo view_info,
     VmaMemoryUsage memory_usage = VMA_MEMORY_USAGE_GPU_ONLY
@@ -259,7 +259,7 @@ class Context {
   }
 
   [[nodiscard]]
-  backend::Image createImage(
+  gpu::Image createImage(
     std::string_view label,
     VkImageViewType image_view_type,
     VkExtent3D size,
@@ -275,7 +275,7 @@ class Context {
   // --------------
   // [[deprecated]]
   [[nodiscard]]
-  backend::Image createImage2D(
+  gpu::Image createImage2D(
     uint32_t width,
     uint32_t height,
     uint32_t array_layers,
@@ -301,7 +301,7 @@ class Context {
 
   // [[deprecated]]
   [[nodiscard]]
-  backend::Image createImage2D(
+  gpu::Image createImage2D(
     uint32_t width,
     uint32_t height,
     VkFormat format,
@@ -315,24 +315,24 @@ class Context {
   // --------------
   // --------------
 
-  void destroyImage(backend::Image &image) const {
+  void destroyImage(gpu::Image &image) const {
     allocator_.destroyImage(image);
   }
 
   // --- Shader Module ---
 
   [[nodiscard]]
-  backend::ShaderModule createShaderModuleFromBytes(
+  gpu::ShaderModule createShaderModuleFromBytes(
     std::span<uint8_t const> spirv_bytes,
     char const* debug_name = nullptr
   ) const;
 
   void releaseShaderModule(
-    backend::ShaderModule const& shader
+    gpu::ShaderModule const& shader
   ) const;
 
   void releaseShaderModules(
-    std::vector<backend::ShaderModule> const& shaders
+    std::vector<gpu::ShaderModule> const& shaders
   ) const;
 
   // --- Command Pool / Buffer ---
@@ -390,7 +390,7 @@ class Context {
   // --- Transient Command Encoder Wrappers ---
 
   [[nodiscard]]
-  backend::Buffer transientCreateBuffer(
+  gpu::Buffer transientCreateBuffer(
     void const* host_data,
     size_t host_data_size,
     VkBufferUsageFlags2KHR usage,
@@ -399,7 +399,7 @@ class Context {
 
   template<SpanConvertible T>
   [[nodiscard]]
-  backend::Buffer transientCreateBuffer(
+  gpu::Buffer transientCreateBuffer(
     T const& host_data,
     VkBufferUsageFlags2KHR usage,
     VmaMemoryUsage const memory_usage = VMA_MEMORY_USAGE_AUTO
@@ -416,14 +416,14 @@ class Context {
   void transientUploadBuffer(
     void const* host_data,
     size_t const host_data_size,
-    backend::Buffer const& device_buffer,
+    gpu::Buffer const& device_buffer,
     size_t const device_buffer_offset = 0u
   ) const;
 
   template<SpanConvertible T>
   void transientUploadBuffer(
     T const& host_data,
-    backend::Buffer const& device_buffer
+    gpu::Buffer const& device_buffer
   ) const {
     auto const host_span{ std::span(host_data) };
     auto const bytesize{
@@ -433,29 +433,29 @@ class Context {
   }
 
   void transientCopyBuffer(
-    backend::Buffer const& src,
-    backend::Buffer const& dst,
+    gpu::Buffer const& src,
+    gpu::Buffer const& dst,
     size_t const buffersize
   ) const;
 
   void transitionImages(
-    std::span<backend::Image const> images,
+    std::span<gpu::Image const> images,
     VkImageMemoryBarrier2 const& barrier
   ) const noexcept;
 
   inline
   void transitionImages(
-    std::initializer_list<backend::Image> images,
+    std::initializer_list<gpu::Image> images,
     VkImageMemoryBarrier2 const& barrier
   ) const noexcept {
     transitionImages(
-      std::span<backend::Image const>{images.begin(), images.end()},
+      std::span<gpu::Image const>{images.begin(), images.end()},
       barrier
     );
   }
 
   void transitionColorImages(
-    std::span<backend::Image const> images,
+    std::span<gpu::Image const> images,
     VkImageLayout const src_layout,
     VkImageLayout const dst_layout,
     uint32_t layer_count = 1u
@@ -463,13 +463,13 @@ class Context {
 
   inline
   void transitionColorImages(
-    std::initializer_list<backend::Image> images,
+    std::initializer_list<gpu::Image> images,
     VkImageLayout const src_layout,
     VkImageLayout const dst_layout,
     uint32_t layer_count = 1u
   ) const noexcept {
     transitionColorImages(
-      std::span<backend::Image const>{images.begin(), images.end()},
+      std::span<gpu::Image const>{images.begin(), images.end()},
       src_layout,
       dst_layout,
       layer_count
@@ -479,7 +479,7 @@ class Context {
   void transientUploadImage(
     void const* host_data,
     size_t const host_data_size,
-    backend::Image const& device_image,
+    gpu::Image const& device_image,
     VkExtent3D const& extent
   ) const;
 
@@ -577,18 +577,18 @@ class Context {
   VkPhysicalDevice gpu_{};
   VkDevice handle_{};
 
-  backend::GPUProperties properties_{};
+  gpu::GPUProperties properties_{};
 
-  EnumArray<backend::Queue, TargetQueue> queues_{};
+  EnumArray<gpu::Queue, TargetQueue> queues_{};
   EnumArray<VkCommandPool, TargetQueue> transient_command_pools_{};
 
   // --------------------------
 
-  backend::Allocator allocator_{};
+  gpu::Allocator allocator_{};
 
-  backend::DeviceFactory* device_factory_{};
+  gpu::DeviceFactory* device_factory_{};
 };
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_BACKEND_CONTEXT_H_
+#endif // AER_GPU_CONTEXT_H_

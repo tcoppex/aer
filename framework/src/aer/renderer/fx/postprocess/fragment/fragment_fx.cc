@@ -3,7 +3,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-void FragmentFx::set_image_inputs(std::vector<backend::Image> const& inputs) {
+void FragmentFx::set_image_inputs(std::vector<gpu::Image> const& inputs) {
   DescriptorSetWriteEntry write_entry{
     .binding = 0u,
     .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -20,7 +20,7 @@ void FragmentFx::set_image_inputs(std::vector<backend::Image> const& inputs) {
 
 // ----------------------------------------------------------------------------
 
-void FragmentFx::set_buffer_inputs(std::vector<backend::Buffer> const& inputs) {
+void FragmentFx::set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) {
   DescriptorSetWriteEntry write_entry{
     .binding = 1u,
     .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,

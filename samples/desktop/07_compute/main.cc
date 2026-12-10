@@ -37,8 +37,8 @@ class SampleApp final : public Application {
 
   struct Mesh_t {
     Geometry geo;
-    backend::Buffer vertex;
-    backend::Buffer index;
+    gpu::Buffer vertex;
+    gpu::Buffer index;
   };
 
  public:
@@ -452,8 +452,8 @@ class SampleApp final : public Application {
   uint32_t vertex_buffer_bytesize_{};
   uint32_t index_buffer_bytesize_{};
 
-  backend::Buffer uniform_buffer_{};
-  backend::Buffer dot_product_buffer_{};
+  gpu::Buffer uniform_buffer_{};
+  gpu::Buffer dot_product_buffer_{};
 
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};

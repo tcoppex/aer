@@ -153,7 +153,7 @@ class SceneFx final : public RenderTargetFx {
   }
 
   GraphicsPipelineDescriptor_t graphics_pipeline_descriptor(
-    std::vector<backend::ShaderModule> const& shaders
+    std::vector<gpu::ShaderModule> const& shaders
   ) const final {
     return {
       .dynamicStates = {
@@ -252,7 +252,7 @@ class SceneFx final : public RenderTargetFx {
   mat4 world_matrix_{lina::identity};
 
   shader_interop::UniformData uniforms_{};
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
   mutable shader_interop::PushConstant push_constant_{};
 };
 

@@ -22,8 +22,8 @@ class SampleApp final : public Application {
 
   struct Mesh_t {
     Geometry geo;
-    backend::Buffer vertex;
-    backend::Buffer index;
+    gpu::Buffer vertex;
+    gpu::Buffer index;
   };
 
  public:
@@ -260,7 +260,7 @@ class SampleApp final : public Application {
  private:
   HostData_t host_data_{};
 
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
   Mesh_t point_grid_{};
 
   struct {

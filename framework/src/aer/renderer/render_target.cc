@@ -1,6 +1,6 @@
 #include "aer/renderer/render_target.h"
 
-#include "aer/backend/context.h"
+#include "aer/gpu/context.h"
 
 /* -------------------------------------------------------------------------- */
 

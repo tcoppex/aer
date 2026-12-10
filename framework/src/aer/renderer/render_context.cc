@@ -4,7 +4,7 @@
 #include "aer/renderer/render_context.h"
 
 #include "aer/platform/file_reader.h"
-#include "aer/backend/swapchain_interface.h"  //
+#include "aer/gpu/swapchain_interface.h"  //
 #include "aer/assets/types/image_data.h"      // ~
 
 /* -------------------------------------------------------------------------- */
@@ -49,7 +49,7 @@ bool RenderContext::init(
   Settings const& settings,
   std::string_view app_name,
   std::vector<char const*> const& instance_extensions,
-  backend::DeviceFactory *device_factory
+  gpu::DeviceFactory *device_factory
 ) {
   if (!Context::init(app_name, instance_extensions, device_factory)) {
     return false;
@@ -234,7 +234,7 @@ std::unique_ptr<RenderTarget> RenderContext::createDefaultRenderTarget() const {
 
 // ----------------------------------------------------------------------------
 
-backend::ShaderModule RenderContext::createShaderModule(
+gpu::ShaderModule RenderContext::createShaderModule(
   std::string_view directory,
   std::string_view shader_name
 ) const {
@@ -250,11 +250,11 @@ backend::ShaderModule RenderContext::createShaderModule(
 
 // ----------------------------------------------------------------------------
 
-std::vector<backend::ShaderModule> RenderContext::createShaderModules(
+std::vector<gpu::ShaderModule> RenderContext::createShaderModules(
   std::string_view directory,
   std::vector<std::string_view> const& shader_names
 ) const {
-  std::vector<backend::ShaderModule> shaders{};
+  std::vector<gpu::ShaderModule> shaders{};
   shaders.reserve(shader_names.size());
   for (auto name : shader_names) {
     shaders.push_back(createShaderModule(directory, name));
@@ -264,13 +264,13 @@ std::vector<backend::ShaderModule> RenderContext::createShaderModules(
 
 // ----------------------------------------------------------------------------
 
-backend::ShaderModule RenderContext::createShaderModule(std::string_view filepath) const {
+gpu::ShaderModule RenderContext::createShaderModule(std::string_view filepath) const {
   return createShaderModule("", filepath); //
 }
 
 // ----------------------------------------------------------------------------
 
-std::vector<backend::ShaderModule> RenderContext::createShaderModules(
+std::vector<gpu::ShaderModule> RenderContext::createShaderModules(
   std::vector<std::string_view> const& filepaths
 ) const {
   return createShaderModules("", filepaths); //
@@ -780,7 +780,7 @@ void RenderContext::createComputePipelines(
 
 void RenderContext::createComputePipelines(
   VkPipelineLayout pipeline_layout,
-  std::vector<backend::ShaderModule> const& shader_modules,
+  std::vector<gpu::ShaderModule> const& shader_modules,
   Pipeline *pipelines
 ) const {
   auto descs = ShaderStageDescriptors(
@@ -796,7 +796,7 @@ void RenderContext::createComputePipelines(
 [[nodiscard]]
 Pipeline RenderContext::createComputePipeline(
   VkPipelineLayout pipeline_layout,
-  backend::ShaderModule const& shader_module
+  gpu::ShaderModule const& shader_module
 ) const {
   Pipeline pipeline{};
   createComputePipelines(
@@ -1010,7 +1010,7 @@ VkDescriptorSet RenderContext::createDescriptorSet(
 bool RenderContext::loadImage2D(
   CommandEncoder const& cmd,
   std::string_view filename,
-  backend::Image &image,
+  gpu::Image &image,
   bool is_srgb
 ) const {
   bool const is_hdr{ stbi_is_hdr(filename.data()) != 0 };
@@ -1094,7 +1094,7 @@ bool RenderContext::loadImage2D(
 
 bool RenderContext::loadImage2D(
   std::string_view filename,
-  backend::Image& image,
+  gpu::Image& image,
   bool srgb
 ) const {
   auto cmd = createTransientCommandEncoder();

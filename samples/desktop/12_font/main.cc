@@ -666,10 +666,10 @@ class SampleApp final : public Application {
 
   shader_interop::UniformData host_data_{};
 
-  backend::Buffer uniform_buffer_{};
-  backend::Buffer vertex_buffer_{};
-  backend::Buffer index_buffer_{};
-  backend::Image atlas_image_{};
+  gpu::Buffer uniform_buffer_{};
+  gpu::Buffer vertex_buffer_{};
+  gpu::Buffer index_buffer_{};
+  gpu::Image atlas_image_{};
 
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};

@@ -10,7 +10,7 @@ void ComputeFx::release() {
 
 // ----------------------------------------------------------------------------
 
-void ComputeFx::set_image_inputs(std::vector<backend::Image> const& inputs) {
+void ComputeFx::set_image_inputs(std::vector<gpu::Image> const& inputs) {
   DescriptorSetWriteEntry write_entry{
     .binding = kDefaultStorageImageBindingInput,
     .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
@@ -26,7 +26,7 @@ void ComputeFx::set_image_inputs(std::vector<backend::Image> const& inputs) {
 
 // ----------------------------------------------------------------------------
 
-void ComputeFx::set_buffer_inputs(std::vector<backend::Buffer> const& inputs) {
+void ComputeFx::set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) {
   DescriptorSetWriteEntry write_entry{
     .binding = kDefaultStorageBufferBindingInput,
     .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,

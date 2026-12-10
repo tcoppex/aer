@@ -4,7 +4,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/core/common.h"
-#include "aer/backend/context.h"
+#include "aer/gpu/context.h"
 
 #include "aer/renderer/render_target.h"
 #include "aer/renderer/resources/frame_resources.h"
@@ -41,7 +41,7 @@ class RenderContext : public Context {
     Settings const& settings,
     std::string_view app_name,
     std::vector<char const*> const& instance_extensions,
-    backend::DeviceFactory *device_factory = nullptr
+    gpu::DeviceFactory *device_factory = nullptr
   );
 
   void release();
@@ -81,24 +81,24 @@ class RenderContext : public Context {
   // --- Shader Module ---
 
   [[nodiscard]]
-  backend::ShaderModule createShaderModule(
+  gpu::ShaderModule createShaderModule(
     std::string_view directory,
     std::string_view shader_name
   ) const;
 
   [[nodiscard]]
-  backend::ShaderModule createShaderModule(
+  gpu::ShaderModule createShaderModule(
     std::string_view filepath
   ) const;
 
   [[nodiscard]]
-  std::vector<backend::ShaderModule> createShaderModules(
+  std::vector<gpu::ShaderModule> createShaderModules(
     std::string_view directory,
     std::vector<std::string_view> const& shader_names
   ) const;
 
   [[nodiscard]]
-  std::vector<backend::ShaderModule> createShaderModules(
+  std::vector<gpu::ShaderModule> createShaderModules(
     std::vector<std::string_view> const& filepaths
   ) const;
 
@@ -169,7 +169,7 @@ class RenderContext : public Context {
   // Create Compute Pipelines from a vector of ShaderModule (default entrypoint).
   void createComputePipelines(
     VkPipelineLayout pipeline_layout,
-    std::vector<backend::ShaderModule> const& modules,
+    std::vector<gpu::ShaderModule> const& modules,
     Pipeline *pipelines
   ) const;
 
@@ -177,7 +177,7 @@ class RenderContext : public Context {
   [[nodiscard]]
   Pipeline createComputePipeline(
     VkPipelineLayout pipeline_layout,
-    backend::ShaderModule const& module
+    gpu::ShaderModule const& module
   ) const;
   // ------------------------
 
@@ -220,14 +220,14 @@ class RenderContext : public Context {
   bool loadImage2D(
     CommandEncoder const& cmd,
     std::string_view filename,
-    backend::Image& image,
+    gpu::Image& image,
     bool is_srgb = false
   ) const;
 
   [[nodiscard]]
   bool loadImage2D(
     std::string_view filename,
-    backend::Image& image,
+    gpu::Image& image,
     bool is_srgb = false
   ) const;
 
@@ -300,8 +300,8 @@ class RenderContext : public Context {
   void destroyResource(VkDescriptorSetLayout h) const         { destroyDescriptorSetLayout(h); }
   void destroyResource(VkPipelineLayout h) const              { destroyPipelineLayout(h); }
   void destroyResource(Pipeline const& h) const               { destroyPipeline(h); }
-  void destroyResource(backend::Buffer const& buffer) const   { destroyBuffer(buffer); }
-  void destroyResource(backend::Image & image) const          { destroyImage(image); }
+  void destroyResource(gpu::Buffer const& buffer) const   { destroyBuffer(buffer); }
+  void destroyResource(gpu::Image & image) const          { destroyImage(image); }
   void destroyResource(VkQueryPool qp) const                  { destroyQueryPool(qp); }
 
  private:

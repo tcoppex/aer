@@ -286,7 +286,7 @@ class AudioVisualizerSample final : public Application {
   }
 
  private:
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};
 

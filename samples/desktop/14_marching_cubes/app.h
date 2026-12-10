@@ -31,7 +31,7 @@ class SampleApp final : public Application {
   FlyViewController fly_controller_{};
 
   struct {
-    backend::Buffer uniform_buffer{};
+    gpu::Buffer uniform_buffer{};
     VkPipelineLayout layout{};
     Pipeline pipeline{};
   } rendering_;

@@ -82,4 +82,6 @@ add_sample(15_skinning)
 add_sample(16_physics)
 add_sample(17_ragdoll)
 
+add_sample(_WIP_/debug_test)
+
 # -----------------------------------------------------------------------------

@@ -1,15 +1,15 @@
-#ifndef AER_BACKEND_ALLOCATOR_H_
-#define AER_BACKEND_ALLOCATOR_H_
+#ifndef AER_GPU_ALLOCATOR_H_
+#define AER_GPU_ALLOCATOR_H_
 
 /* -------------------------------------------------------------------------- */
 
 #include "aer/core/common.h"
-#include "aer/backend/types.h"
-#include "aer/backend/utils.h"
+#include "aer/gpu/types.h"
+#include "aer/gpu/utils.h"
 
 /* -------------------------------------------------------------------------- */
 
-namespace backend {
+namespace gpu {
 
 class Allocator {
  public:
@@ -58,7 +58,7 @@ class Allocator {
   // ----- Buffer -----
 
   [[nodiscard]]
-  backend::Buffer createBuffer(
+  gpu::Buffer createBuffer(
     std::string const &name,
     VkDeviceSize const size,
     VkBufferUsageFlags2KHR const usage,
@@ -67,7 +67,7 @@ class Allocator {
   ) const;
 
   [[nodiscard]]
-  backend::Buffer createBuffer(
+  gpu::Buffer createBuffer(
     VkDeviceSize const size,
     VkBufferUsageFlags2KHR const usage,
     VmaMemoryUsage const memory_usage = VMA_MEMORY_USAGE_AUTO,
@@ -76,14 +76,14 @@ class Allocator {
     return createBuffer("", size, usage, memory_usage, flags);
   }
 
-  void destroyBuffer(backend::Buffer const& buffer) const {
+  void destroyBuffer(gpu::Buffer const& buffer) const {
     if (buffer.valid()) {
       vmaDestroyBuffer(handle_, buffer.buffer, buffer.allocation);
     }
   }
 
   [[nodiscard]]
-  backend::Buffer createStagingBuffer(
+  gpu::Buffer createStagingBuffer(
     size_t const bytesize = kDefaultStagingBufferSize,
     void const* host_data = nullptr,
     size_t host_data_size = 0u
@@ -91,22 +91,22 @@ class Allocator {
 
   void clearStagingBuffers() const;
 
-  void mapMemory(backend::Buffer const& buffer, void **data) const {
+  void mapMemory(gpu::Buffer const& buffer, void **data) const {
     CHECK_VK( vmaMapMemory(handle_, buffer.allocation, data) );
   }
 
-  void unmapMemory(backend::Buffer const& buffer) const {
+  void unmapMemory(gpu::Buffer const& buffer) const {
     vmaUnmapMemory(handle_, buffer.allocation);
   }
 
-  void flushBuffer(backend::Buffer const& buffer, VkDeviceSize offset = 0, VkDeviceSize size = VK_WHOLE_SIZE) const {
+  void flushBuffer(gpu::Buffer const& buffer, VkDeviceSize offset = 0, VkDeviceSize size = VK_WHOLE_SIZE) const {
     vmaFlushAllocation(handle_, buffer.allocation, offset, size);
     buffer.mapped_data = nullptr; //
   }
 
   /* Alias to map & copy host data to a device buffer. */
   size_t writeBuffer(
-    backend::Buffer const& dst_buffer,
+    gpu::Buffer const& dst_buffer,
     size_t const dst_offset,
     void const* host_data,
     size_t const host_offset,
@@ -114,7 +114,7 @@ class Allocator {
   ) const;
 
   size_t writeBuffer(
-    backend::Buffer const& dst_buffer,
+    gpu::Buffer const& dst_buffer,
     void const* host_data,
     size_t const bytesize
   ) const {
@@ -124,13 +124,13 @@ class Allocator {
   // ----- Image -----
 
   /* Create an image with view with identical format. */
-  backend::Image createImage(
+  gpu::Image createImage(
     VkImageCreateInfo const& image_info,
     VkImageViewCreateInfo view_info,
     VmaMemoryUsage memory_usage = VMA_MEMORY_USAGE_GPU_ONLY
   ) const;
 
-  void destroyImage(backend::Image &image) const;
+  void destroyImage(gpu::Image &image) const;
 
   // ----- Virtual Blocks (Sub-allocation management) -----
 
@@ -153,11 +153,11 @@ class Allocator {
  private:
   VkDevice device_{};
   VmaAllocator handle_{};
-  mutable std::vector<backend::Buffer> staging_buffers_{};
+  mutable std::vector<gpu::Buffer> staging_buffers_{};
 };
 
-} // namespace "backend"
+} // namespace "gpu"
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_BACKEND_ALLOCATOR_H_
+#endif // AER_GPU_ALLOCATOR_H_

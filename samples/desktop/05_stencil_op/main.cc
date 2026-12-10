@@ -26,8 +26,8 @@ class SampleApp final : public Application {
 
   /* Local Device geometry handler for the sample. */
   struct StaticMesh_t : public Geometry {
-    backend::Buffer vertex;
-    backend::Buffer index;
+    gpu::Buffer vertex;
+    gpu::Buffer index;
 
     void draw(RenderPassEncoder const& pass, uint32_t instance_count = 1u) const {
       pass.bindVertexBuffer(vertex);
@@ -381,7 +381,7 @@ class SampleApp final : public Application {
 
  private:
   HostData_t host_data_{};
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
 
   StaticMesh_t plane_{};
   StaticMesh_t torus_{};

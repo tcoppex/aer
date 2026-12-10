@@ -41,7 +41,7 @@ constexpr VkAccessFlags2 kReadWrite = kRead | kWrite;
 constexpr VkAccessFlags2 kIndirect  = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT;
 
 VkBufferMemoryBarrier2 BufferBarrier(
-  backend::Buffer const& buffer,
+  gpu::Buffer const& buffer,
   VkAccessFlags2 src,
   VkAccessFlags2 dst,
   VkDeviceSize offset = 0u,
@@ -59,7 +59,7 @@ VkBufferMemoryBarrier2 BufferBarrier(
 }
 
 VkBufferMemoryBarrier2 IndirectBarrier(
-  backend::Buffer const& buffer,
+  gpu::Buffer const& buffer,
   VkDeviceSize offset = 0u,
   VkDeviceSize size = VK_WHOLE_SIZE
 ) {
@@ -69,7 +69,7 @@ VkBufferMemoryBarrier2 IndirectBarrier(
 }
 
 VkBufferMemoryBarrier2 IndirectReuseBarrier(
-  backend::Buffer const& buffer,
+  gpu::Buffer const& buffer,
   VkDeviceSize offset = 0u,
   VkDeviceSize size = VK_WHOLE_SIZE
 ) {
@@ -79,7 +79,7 @@ VkBufferMemoryBarrier2 IndirectReuseBarrier(
 }
 
 VkImageMemoryBarrier2 ImageBarrier(
-  backend::Image const& image,
+  gpu::Image const& image,
   VkAccessFlags2 src,
   VkAccessFlags2 dst
 ) {

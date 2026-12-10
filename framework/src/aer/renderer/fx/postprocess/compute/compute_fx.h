@@ -37,31 +37,31 @@ class ComputeFx : public PostGenericFx {
 
   // --- Setters ---
 
-  void set_image_inputs(std::vector<backend::Image> const& inputs) override;
+  void set_image_inputs(std::vector<gpu::Image> const& inputs) override;
 
-  void set_buffer_inputs(std::vector<backend::Buffer> const& inputs) override;
+  void set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) override;
 
   // TODO
-  // void setImageOutputs(std::vector<backend::Image> const& inputs) override;
-  // void setBufferOutputs(std::vector<backend::Buffer> const& inputs) override;
+  // void setImageOutputs(std::vector<gpu::Image> const& inputs) override;
+  // void setBufferOutputs(std::vector<gpu::Buffer> const& inputs) override;
 
   // --- Getters ---
 
-  backend::Image image_output(uint32_t index = 0u) const override {
+  gpu::Image image_output(uint32_t index = 0u) const override {
     LOG_CHECK(index < images_.size());
     return images_[index];
   }
 
-  std::vector<backend::Image> image_outputs() const override {
+  std::vector<gpu::Image> image_outputs() const override {
     return images_;
   }
 
-  backend::Buffer buffer_output(uint32_t index = 0u) const override {
+  gpu::Buffer buffer_output(uint32_t index = 0u) const override {
     LOG_CHECK(index < buffers_.size());
     return buffers_[index];
   }
 
-  std::vector<backend::Buffer> buffer_outputs() const override {
+  std::vector<gpu::Buffer> buffer_outputs() const override {
     return buffers_;
   }
 
@@ -112,22 +112,22 @@ class ComputeFx : public PostGenericFx {
   VkExtent2D dimension_{}; //
 
   // Outputs.
-  std::vector<backend::Image> images_{};
-  std::vector<backend::Buffer> buffers_{};
+  std::vector<gpu::Image> images_{};
+  std::vector<gpu::Buffer> buffers_{};
 };
 
 // ----------------------------------------------------------------------------
 
 // [move to context?]
 // template<typename PushConstantT>
-// std::tuple< std::vector<backend::Image>, std::vector<backend::Buffer> >
+// std::tuple< std::vector<gpu::Image>, std::vector<gpu::Buffer> >
 // RunSingleComputeKernel(
 //   std::string_view shader_path,
 //   PushConstantT const& push_constant,
-//   std::vector<backend::Image> const& input_images,
-//   std::vector<backend::Buffer> const& input_buffers,
-//   std::vector<backend::Image> const& output_images,
-//   std::vector<backend::Buffer> const& ouput_buffers
+//   std::vector<gpu::Image> const& input_images,
+//   std::vector<gpu::Buffer> const& input_buffers,
+//   std::vector<gpu::Image> const& output_images,
+//   std::vector<gpu::Buffer> const& ouput_buffers
 // );
 
 /* -------------------------------------------------------------------------- */

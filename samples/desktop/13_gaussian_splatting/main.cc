@@ -588,10 +588,10 @@ class GaussianSplatSample final : public Application {
   void dispatchPrefixSum(
     CommandEncoder const& cmd,
     uint32_t const inputSize,
-    backend::Buffer const& input,
-    backend::Buffer const& output,
-    backend::Buffer const& descriptor,
-    backend::Buffer const& total_indirect
+    gpu::Buffer const& input,
+    gpu::Buffer const& output,
+    gpu::Buffer const& descriptor,
+    gpu::Buffer const& total_indirect
   ) {
     LOG_CHECK(inputSize != 0);
 
@@ -672,9 +672,9 @@ class GaussianSplatSample final : public Application {
 
   void dispatchRadixSort(
     CommandEncoder const& cmd,
-    backend::Buffer const& indirect_key_count,
-    backend::Buffer const& keys,
-    backend::Buffer const& values
+    gpu::Buffer const& indirect_key_count,
+    gpu::Buffer const& keys,
+    gpu::Buffer const& values
   ) {
     auto const& histograms = radix_.histograms_sbo;
     auto const& descriptor = radix_.prefix_descriptor_sbo;
@@ -1156,7 +1156,7 @@ class GaussianSplatSample final : public Application {
   }
 
   template<typename T = uint32_t>
-  void debugMapBuffer(backend::Buffer buf, uint32_t first, uint32_t last, uint32_t kernelSize)
+  void debugMapBuffer(gpu::Buffer buf, uint32_t first, uint32_t last, uint32_t kernelSize)
   {
     T *outputs = nullptr;
     context_.mapMemory(buf, &outputs);
@@ -1176,35 +1176,35 @@ class GaussianSplatSample final : public Application {
   ArcBallController arcball_controller_{};
 
   shader_interop::UniformBufferData host_data_{};
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
 
   VkQueryPool query_pool_{};
 
   // ----------
 
-  backend::Buffer gaussian_sbo_{};          // raw input data
+  gpu::Buffer gaussian_sbo_{};          // raw input data
 
-  backend::Buffer splat_sbo_{};             // preprocess output
-  backend::Buffer splat_tilecount_sbo_{};   // overlapped tile count
+  gpu::Buffer splat_sbo_{};             // preprocess output
+  gpu::Buffer splat_tilecount_sbo_{};   // overlapped tile count
 
-  backend::Buffer splat_keys_sbo_{};        // double buffer of 64bits
-  backend::Buffer splat_values_sbo_{};      // double buffer of 32bits
+  gpu::Buffer splat_keys_sbo_{};        // double buffer of 64bits
+  gpu::Buffer splat_values_sbo_{};      // double buffer of 32bits
   VkDeviceSize splat_kv_heuristic_size_{};  // max key-value pair accepted.
 
-  backend::Buffer prefix_output_sbo_{};     // => tile offsets
-  backend::Buffer prefix_descriptor_and_count_sbo_{}; // internal to exclusive prefix
+  gpu::Buffer prefix_output_sbo_{};     // => tile offsets
+  gpu::Buffer prefix_descriptor_and_count_sbo_{}; // internal to exclusive prefix
   VkDeviceSize prefix_descriptor_count_offset_{};
 
-  backend::Buffer indirect_kv_count_sbo_{}; // => radix indirects & total tiles
+  gpu::Buffer indirect_kv_count_sbo_{}; // => radix indirects & total tiles
   VkDeviceSize key_count_offset_{};
   VkDeviceSize indirect_histogram_offset_{};
   VkDeviceSize indirect_binning_offset_{};
 
   uint32_t tile_count_x_{};
   uint32_t tile_count_y_{};
-  backend::Buffer tile_ranges_sbo_{};
+  gpu::Buffer tile_ranges_sbo_{};
 
-  backend::Image gs_image_{};
+  gpu::Image gs_image_{};
 
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};
@@ -1216,8 +1216,8 @@ class GaussianSplatSample final : public Application {
   // ----------
 
   struct Radix {
-    backend::Buffer histograms_sbo{};
-    backend::Buffer prefix_descriptor_sbo{};
+    gpu::Buffer histograms_sbo{};
+    gpu::Buffer prefix_descriptor_sbo{};
     VkDeviceSize descriptor_size{};
 
     VkPipelineLayout layout{};

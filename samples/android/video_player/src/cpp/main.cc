@@ -594,7 +594,7 @@ class VideoPlayerSample final : public Application {
 
   // --------------
 
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
   VkDescriptorSetLayout descriptor_set_layout_{VK_NULL_HANDLE};
   VkDescriptorSet descriptor_set_{VK_NULL_HANDLE};
 

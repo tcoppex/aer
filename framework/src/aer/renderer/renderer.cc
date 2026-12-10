@@ -244,7 +244,7 @@ bool Renderer::endFrame() {
 
 void Renderer::blitColor(
   CommandEncoder const& cmd,
-  backend::Image const& src_image,
+  gpu::Image const& src_image,
   VkImageLayout src_layout
 ) const noexcept {
   auto const& dst_image = main_render_target().resolve_attachment();

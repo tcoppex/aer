@@ -4,8 +4,8 @@
 /* -------------------------------------------------------------------------- */
 
 #include "aer/core/common.h"
-#include "aer/backend/context.h"
-#include "aer/backend/swapchain_interface.h"
+#include "aer/gpu/context.h"
+#include "aer/gpu/swapchain_interface.h"
 
 #include "aer/platform/wm_interface.h"
 #include "aer/platform/imgui_wrapper.h" //
@@ -24,7 +24,7 @@ class UIController {
   [[nodiscard]]
   bool init(
     Context const& context,
-    backend::RTInterface const& main_rt,  // or VkFormat main_resolve_format
+    gpu::RTInterface const& main_rt,  // or VkFormat main_resolve_format
     SwapchainInterface const* swapchain,  // or uint32_t swapchain_image_count
     WMInterface const& wm
   );
@@ -48,7 +48,7 @@ class UIController {
   WMInterface const* wm_ptr_{};
   VkDescriptorPool imgui_descriptor_pool_{}; //
 
-  // std::unique_ptr<backend::RTInterface> render_target_{};
+  // std::unique_ptr<gpu::RTInterface> render_target_{};
 };
 
 /* -------------------------------------------------------------------------- */

@@ -4,7 +4,7 @@
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
 #include "aer/assets/types/sampler.h"
-#include "aer/backend/vulkan_wrapper.h"
+#include "aer/gpu/vulkan_wrapper.h"
 
 /* -------------------------------------------------------------------------- */
 

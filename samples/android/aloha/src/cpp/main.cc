@@ -128,7 +128,7 @@ private:
   }
 
  private:
-  backend::Buffer vertex_buffer_{};
+  gpu::Buffer vertex_buffer_{};
   Pipeline graphics_pipeline_{};
   uint32_t clear_color_index_{};
 };

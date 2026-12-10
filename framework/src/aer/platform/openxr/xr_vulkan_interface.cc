@@ -103,8 +103,8 @@ bool XRVulkanInterface::createSwapchainImages(
   XrSwapchain swapchain,
   XrSwapchainCreateInfo const& info,
   bool use_foveation,
-  std::vector<backend::Image>& images,
-  std::vector<backend::Image>& fdms
+  std::vector<gpu::Image>& images,
+  std::vector<gpu::Image>& fdms
 ) {
   uint32_t count = 0u;
   CHECK_XR_RET(xrEnumerateSwapchainImages(swapchain, 0, &count, nullptr));
@@ -147,7 +147,7 @@ bool XRVulkanInterface::createSwapchainImages(
     },
   };
 
-  auto make_views = [&](auto const& src, std::vector<backend::Image>& out) {
+  auto make_views = [&](auto const& src, std::vector<gpu::Image>& out) {
     out.clear();
     out.reserve(src.size());
     for (auto const& s : src) {
@@ -156,7 +156,7 @@ bool XRVulkanInterface::createSwapchainImages(
       VkImageView view{};
       vkCreateImageView(binding_.device, &view_info, nullptr, &view);
 
-      out.push_back(backend::Image{
+      out.push_back(gpu::Image{
         .image = s.image,
         .view = view,
         .format = view_info.format
@@ -190,7 +190,7 @@ bool XRVulkanInterface::createSwapchainImages(
 
 // ----------------------------------------------------------------------------
 
-void XRVulkanInterface::destroySwapchainImages(std::vector<backend::Image>& images) {
+void XRVulkanInterface::destroySwapchainImages(std::vector<gpu::Image>& images) {
   for (auto& img : images) {
     if (img.view != VK_NULL_HANDLE) {
       vkDestroyImageView(binding_.device, img.view, nullptr);

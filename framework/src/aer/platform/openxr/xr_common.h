@@ -9,7 +9,7 @@ extern "C" {
 #include <jni.h>
 #endif
 
-#include "aer/backend/vulkan_wrapper.h"
+#include "aer/gpu/vulkan_wrapper.h"
 
 #include <openxr/openxr_platform.h>
 #include <openxr/openxr.h>
