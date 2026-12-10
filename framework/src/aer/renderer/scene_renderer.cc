@@ -7,12 +7,8 @@
 #include "aer/core/camera/camera.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer_flags.h"
-#include "aer/renderer/rt/blas_builder.h"       // for accel::Destroy
 
 #include "aer/world/animation/system/animation_components.h" //
-
-#include "aer/shaders/vertex_layout.h"       // for material_shader_interop::FrameData
-#include "aer/shaders/skinning_layout.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -80,7 +76,7 @@ bool SceneRenderer::setup(
     return false;
   }
 
-  if (!setupSkinningPipeline()) {
+  if (!skinning_.setup(ctx, gpu_pool, frames_in_flight)) {
     return false;
   }
 
@@ -101,19 +97,11 @@ void SceneRenderer::release() {
 
   light_manager_.release();
   releaseRayTracing();
-
-  if (skinning_layout_ != VK_NULL_HANDLE) {
-    context_ptr_->destroyPipeline(skinning_pipeline_);
-    context_ptr_->destroyPipelineLayout(skinning_layout_);
-  }
-  context_ptr_->destroyBuffer(palette_.buffer);
-  context_ptr_->destroyBuffer(skinned_.buffer);
+  skinning_.release();
 
   context_ptr_->destroyBuffer(frame_sbo_);
   context_ptr_->destroyBuffer(transforms_sbo_);
-  for (auto const& r : retired_buffers_) {
-    context_ptr_->destroyBuffer(r.buffer);
-  }
+  retired_.release(*context_ptr_);
 
   *this = {};
 }
@@ -129,11 +117,10 @@ void SceneRenderer::update(
   LOG_CHECK(frame_sbo_.valid());
   LOG_CHECK(transforms_sbo_.valid());
 
-  buildSkinning(scene);
+  skinning_.build(scene, raster_enabled_ || rt_.enabled);
   buildDrawLists(scene, camera);
   light_manager_.update(scene);
   buildFrameData(camera, elapsed_time, flags);
-
   collectRayTracingInstances(scene);
 
   pending_upload_ = true;
@@ -149,9 +136,9 @@ void SceneRenderer::upload(uint32_t frame_index) {
     return;
   }
   pending_upload_ = false;
-  collectRetired();
+  retired_.collect(*context_ptr_, frame_counter_);
 
-  if (transforms_staging_.size() > transforms_capacity_
+  if ((transforms_staging_.size() > transforms_capacity_)
    && !growTransforms(static_cast<uint32_t>(transforms_staging_.size()))) {
     for (auto& lookup : lookups_) {
       lookup.clear();
@@ -162,7 +149,7 @@ void SceneRenderer::upload(uint32_t frame_index) {
   light_manager_.upload(frame_index);
   writeFrameData();
   uploadTransforms();
-  uploadSkinning();
+  skinning_.upload(ring_slot_, frame_counter_);
 
   ++frame_counter_;
 }
@@ -177,9 +164,8 @@ void SceneRenderer::render(RenderPassEncoder const& pass) {
   auto const& index_buffer  = pool_ptr_->index_buffer();
 
   // Skinned submeshes read the current slice of the skinned buffer.
-  bool const skinned_ready = (skinned_.current_address != 0u);
-  VkDeviceSize const skinned_slice = static_cast<VkDeviceSize>(ring_slot_)
-                                   * skinned_.stride;
+  bool const skinned_ready = skinning_.ready();
+  VkDeviceSize const skinned_slice = skinning_.slice_offset();
   uint32_t instance_index = 0u;
 
   for (auto& lookup : lookups_) {
@@ -212,7 +198,7 @@ void SceneRenderer::render(RenderPassEncoder const& pass) {
         auto const& desc = item.submesh->draw_descriptor;
         if (skinned_ready && item.skinned_offset != kInvalidIndexU64) {
           auto vertex_base = skinned_slice + item.skinned_offset;
-          pass.bindAndDraw(desc, skinned_.buffer, index_buffer, vertex_base);
+          pass.bindAndDraw(desc, skinning_.buffer(), index_buffer, vertex_base);
         } else {
           pass.bindAndDraw(desc, vertex_buffer, index_buffer);
         }
@@ -253,10 +239,8 @@ bool SceneRenderer::growTransforms(uint32_t min_count) {
   }
 
   if (transforms_sbo_.valid()) {
-    retired_buffers_.push_back({
-      .buffer = transforms_sbo_,
-      .frame = frame_counter_ + frames_in_flight_ // (safe to free after this frame)
-    });
+    // (safe to free after frames_in_flight_ frame)
+    retired_.retire(transforms_sbo_, frame_counter_ + frames_in_flight_);
   }
 
   transforms_sbo_           = new_sbo;
@@ -294,296 +278,8 @@ void SceneRenderer::uploadTransforms() {
 
 // ----------------------------------------------------------------------------
 
-void SceneRenderer::collectRetired() {
-  std::erase_if(retired_buffers_, [this](RetiredBuffer const& r) {
-    if (frame_counter_ < r.frame) {
-      return false;
-    }
-    context_ptr_->destroyBuffer(r.buffer);
-    return true;
-  });
-}
-
-// ----------------------------------------------------------------------------
-
-bool SceneRenderer::ensureSliceBuffer(
-  SliceBuffer& slices,
-  VkDeviceSize min_slice_bytes,
-  VkBufferUsageFlags2KHR usage,
-  VmaMemoryUsage memory_usage,
-  VmaAllocationCreateFlags flags
-) {
-  if (min_slice_bytes <= slices.stride) {
-    return true;
-  }
-
-  VkDeviceSize stride = std::max<VkDeviceSize>(slices.stride, kSliceAlignment);
-  while (stride < min_slice_bytes) {
-    stride *= 2u;
-  }
-
-  auto buffer = context_ptr_->createBuffer(
-    stride * frames_in_flight_, usage, memory_usage, flags
-  );
-  if (!buffer.valid()) {
-    LOGE("SceneRenderer: failed to create a skinning buffer.");
-    return false;
-  }
-
-  // Contents are rewritten every frame, the old buffer only needs to outlive
-  // the frames in flight.
-  if (slices.buffer.valid()) {
-    retired_buffers_.push_back({
-      .buffer = slices.buffer,
-      .frame = frame_counter_ + frames_in_flight_
-    });
-  }
-  slices.buffer = buffer;
-  slices.stride = stride;
-  return true;
-}
-
-// ----------------------------------------------------------------------------
-
-void SceneRenderer::buildSkinning(ecs::Hierarchy& scene) {
-  skinning_jobs_.clear();
-  skinned_first_job_.clear();
-  palette_staging_.clear();
-  skinned_bytes_ = 0u;
-
-  if (!raster_enabled_ && !rt_.enabled) {
-    return;
-  }
-
-  using namespace ecs::component;
-
-  // static_assert(
-  //   static_cast<uint32_t>(SkinningMode::Linear) == skinning_shader_interop::kSkinningModeLinear
-  //   && static_cast<uint32_t>(SkinningMode::DualQuaternion) == skinning_shader_interop::kSkinningModeDualQuaternion,
-  //   "SkinningMode must match the shader interop constants."
-  // );
-
-  auto& reg = scene.registry;
-
-  scene.each<Renderable>(
-    [&](entt::entity entity, Renderable const& renderable) {
-      auto const* skin  = reg.try_get<Skin>(entity);
-      auto const* morph = reg.try_get<MorphWeights>(entity);
-      bool const use_skin  = skin  && !skin->matrices.empty();
-      bool const use_morph = morph && !morph->weights.empty();
-      if (!use_skin && !use_morph) {
-        return;
-      }
-
-      // retrieve the device asset associated with the mesh.
-      auto const* da = pool_ptr_->find(renderable.asset);
-      if (!da || renderable.mesh_index >= da->meshes.size()) {
-        return;
-      }
-      if (use_skin && skin->matrices.size() > kJointsWarnThreshold) {
-        HLOGW("SceneRenderer: a skin has {} joints (> {}).", skin->matrices.size(), kJointsWarnThreshold);
-      }
-      auto const& mesh = da->meshes[renderable.mesh_index];
-
-      // Shared by the submeshes of the entity, in mat4 slots of palette_staging_.
-      uint32_t palette_offset = kInvalidIndexU32;
-      uint32_t weights_offset = kInvalidIndexU32;
-
-      for (auto const& submesh : mesh.submeshes) {
-        auto const& desc = submesh.draw_descriptor;
-        // (must stay the same predicate as the draw list and BLAS traversals)
-        if (!submesh.is_deformable() || desc.vertexCount == 0u) {
-          continue;
-        }
-
-        bool const skin_on  = use_skin  && submesh.has_skin();
-        bool const morph_on = use_morph && submesh.has_morph();
-
-        if (skin_on && palette_offset == kInvalidIndexU32) {
-          palette_offset = static_cast<uint32_t>(palette_staging_.size());
-          palette_staging_.insert(
-            palette_staging_.end(), skin->matrices.begin(), skin->matrices.end()
-          );
-        }
-        if (morph_on && weights_offset == kInvalidIndexU32) {
-          weights_offset = static_cast<uint32_t>(palette_staging_.size());
-          size_t const slots = (morph->weights.size() + 15u) / 16u;  // 16 floats per mat4
-          palette_staging_.resize(palette_staging_.size() + slots, mat4{});
-          std::memcpy(
-            reinterpret_cast<float*>(palette_staging_.data() + weights_offset), //
-            morph->weights.data(),
-            morph->weights.size() * sizeof(float)
-          );
-        }
-
-        skinned_first_job_.try_emplace(entity, static_cast<uint32_t>(skinning_jobs_.size()));
-
-        skinned_bytes_ = utils::AlignTo(skinned_bytes_, kSkinnedAlignment);
-        skinning_jobs_.push_back({
-          .vertex_offset  = desc.vertexOffset,
-          .skin_offset    = skin_on  ? submesh.skin_vertex_offset : kInvalidIndexU64,
-          .morph_offset   = morph_on ? submesh.morph_offset       : kInvalidIndexU64,
-          .out_offset     = skinned_bytes_,
-          .palette_offset = skin_on  ? palette_offset : 0u,
-          .weights_offset = morph_on ? weights_offset : 0u,
-          .joint_count    = skin_on  ? static_cast<uint32_t>(skin->matrices.size()) : 0u,
-          .vertex_count   = desc.vertexCount,
-          .morph_count    = morph_on
-            ? std::min(submesh.morph_count, static_cast<uint32_t>(morph->weights.size()))
-            : 0u,
-          .mode           = skin_on
-            ? static_cast<uint32_t>(skin->palette_mode)
-            : skinning_shader_interop::kSkinningModeNone,
-        });
-        skinned_bytes_ += static_cast<uint64_t>(desc.vertexCount)
-                        * sizeof(material_shader_interop::Vertex);
-      }
-    }
-  );
-
-  // A job may use neither palette nor weights, keep the buffer valid anyway.
-  if (!skinning_jobs_.empty() && palette_staging_.empty()) {
-    palette_staging_.push_back(mat4{lina::identity});
-  }
-}
-
-// ----------------------------------------------------------------------------
-
-void SceneRenderer::uploadSkinning() {
-  skinning_pending_ = false;
-  palette_.current_address = 0u;
-  skinned_.current_address = 0u;
-
-  if (skinning_jobs_.empty()) {
-    return;
-  }
-
-  VkBufferUsageFlags2KHR skinned_usage =
-      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
-    | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
-    | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
-    ;
-
-  if (pool_ptr_->settings().ray_tracing) {
-    skinned_usage |= VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
-  }
-
-  auto const palette_bytesize = palette_staging_.size() * sizeof(palette_staging_[0]);
-
-  bool const ok = ensureSliceBuffer(
-    palette_,
-    palette_bytesize,
-      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
-    | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-    VMA_MEMORY_USAGE_AUTO,
-      VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT
-    | VMA_ALLOCATION_CREATE_MAPPED_BIT
-  ) && ensureSliceBuffer(
-    skinned_,
-    skinned_bytes_,
-    skinned_usage,
-    VMA_MEMORY_USAGE_GPU_ONLY,
-    {}
-  );
-
-  if (!ok) {
-    skinning_jobs_.clear();
-    return;
-  }
-
-  VkDeviceSize const palette_offset = VkDeviceSize(ring_slot_) * palette_.stride;
-  VkDeviceSize const skinned_offset = VkDeviceSize(ring_slot_) * skinned_.stride;
-
-  context_ptr_->writeBuffer(
-    palette_.buffer,
-    palette_offset,
-    palette_staging_.data(),
-    0u,
-    palette_bytesize
-  );
-  palette_.current_address = palette_.buffer.address + palette_offset;
-  skinned_.current_address = skinned_.buffer.address + skinned_offset;
-
-  skinning_pending_ = skinning_layout_ != VK_NULL_HANDLE;
-}
-
-// ----------------------------------------------------------------------------
-
-bool SceneRenderer::setupSkinningPipeline() {
-  skinning_layout_ = context_ptr_->createPipelineLayout({
-    .pushConstantRanges = {
-      {
-        .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
-        .size = sizeof(skinning_shader_interop::SkinningPushConstant),
-      }
-    }
-  });
-  if (skinning_layout_ == VK_NULL_HANDLE) {
-    return false;
-  }
-
-  auto const shader = context_ptr_->createShaderModule(
-    FRAMEWORK_COMPILED_SHADERS_DIR "skinning/", "skin_vertices.slang"
-  );
-  skinning_pipeline_ = context_ptr_->createComputePipeline(
-    skinning_layout_,
-    shader
-  );
-  context_ptr_->releaseShaderModule(shader);
-
-  return true;
-}
-
-// ----------------------------------------------------------------------------
-
 void SceneRenderer::computeSkinning(CommandEncoder const& cmd) {
-  if (!skinning_pending_ || skinning_jobs_.empty()) {
-    return;
-  }
-  skinning_pending_ = false;
-
-  LOG_CHECK(palette_.current_address != 0u && skinned_.current_address != 0u);
-
-  auto const vertex_base = pool_ptr_->vertex_buffer().address;
-  cmd.bindPipeline(skinning_pipeline_);
-
-  for (auto const& job : skinning_jobs_) {
-    constexpr uint64_t kSlotBytes = sizeof(decltype(palette_staging_)::value_type);
-    auto const pc = skinning_shader_interop::SkinningPushConstant{
-      .src_vertices  = vertex_base + job.vertex_offset,
-      .skin_vertices = (job.skin_offset != kInvalidIndexU64) ? vertex_base + job.skin_offset : 0u,
-      .dst_vertices  = skinned_.current_address + job.out_offset,
-      .palette       = palette_.current_address + job.palette_offset * kSlotBytes,
-      .morph_deltas  = (job.morph_offset != kInvalidIndexU64) ? vertex_base + job.morph_offset : 0u,
-      .morph_weights = palette_.current_address + job.weights_offset * kSlotBytes,
-      .vertex_count  = job.vertex_count,
-      .joint_count   = job.joint_count,
-      .mode          = job.mode,
-      .morph_count   = job.morph_count,
-    };
-    cmd.pushConstant(pc, VK_SHADER_STAGE_COMPUTE_BIT);
-    cmd.runKernel<skinning_shader_interop::kSkinningGroupSize>(job.vertex_count);
-  }
-
-  VkPipelineStageFlags2 dst_stages  = VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT;
-  VkAccessFlags2        dst_access  = VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT;
-  if (rt_.enabled) {
-    dst_stages |= VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR
-               |  VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR
-               |  VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT
-               |  VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    dst_access |= VK_ACCESS_2_SHADER_READ_BIT;
-  }
-
-  cmd.pipelineBufferBarriers({{
-    .srcStageMask  = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-    .srcAccessMask = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
-    .dstStageMask  = dst_stages,
-    .dstAccessMask = dst_access,
-    .buffer = skinned_.buffer.buffer,
-    .offset = VkDeviceSize(ring_slot_) * skinned_.stride,
-    .size   = skinned_bytes_,
-  }});
+  skinning_.compute(cmd, rt_.enabled);
 }
 
 // ----------------------------------------------------------------------------
@@ -628,17 +324,14 @@ void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) 
       }
 
       // Skinned submeshes of this entity map to consecutive jobs.
-      uint32_t next_job = kInvalidIndexU32;
-      if (auto const it = skinned_first_job_.find(entity); it != skinned_first_job_.end()) {
-        next_job = it->second;
-      }
+      uint32_t next_job = skinning_.first_job(entity);
 
       for (auto const& submesh : mesh.submeshes) {
         uint64_t skinned_offset = kInvalidIndexU64;
-        if ((next_job != kInvalidIndexU32)
-          && submesh.is_deformable()
-          && submesh.draw_descriptor.vertexCount > 0u) {
-          skinned_offset = skinning_jobs_[next_job++].out_offset;
+        if ((next_job != Skinning::kNoJob)
+         && submesh.has_skinned_output()
+        ) {
+          skinned_offset = skinning_.output_offset(next_job++);
         }
         if (submesh.asset_material_index >= da->materials.size()) {
           continue;
@@ -647,15 +340,16 @@ void SceneRenderer::buildDrawLists(ecs::Hierarchy& scene, Camera const& camera) 
         if (!material.fx) {
           continue;
         }
-        lookups_[material.states.alpha_mode][FxHashPair{material.fx, material.states}]
+        lookups_[material.states.alpha_mode]
+                [FxHashPair{material.fx, material.states}]
           .push_back({
-            .submesh = &submesh,
-            .material = &material,
-            .mesh = &mesh,
+            .submesh        = &submesh,
+            .material       = &material,
+            .mesh           = &mesh,
             .transform_slot = slot,
             .skinned_offset = skinned_offset,
-            .sort_key = sort_key,
-            .dissolve = dissolve,
+            .sort_key       = sort_key,
+            .dissolve       = dissolve,
           });
       }
     }
@@ -758,14 +452,15 @@ void SceneRenderer::collectRayTracingInstances(ecs::Hierarchy& scene) {
       rt_.instances.push_back(instance);
 
       // Add skinned entities to the dynamic instances.
-      if (auto const it = skinned_first_job_.find(entity); it != skinned_first_job_.end()) {
+      auto const first_job = skinning_.first_job(entity);
+      if (first_job != Skinning::kNoJob) {
         rt_.dynamic_instances.push_back({
-          .entity = entity,
-          .asset = da,
-          .mesh = &mesh,
+          .entity         = entity,
+          .asset          = da,
+          .mesh           = &mesh,
           .instance_index = instance_index,
           .first_geometry = first,
-          .first_job = it->second,
+          .first_job      = first_job,
         });
       }
     }
@@ -1075,11 +770,10 @@ void SceneRenderer::recordDynamicBLAS(CommandEncoder const& cmd, RayTracingFrame
   auto const& locations     = pool_ptr_->settings().attribute_locations;
 
   // (same condition as the raster path)
-  bool const ready = (skinned_.current_address != 0u);
-
-  auto& dynamic = f.dynamic;
+  bool const ready = skinning_.ready();
 
   // Reset state to know which one to destroy afterwards.
+  auto& dynamic = f.dynamic;
   for (auto& [_, s] : dynamic.blas) {
     s.used = false;
   }
@@ -1168,9 +862,8 @@ void SceneRenderer::recordDynamicBLAS(CommandEncoder const& cmd, RayTracingFrame
     uint32_t job = si->first_job;
     for (size_t i = 0; i < mesh.submeshes.size(); ++i) {
       auto const& submesh = mesh.submeshes[i];
-      if (submesh.is_deformable() && submesh.draw_descriptor.vertexCount > 0u) {
-        LOG_CHECK(job < skinning_jobs_.size());
-        addresses[i] = skinned_.current_address + skinning_jobs_[job++].out_offset;
+      if (submesh.has_skinned_output()) {
+        addresses[i] = skinning_.address() + skinning_.output_offset(job++);
       } else {
         addresses[i] = vertex_buffer.address + submesh.draw_descriptor.vertexOffset;
       }
@@ -1179,9 +872,17 @@ void SceneRenderer::recordDynamicBLAS(CommandEncoder const& cmd, RayTracingFrame
     bool const refit = s->built && (s->since_rebuild < kSkinnedBLASRebuildPeriod);
 
     if (!accel::BuildDynamicBLAS(
-          cmd.handle(), *si->asset, mesh, vertex_buffer, index_buffer, locations,
-          addresses, dynamic.scratch.address, s->blas, refit
-    )) {
+          cmd.handle(),
+          *si->asset,
+          mesh,
+          vertex_buffer,
+          index_buffer,
+          locations,
+          addresses,
+          dynamic.scratch.address,
+          s->blas,
+          refit)
+    ) {
       s->built = false;
       continue; // (fallback to bind pose)
     }
