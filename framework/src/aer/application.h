@@ -7,14 +7,14 @@
 using namespace std::chrono_literals;
 
 #include "aer/settings.h"
+#include "aer/asset_manager.h"
 
 #include "aer/core/common.h"
 #include "aer/core/input/event_callbacks.h"
 #include "aer/core/camera/camera.h"
-#include "aer/backend/swapchain.h" //
+#include "aer/backend/swapchain.h"
 #include "aer/platform/wm_interface.h"
 #include "aer/platform/ui_controller.h"
-#include "aer/world/asset_manager.h"
 #include "aer/world/world.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer.h"
@@ -127,11 +127,13 @@ class Application : public EventCallbacks
   std::unique_ptr<UIController> ui_{};
 
   RenderContext context_{};
+
   World world_{};
   Renderer renderer_{};
+
   AssetManager assets_{};
 
-  VkExtent2D viewport_size_{}; // (to be removed)
+  VkExtent2D viewport_size_{};  // (to be removed)
   Camera camera_{};
 
  private:

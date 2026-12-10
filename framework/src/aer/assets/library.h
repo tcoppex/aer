@@ -21,22 +21,24 @@ namespace assets {
 /* -------------------------------------------------------------------------- */
 
 //
-//    Library
+//    Assets Library
 //
 //  Host-side registry of the assets uploaded to the device.
 //
 //  Loads glTF files (optionally cached by filename & options), hands them to an
 //  AssetUploader and keeps their Prefab, the host data outliving the upload.
 //
+//  TODO?
+//    - Raw AssetHandle with manual release
+//    - In-flight requests (Library::request only checks the cache)
+//    - release doesn't free device assets (no uploader_->releaseAsset)
+//    - Better cache keys than the raw filename string.
+//    - Cache cleanup / memory budget
+//
 class Library {
  public:
   using Ticket = uint32_t;
   static constexpr Ticket kInvalidTicket{kInvalidIndexU32};
-
-  struct Loaded {
-    AssetHandle handle{};   //< invalid on failure.
-    bool reused{};          //< served from the cache (not uploaded by this call).
-  };
 
   struct Completed {
     Ticket ticket{kInvalidTicket};
@@ -50,18 +52,21 @@ class Library {
 
   // --- Synchronous ---
 
+  /* Upload the asset to memory, using the AssetUploader interface. */
   [[nodiscard]]
-  AssetHandle add(Asset&&);
+  AssetHandle upload(Asset&&);
 
   /* Always loads and uploads a new asset. */
   [[nodiscard]]
-  AssetHandle load(std::string_view filename, LoadOptions = {});
+  AssetHandle loadUncached(std::string_view filename, LoadOptions = {});
 
-  /* Like `load`, but shares the asset already loaded for (filename, options). */
+  /* load & upload, shares the asset already loaded (filename, options). */
   [[nodiscard]]
-  Loaded loadCached(std::string_view filename, LoadOptions = {});
+  AssetHandle load(std::string_view filename, LoadOptions = {}, bool *out_reused = nullptr);
 
-  /* Refuses while a pending request targets it. */
+  /* Refuses while a pending request targets it.
+   * It knows nothing about the scene : use `SceneLoader::releaseAsset` when
+   * instances of the asset may be alive. */
   bool releaseAsset(AssetHandle);
 
   // --- Asynchronous ---

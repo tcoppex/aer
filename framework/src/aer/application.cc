@@ -89,7 +89,7 @@ bool Application::presetup(AppData_t app_data) {
   {
     Logger::Initialize();
     Events::Initialize();
-    assets::InitializeLoaders();
+    assets::InitializeLoaders(); //
   }
 
   LOGD("--- Framework Setup ---");
@@ -166,6 +166,7 @@ bool Application::presetup(AppData_t app_data) {
     return false;
   }
 
+  /* Load assets & instantiate them into the world. */
   assets_.init(world_.scene(), renderer_.uploader());
 
   /* User Interface. */
