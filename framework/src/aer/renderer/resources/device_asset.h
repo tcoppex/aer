@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/backend/types.h"  //~ for DrawDescriptor, AccelerationStructure
+#include "aer/gpu/types.h"  //~ for DrawDescriptor, AccelerationStructure
 #include "aer/assets/types/material_ref.h" //~ for assets::MaterialStates
 
 class MaterialFx;
@@ -58,7 +58,7 @@ struct DeviceMesh {
   VkPrimitiveTopology topology{};
   std::vector<DeviceSubmesh> submeshes{};
 
-  backend::AccelerationStructure blas{};
+  gpu::AccelerationStructure blas{};
 
   [[nodiscard]]
   bool has_blas() const noexcept { return blas.handle != VK_NULL_HANDLE; }

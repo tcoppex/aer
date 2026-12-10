@@ -1,9 +1,9 @@
-#ifndef AER_BACKEND_DEVICE_FACTORY_H_
-#define AER_BACKEND_DEVICE_FACTORY_H_
+#ifndef AER_GPU_DEVICE_FACTORY_H_
+#define AER_GPU_DEVICE_FACTORY_H_
 
-#include "aer/backend/vulkan_wrapper.h"
+#include "aer/gpu/vulkan_wrapper.h"
 
-namespace backend {
+namespace gpu {
 
 struct DeviceFactory {
   virtual ~DeviceFactory() = default;
@@ -34,6 +34,6 @@ struct DeviceFactory {
   virtual void onFragmentDensityMapSupport(bool supported) noexcept = 0;
 };
 
-} // namespace backend
+} // namespace gpu
 
-#endif // AER_BACKEND_DEVICE_FACTORY_H_
+#endif // AER_GPU_DEVICE_FACTORY_H_

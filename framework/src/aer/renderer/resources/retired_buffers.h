@@ -3,7 +3,7 @@
 
 #include <vector>
 
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 #include "aer/renderer/render_context.h"
 
 /* -------------------------------------------------------------------------- */
@@ -16,7 +16,7 @@
  */
 class RetiredBuffers {
  public:
-  void retire(backend::Buffer const& buffer, uint64_t safe_frame) {
+  void retire(gpu::Buffer const& buffer, uint64_t safe_frame) {
     entries_.push_back({buffer, safe_frame});
   }
 
@@ -41,7 +41,7 @@ class RetiredBuffers {
 
  private:
   struct Entry {
-    backend::Buffer buffer{};
+    gpu::Buffer buffer{};
     uint64_t frame{};
   };
 

@@ -46,16 +46,16 @@ class MarchingCubes {
  private:
   RenderContext const* context_ptr_{};
 
-  backend::Buffer non_empty_cells_sbo_{};
-  backend::Buffer vertices_to_generate_sbo_{};
-  backend::Buffer atomic_count_sbo_{};
-  backend::Buffer indirect_sbo_{};
+  gpu::Buffer non_empty_cells_sbo_{};
+  gpu::Buffer vertices_to_generate_sbo_{};
+  gpu::Buffer atomic_count_sbo_{};
+  gpu::Buffer indirect_sbo_{};
 
   VkDeviceSize indirect_cells_offset_{};
   VkDeviceSize indirect_vertices_offset_{};
 
-  backend::Image density_volume_{};
-  backend::Image vertex_indices_volume_{};
+  gpu::Image density_volume_{};
+  gpu::Image vertex_indices_volume_{};
 
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};

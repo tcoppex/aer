@@ -1,4 +1,4 @@
-#include "aer/backend/utils.h"
+#include "aer/gpu/utils.h"
 
 #include <vulkan/vk_enum_string_helper.h>
 

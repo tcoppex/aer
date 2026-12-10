@@ -3,15 +3,15 @@
 
 /* -------------------------------------------------------------------------- */
 
-#include "aer/backend/device_factory.h"
+#include "aer/gpu/device_factory.h"
 
 #include "aer/platform/openxr/xr_common.h"
 #include "aer/platform/openxr/xr_utils.h"
-#include "aer/backend/types.h"              // backend::Image
+#include "aer/gpu/types.h"              // gpu::Image
 
 // ----------------------------------------------------------------------------
 
-struct XRVulkanInterface : public backend::DeviceFactory {
+struct XRVulkanInterface : public gpu::DeviceFactory {
  public:
   XRVulkanInterface(XrInstance instance, XrSystemId system_id)
     : instance_(instance)
@@ -67,11 +67,11 @@ struct XRVulkanInterface : public backend::DeviceFactory {
     XrSwapchain swapchain,
     XrSwapchainCreateInfo const& info,
     bool use_foveation,
-    std::vector<backend::Image>& images,
-    std::vector<backend::Image>& fdms
+    std::vector<gpu::Image>& images,
+    std::vector<gpu::Image>& fdms
   );
 
-  void destroySwapchainImages(std::vector<backend::Image>& images);
+  void destroySwapchainImages(std::vector<gpu::Image>& images);
 
   [[nodiscard]]
   bool is_fragment_density_map_supported() const noexcept {

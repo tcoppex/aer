@@ -462,7 +462,7 @@ bool GpuPool::uploadImages(
     VkExtent3D extent;
   };
   std::vector<Item> items{};
-  std::vector<backend::Image> created{};
+  std::vector<gpu::Image> created{};
   uint64_t staging_size = 0u;
 
   for (uint32_t i = 0; i < images.size(); ++i) {

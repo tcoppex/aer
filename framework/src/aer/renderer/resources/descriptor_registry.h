@@ -3,8 +3,8 @@
 
 #include "aer/core/common.h"
 #include "aer/core/enum_array.h"
-#include "aer/backend/types.h"
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/types.h"
+#include "aer/gpu/command_encoder.h"
 
 class Context;
 class Skybox;
@@ -39,7 +39,7 @@ class DescriptorRegistry {
     // // (descriptor buffer resources)
     // VkDeviceSize layoutSize{};
     // VkDeviceSize offset{};
-    // backend::Buffer buffer{};
+    // gpu::Buffer buffer{};
   };
 
  public:
@@ -73,7 +73,7 @@ class DescriptorRegistry {
   ) const;
 
   // [[nodiscard]]
-  // backend::Buffer allocateDescriptorBuffer(
+  // gpu::Buffer allocateDescriptorBuffer(
   //   VkDescriptorSetLayout const layout,
   //   VkDeviceSize *pLayoutSize,
   //   VkDeviceSize *pOffset,

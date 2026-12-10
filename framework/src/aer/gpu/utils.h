@@ -1,12 +1,12 @@
-#ifndef AER_BACKEND_UTILS_H_
-#define AER_BACKEND_UTILS_H_
+#ifndef AER_GPU_UTILS_H_
+#define AER_GPU_UTILS_H_
 
 /* -------------------------------------------------------------------------- */
 
 #include "aer/core/common.h"
 
-#include "aer/backend/vulkan_wrapper.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/vulkan_wrapper.h"
+#include "aer/gpu/types.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -161,4 +161,4 @@ VKAPI_ATTR VkBool32 VKAPI_CALL VulkanDebugMessage(
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_BACKEND_UTILS_H_
+#endif // AER_GPU_UTILS_H_

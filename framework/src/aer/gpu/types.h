@@ -1,5 +1,5 @@
-#ifndef AER_BACKEND_TYPES_H_
-#define AER_BACKEND_TYPES_H_
+#ifndef AER_GPU_TYPES_H_
+#define AER_GPU_TYPES_H_
 
 /* -------------------------------------------------------------------------- */
 
@@ -52,7 +52,7 @@ inline constexpr bool kDebugManualMsaaResolve = false;
 #endif
 #endif // VMA_IMPLEMENTATION
 
-namespace backend {
+namespace gpu {
 
 /* -------------------------------------------------------------------------- */
 // Resource Allocator
@@ -262,11 +262,11 @@ struct RTInterface {
 
   virtual uint32_t color_attachment_count() const = 0;
 
-  virtual std::vector<backend::Image> color_attachments() const = 0;
+  virtual std::vector<gpu::Image> color_attachments() const = 0;
 
-  virtual backend::Image color_attachment(uint32_t i = 0u) const = 0;
+  virtual gpu::Image color_attachment(uint32_t i = 0u) const = 0;
 
-  virtual backend::Image depth_stencil_attachment() const = 0;
+  virtual gpu::Image depth_stencil_attachment() const = 0;
 
   virtual VkClearValue color_clear_value(uint32_t i = 0u) const = 0;
 
@@ -282,9 +282,9 @@ struct RTInterface {
 
   virtual VkSampleCountFlagBits sample_count() const noexcept = 0;
 
-  virtual std::vector<backend::Image> resolve_attachments() const noexcept = 0;
+  virtual std::vector<gpu::Image> resolve_attachments() const noexcept = 0;
 
-  virtual backend::Image resolve_attachment(uint32_t i = 0u) const noexcept = 0;
+  virtual gpu::Image resolve_attachment(uint32_t i = 0u) const noexcept = 0;
 
   bool use_msaa() const noexcept {
     return sample_count() > VK_SAMPLE_COUNT_1_BIT;
@@ -321,7 +321,7 @@ struct RPInterface {
   virtual std::vector<VkClearValue> const& clear_values() const = 0;
 };
 
-} // namespace "backend"
+} // namespace "gpu"
 
 // ----------------------------------------------------------------------------
 // ----------------------------------------------------------------------------

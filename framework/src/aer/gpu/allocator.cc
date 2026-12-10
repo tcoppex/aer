@@ -5,11 +5,11 @@
     fprintf(stderr, "\n");                      \
   }
 
-#include "aer/backend/allocator.h"
-#include "aer/backend/utils.h"
+#include "aer/gpu/allocator.h"
+#include "aer/gpu/utils.h"
 #include "aer/core/utils.h"
 
-namespace backend {
+namespace gpu {
 
 /* -------------------------------------------------------------------------- */
 
@@ -38,14 +38,14 @@ void Allocator::release() {
 
 // ----------------------------------------------------------------------------
 
-backend::Buffer Allocator::createBuffer(
+gpu::Buffer Allocator::createBuffer(
   std::string const& name,
   VkDeviceSize size,
   VkBufferUsageFlags2KHR const usage,
   VmaMemoryUsage const memory_usage,
   VmaAllocationCreateFlags const flags
 ) const {
-  backend::Buffer buffer{};
+  gpu::Buffer buffer{};
 
   if constexpr (kAutoAlignBufferSize) {
     if (auto const new_size{ utils::AlignTo256(size) }; new_size != size) {
@@ -107,7 +107,7 @@ backend::Buffer Allocator::createBuffer(
 
 // ----------------------------------------------------------------------------
 
-backend::Buffer Allocator::createStagingBuffer(
+gpu::Buffer Allocator::createStagingBuffer(
   size_t const bytesize,
   void const* host_data,
   size_t host_data_size
@@ -117,7 +117,7 @@ backend::Buffer Allocator::createStagingBuffer(
   // TODO : use a pool to reuse some staging buffer.
 
   // Create buffer.
-  backend::Buffer staging_buffer{createBuffer(
+  gpu::Buffer staging_buffer{createBuffer(
     static_cast<VkDeviceSize>(bytesize),
     VK_BUFFER_USAGE_TRANSFER_SRC_BIT, //
     VMA_MEMORY_USAGE_CPU_TO_GPU,
@@ -138,7 +138,7 @@ backend::Buffer Allocator::createStagingBuffer(
 // ----------------------------------------------------------------------------
 
 size_t Allocator::writeBuffer(
-  backend::Buffer const& dst_buffer,
+  gpu::Buffer const& dst_buffer,
   size_t const dst_offset,
   void const* host_data,
   size_t const host_offset,
@@ -170,7 +170,7 @@ void Allocator::clearStagingBuffers() const {
 
 // ----------------------------------------------------------------------------
 
-backend::Image Allocator::createImage(
+gpu::Image Allocator::createImage(
   VkImageCreateInfo const& image_info,
   VkImageViewCreateInfo view_info,
   VmaMemoryUsage memory_usage
@@ -179,7 +179,7 @@ backend::Image Allocator::createImage(
   LOG_CHECK( image_info.format != VK_FORMAT_UNDEFINED );
   LOG_CHECK( image_info.extent.width > 0 && image_info.extent.height > 0 );
 
-  backend::Image image{};
+  gpu::Image image{};
 
   auto alloc_create_info = VmaAllocationCreateInfo{
     .usage = memory_usage, //
@@ -204,7 +204,7 @@ backend::Image Allocator::createImage(
 
 // ----------------------------------------------------------------------------
 
-void Allocator::destroyImage(backend::Image &image) const {
+void Allocator::destroyImage(gpu::Image &image) const {
   if (!image.valid()) {
     return;
   }
@@ -264,4 +264,4 @@ void Allocator::freeVirtual(
 
 /* -------------------------------------------------------------------------- */
 
-} // namespace "backend"
+} // namespace "gpu"

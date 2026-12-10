@@ -241,7 +241,7 @@ bool Envmap::setup(std::string_view hdr_filename) {
 // ----------------------------------------------------------------------------
 
 bool Envmap::loadDiffuseEnvmap(std::string_view hdr_filename) {
-  backend::Image spherical_envmap{};
+  gpu::Image spherical_envmap{};
   if (!context_ptr_->loadImage2D(hdr_filename, spherical_envmap)) {
     return false;
   }
@@ -316,7 +316,7 @@ void Envmap::computeIrradianceSHCoeff() {
 
   auto const& diffuse = images_[ImageType::Diffuse];
 
-  backend::Buffer sh_coefficient_buffer{context_ptr_->createBuffer(
+  gpu::Buffer sh_coefficient_buffer{context_ptr_->createBuffer(
     "Envmap::Buffer::SHCoefficient",
     bufferSize * sizeof(shader_interop::envmap::SHCoeff),
       VK_BUFFER_USAGE_STORAGE_BUFFER_BIT

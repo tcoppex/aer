@@ -76,7 +76,7 @@ class MaterialFx {
   // ---------------------------------
 
   [[nodiscard]]
-  virtual backend::ShaderMap createShaderModules() const;
+  virtual gpu::ShaderMap createShaderModules() const;
 
   virtual DescriptorSetLayoutParamsBuffer descriptor_set_layout_params() const {
     return {};
@@ -95,7 +95,7 @@ class MaterialFx {
  protected:
   [[nodiscard]]
   virtual GraphicsPipelineDescriptor_t graphics_pipeline_descriptor(
-    backend::ShaderMap const& shaders,
+    gpu::ShaderMap const& shaders,
     assets::MaterialStates const& states
   ) const;
 
@@ -107,7 +107,7 @@ class MaterialFx {
   VkPipelineLayout pipeline_layout_{VK_NULL_HANDLE}; //
 
   std::map<assets::MaterialStates, Pipeline> pipelines_{};
-  backend::Buffer material_storage_buffer_{};
+  gpu::Buffer material_storage_buffer_{};
 };
 
 // ----------------------------------------------------------------------------

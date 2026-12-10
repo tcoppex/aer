@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/skinning.h"
 #include "aer/renderer/resources/gpu_pool.h"
@@ -302,7 +302,7 @@ bool SceneRayTracing::ensureFrame(Frame& f) {
     }
     return capacity;
   };
-  auto destroy = [&](backend::Buffer& b) {
+  auto destroy = [&](gpu::Buffer& b) {
     if (b.valid()) {
       context_ptr_->destroyBuffer(b);
     }

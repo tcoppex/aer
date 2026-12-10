@@ -1,10 +1,10 @@
-#ifndef AER_BACKEND_COMMAND_ENCODER_H_
-#define AER_BACKEND_COMMAND_ENCODER_H_
+#ifndef AER_GPU_COMMAND_ENCODER_H_
+#define AER_GPU_COMMAND_ENCODER_H_
 
-#include "aer/backend/types.h"
-#include "aer/backend/utils.h"
+#include "aer/gpu/types.h"
+#include "aer/gpu/utils.h"
 
-namespace backend {
+namespace gpu {
 class Allocator;
 }
 
@@ -44,7 +44,7 @@ class GenericCommandEncoder {
 
   // --- Pipeline ---
 
-  void bindPipeline(backend::PipelineInterface const& pipeline) const {
+  void bindPipeline(gpu::PipelineInterface const& pipeline) const {
     currently_bound_pipeline_ = &pipeline;
     vkCmdBindPipeline(handle_, pipeline.bind_point(), pipeline.handle());
   }
@@ -68,7 +68,7 @@ class GenericCommandEncoder {
   }
 
   void pushDescriptorSet(
-    backend::PipelineInterface const& pipeline,
+    gpu::PipelineInterface const& pipeline,
     uint32_t set,
     std::vector<DescriptorSetWriteEntry> const& entries
   ) const;
@@ -130,18 +130,18 @@ class GenericCommandEncoder {
   // --- Buffers ---
 
   inline
-  void fillBuffer(backend::Buffer const& buffer, VkDeviceSize offset, VkDeviceSize bytesize, uint32_t data) const noexcept {
+  void fillBuffer(gpu::Buffer const& buffer, VkDeviceSize offset, VkDeviceSize bytesize, uint32_t data) const noexcept {
     vkCmdFillBuffer(handle_, buffer.buffer, offset, bytesize, data);
   }
 
   inline
-  void fillBuffer(backend::Buffer const& buffer, uint32_t data) const noexcept {
+  void fillBuffer(gpu::Buffer const& buffer, uint32_t data) const noexcept {
     fillBuffer(buffer, 0u, VK_WHOLE_SIZE, data);
   }
 
   // --- Images ---
 
-  void clearColorImage(backend::Image const& image, vec4 const& color) const;
+  void clearColorImage(gpu::Image const& image, vec4 const& color) const;
 
   // --- Pipeline Barrier ---
 
@@ -180,7 +180,7 @@ class GenericCommandEncoder {
   }
 
   void dispatchIndirect(
-    backend::Buffer const& buffer,
+    gpu::Buffer const& buffer,
     VkDeviceSize offset = 0
   ) const {
     vkCmdDispatchIndirect(handle_, buffer.buffer, offset);
@@ -189,7 +189,7 @@ class GenericCommandEncoder {
   // --- Ray Tracing ---
 
   void traceRays(
-    backend::RayTracingAddressRegion const& region,
+    gpu::RayTracingAddressRegion const& region,
     uint32_t width,
     uint32_t height,
     uint32_t depth = 1u
@@ -211,7 +211,7 @@ class GenericCommandEncoder {
   uint32_t target_queue_index_{};
 
  private:
-  mutable backend::PipelineInterface const* currently_bound_pipeline_{};
+  mutable gpu::PipelineInterface const* currently_bound_pipeline_{};
 };
 
 /* -------------------------------------------------------------------------- */
@@ -227,19 +227,19 @@ class CommandEncoder : public GenericCommandEncoder {
   // --- Buffers ---
 
   void copyBuffer(
-    backend::Buffer const& src,
-    backend::Buffer const& dst,
+    gpu::Buffer const& src,
+    gpu::Buffer const& dst,
     std::vector<VkBufferCopy> const& regions
   ) const noexcept;
 
   void copyBuffer(
-    backend::Buffer const& src,
-    backend::Buffer const& dst,
+    gpu::Buffer const& src,
+    gpu::Buffer const& dst,
     VkBufferCopy const& buffer_copy
   ) const noexcept;
 
   inline
-  void copyBuffer(backend::Buffer const& src, backend::Buffer const& dst) const noexcept {
+  void copyBuffer(gpu::Buffer const& src, gpu::Buffer const& dst) const noexcept {
     copyBuffer(src, dst, VkBufferCopy{
       .srcOffset = 0u,
       .dstOffset = 0u,
@@ -250,16 +250,16 @@ class CommandEncoder : public GenericCommandEncoder {
   // -------------------------------
   // [ WebGPU-like wrapper ]
   size_t copyBufferToBuffer(
-    backend::Buffer const& src,
+    gpu::Buffer const& src,
     size_t src_offset,
-    backend::Buffer const& dst,
+    gpu::Buffer const& dst,
     size_t dst_offet,
     size_t size
   ) const;
 
   size_t copyBufferToBuffer(
-    backend::Buffer const& src,
-    backend::Buffer const& dst,
+    gpu::Buffer const& src,
+    gpu::Buffer const& dst,
     size_t size
   ) const {
     return copyBufferToBuffer(src, 0u, dst, 0u, size);
@@ -269,12 +269,12 @@ class CommandEncoder : public GenericCommandEncoder {
   void transferBufferToDevice(
     void const* host_data,
     size_t const host_data_size,
-    backend::Buffer const& device_buffer,
+    gpu::Buffer const& device_buffer,
     size_t const device_buffer_offset = 0u
   ) const;
 
   [[nodiscard]]
-  backend::Buffer createBufferAndUpload(
+  gpu::Buffer createBufferAndUpload(
     void const* host_data,
     size_t const host_data_size,
     VkBufferUsageFlags2KHR const usage,
@@ -285,7 +285,7 @@ class CommandEncoder : public GenericCommandEncoder {
 
   template<SpanConvertible T>
   [[nodiscard]]
-  backend::Buffer createBufferAndUpload(
+  gpu::Buffer createBufferAndUpload(
     T const& host_data,
     VkBufferUsageFlags2KHR const usage = {},
     VmaMemoryUsage const memory_usage = VMA_MEMORY_USAGE_AUTO,
@@ -304,20 +304,20 @@ class CommandEncoder : public GenericCommandEncoder {
   // --- Images ---
 
   void transitionImages(
-    std::span<backend::Image const> images,
+    std::span<gpu::Image const> images,
     VkImageMemoryBarrier2 const& barrier
   ) const noexcept;
 
   inline
   void transitionImages(
-    std::initializer_list<backend::Image> images,
+    std::initializer_list<gpu::Image> images,
     VkImageMemoryBarrier2 const& barrier
   ) const noexcept {
-    transitionImages(std::span<backend::Image const>{images.begin(), images.end()}, barrier);
+    transitionImages(std::span<gpu::Image const>{images.begin(), images.end()}, barrier);
   }
 
   void transitionColorImages(
-    std::span<backend::Image const> images,
+    std::span<gpu::Image const> images,
     VkImageLayout const src_layout,
     VkImageLayout const dst_layout,
     uint32_t layer_count = 1u
@@ -325,13 +325,13 @@ class CommandEncoder : public GenericCommandEncoder {
 
   inline
   void transitionColorImages(
-    std::initializer_list<backend::Image> images,
+    std::initializer_list<gpu::Image> images,
     VkImageLayout const src_layout,
     VkImageLayout const dst_layout,
     uint32_t layer_count = 1u
   ) const noexcept {
     transitionColorImages(
-      std::span<backend::Image const>{images.begin(), images.end()},
+      std::span<gpu::Image const>{images.begin(), images.end()},
       src_layout,
       dst_layout,
       layer_count
@@ -339,8 +339,8 @@ class CommandEncoder : public GenericCommandEncoder {
   }
 
   void copyBufferToImage(
-    backend::Buffer const& src,
-    backend::Image const& dst,
+    gpu::Buffer const& src,
+    gpu::Image const& dst,
     VkExtent3D extent,
     VkImageLayout image_layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
   ) const {
@@ -363,10 +363,10 @@ class CommandEncoder : public GenericCommandEncoder {
   }
 
   void blitImage2D(
-    backend::Image const& src,
+    gpu::Image const& src,
     VkImageLayout current_src_layout,
     VkImageLayout final_src_layout,
-    backend::Image const& dst,
+    gpu::Image const& dst,
     VkImageLayout current_dst_layout,
     VkImageLayout final_dst_layout,
     VkExtent2D const& extent,
@@ -382,7 +382,7 @@ class CommandEncoder : public GenericCommandEncoder {
   RenderPassEncoder beginRendering(RenderPassDescriptor const& desc) const;
 
   [[nodiscard]]
-  RenderPassEncoder beginRendering(backend::RTInterface const& render_target) const;
+  RenderPassEncoder beginRendering(gpu::RTInterface const& render_target) const;
 
   [[nodiscard]]
   RenderPassEncoder beginRendering() const;
@@ -392,7 +392,7 @@ class CommandEncoder : public GenericCommandEncoder {
   /* Legacy rendering. */
 
   [[nodiscard]]
-  RenderPassEncoder beginRenderPass(backend::RPInterface const& render_pass) const;
+  RenderPassEncoder beginRenderPass(gpu::RPInterface const& render_pass) const;
 
   void endRenderPass() const;
 
@@ -404,8 +404,8 @@ class CommandEncoder : public GenericCommandEncoder {
     VkCommandBuffer const command_buffer,
     uint32_t const target_queue_index,
     VkDevice const device,
-    backend::Allocator const* allocator_ptr,
-    backend::RTInterface const* default_rt = nullptr,
+    gpu::Allocator const* allocator_ptr,
+    gpu::RTInterface const* default_rt = nullptr,
     VkImageView fragment_density_map_view = VK_NULL_HANDLE
   ) : GenericCommandEncoder(command_buffer, target_queue_index)
     , device_{device}
@@ -428,13 +428,13 @@ class CommandEncoder : public GenericCommandEncoder {
 
  protected:
   VkDevice device_{};
-  backend::Allocator const* allocator_ptr_{};
+  gpu::Allocator const* allocator_ptr_{};
 
-  /* Link the default backend::RTInterface when one is available. */
-  backend::RTInterface const* default_render_target_ptr_{};
+  /* Link the default gpu::RTInterface when one is available. */
+  gpu::RTInterface const* default_render_target_ptr_{};
 
-  /* Link the bound backend::RTInterface for auto layout transition. */
-  mutable backend::RTInterface const* current_render_target_ptr_{};
+  /* Link the bound gpu::RTInterface for auto layout transition. */
+  mutable gpu::RTInterface const* current_render_target_ptr_{};
 
   VkImageView fragment_density_map_view_{VK_NULL_HANDLE}; //
 
@@ -506,7 +506,7 @@ class RenderPassEncoder : public GenericCommandEncoder {
   // --- Buffer binding ---
 
   void bindVertexBuffer(
-    backend::Buffer const& buffer,
+    gpu::Buffer const& buffer,
     uint32_t binding = 0u,
     uint64_t offset = 0u
   ) const {
@@ -516,7 +516,7 @@ class RenderPassEncoder : public GenericCommandEncoder {
   }
 
   void bindVertexBuffer(
-    backend::Buffer const& buffer,
+    gpu::Buffer const& buffer,
     uint32_t binding,
     uint64_t offset,
     uint64_t stride
@@ -528,7 +528,7 @@ class RenderPassEncoder : public GenericCommandEncoder {
   }
 
   void bindIndexBuffer(
-    backend::Buffer const& buffer,
+    gpu::Buffer const& buffer,
     VkIndexType const index_type = VK_INDEX_TYPE_UINT32,
     VkDeviceSize const offset = 0u,
     VkDeviceSize const size = VK_WHOLE_SIZE
@@ -557,7 +557,7 @@ class RenderPassEncoder : public GenericCommandEncoder {
   }
 
   void drawIndirect(
-    backend::Buffer const& buffer,
+    gpu::Buffer const& buffer,
     VkDeviceSize offset = 0u,
     uint32_t drawCount = 1u,
     uint32_t stride = 0u
@@ -583,7 +583,7 @@ class RenderPassEncoder : public GenericCommandEncoder {
   }
 
   void drawIndexedIndirect(
-    backend::Buffer const& buffer,
+    gpu::Buffer const& buffer,
     VkDeviceSize offset = 0u,
     uint32_t drawCount = 1u,
     uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)
@@ -593,14 +593,14 @@ class RenderPassEncoder : public GenericCommandEncoder {
 
   void bindAndDraw(
     DrawDescriptor const& desc,
-    backend::Buffer const& vertex_buffer,
-    backend::Buffer const& index_buffer
+    gpu::Buffer const& vertex_buffer,
+    gpu::Buffer const& index_buffer
   ) const;
 
   void bindAndDraw(
     DrawDescriptor const& desc,
-    backend::Buffer const& vertex_buffer,
-    backend::Buffer const& index_buffer,
+    gpu::Buffer const& vertex_buffer,
+    gpu::Buffer const& index_buffer,
     uint64_t vertex_base
   ) const;
 
@@ -617,4 +617,4 @@ class RenderPassEncoder : public GenericCommandEncoder {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_BACKEND_COMMAND_ENCODER_H_
+#endif // AER_GPU_COMMAND_ENCODER_H_

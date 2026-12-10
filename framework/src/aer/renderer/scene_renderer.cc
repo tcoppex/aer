@@ -4,7 +4,7 @@
 #include "aer/renderer/scene_renderer.h"
 
 #include "aer/core/camera/camera.h"
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer_flags.h"
 

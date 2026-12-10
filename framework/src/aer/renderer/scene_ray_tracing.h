@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/resources/device_asset.h"
 #include "aer/renderer/rt/ray_tracing_view.h"
@@ -61,7 +61,7 @@ class SceneRayTracing {
  private:
   /* BLAS of one dynamic entity, for one frame slot (refit every frame). */
   struct DynamicBLAS {
-    backend::AccelerationStructure  blas{};
+    gpu::AccelerationStructure  blas{};
     DeviceMesh const*               mesh{};
     uint32_t                        since_rebuild{};
     bool                            built{};
@@ -81,14 +81,14 @@ class SceneRayTracing {
   struct Frame {
     struct Dynamic {
       std::unordered_map<entt::entity, DynamicBLAS> blas{};
-      backend::Buffer scratch{};
+      gpu::Buffer scratch{};
       VkDeviceSize scratch_size{};
     };
 
-    backend::AccelerationStructure  tlas{};
-    backend::Buffer                 tlas_scratch{};
-    backend::Buffer                 instances{};
-    backend::Buffer                 geometry_table{};
+    gpu::AccelerationStructure  tlas{};
+    gpu::Buffer                 tlas_scratch{};
+    gpu::Buffer                 instances{};
+    gpu::Buffer                 geometry_table{};
     Dynamic                         dynamic{};
     uint32_t                        instance_capacity{};
     uint32_t                        geometry_capacity{};

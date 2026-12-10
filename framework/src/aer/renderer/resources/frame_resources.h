@@ -1,8 +1,8 @@
 #ifndef AER_RENDERER_RESOURCES_FRAME_RESOURCES_H_
 #define AER_RENDERER_RESOURCES_FRAME_RESOURCES_H_
 
-#include "aer/backend/types.h"
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/types.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_target.h"
 
 #include <memory>
@@ -14,7 +14,7 @@ struct FrameResources {
   VkCommandBuffer command_buffer{};
   CommandEncoder cmd{}; //
 
-  std::unique_ptr<backend::RTInterface> main_rt{}; //
+  std::unique_ptr<gpu::RTInterface> main_rt{}; //
 
  public:
   [[nodiscard]]

@@ -1,12 +1,12 @@
 #ifndef AER_RENDERER_PIPELINE_H_
 #define AER_RENDERER_PIPELINE_H_
 
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 class Renderer;
 
 /* -------------------------------------------------------------------------- */
 
-class Pipeline : public backend::PipelineInterface {
+class Pipeline : public gpu::PipelineInterface {
  public:
   Pipeline() = default;
   ~Pipeline() = default;
@@ -16,7 +16,7 @@ class Pipeline : public backend::PipelineInterface {
     VkPipeline pipeline,
     VkPipelineBindPoint bind_point,
     bool use_internal_layout = false
-  ) : backend::PipelineInterface(layout, pipeline, bind_point)
+  ) : gpu::PipelineInterface(layout, pipeline, bind_point)
     , use_internal_layout_{use_internal_layout}
   {}
 
@@ -80,7 +80,7 @@ using SpecializationConstants = std::vector<SpecializationConstant32_t::Entry>;
 // ----------------------------------------------------------------------------
 
 struct ShaderStageDescriptor {
-  backend::ShaderModule shader{};
+  gpu::ShaderModule shader{};
   std::string entryPoint{};
 };
 
@@ -327,12 +327,12 @@ struct RayTracingPipelineDescriptor_t {
   using ShaderGroups = std::vector<ShaderGroup>;
 
   struct Shaders {
-    backend::ShaderModules raygens{};
-    backend::ShaderModules anyHits{};
-    backend::ShaderModules closestHits{};
-    backend::ShaderModules misses{};
-    backend::ShaderModules intersections{};
-    backend::ShaderModules callables{};
+    gpu::ShaderModules raygens{};
+    gpu::ShaderModules anyHits{};
+    gpu::ShaderModules closestHits{};
+    gpu::ShaderModules misses{};
+    gpu::ShaderModules intersections{};
+    gpu::ShaderModules callables{};
   } shaders{};
 
   struct {

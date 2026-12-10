@@ -1,5 +1,5 @@
-#include "aer/backend/command_encoder.h"
-#include "aer/backend/allocator.h"
+#include "aer/gpu/command_encoder.h"
+#include "aer/gpu/allocator.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -73,7 +73,7 @@ void GenericCommandEncoder::bindDescriptorSet(
 // ----------------------------------------------------------------------------
 
 void GenericCommandEncoder::pushDescriptorSet(
-  backend::PipelineInterface const& pipeline,
+  gpu::PipelineInterface const& pipeline,
   uint32_t set,
   std::vector<DescriptorSetWriteEntry> const& entries
 ) const {
@@ -99,7 +99,7 @@ void GenericCommandEncoder::pushDescriptorSet(
 // ----------------------------------------------------------------------------
 
 void GenericCommandEncoder::clearColorImage(
-  backend::Image const& image,
+  gpu::Image const& image,
   vec4 const& color
   ) const {
   auto subresourceRange = VkImageSubresourceRange{
@@ -188,8 +188,8 @@ void GenericCommandEncoder::pipelineImageBarriers(
 /* -------------------------------------------------------------------------- */
 
 void CommandEncoder::copyBuffer(
-  backend::Buffer const& src,
-  backend::Buffer const& dst,
+  gpu::Buffer const& src,
+  gpu::Buffer const& dst,
   VkBufferCopy const& buffer_copy
 ) const noexcept {
   vkCmdCopyBuffer(handle_, src.buffer, dst.buffer, 1u, &buffer_copy);
@@ -198,8 +198,8 @@ void CommandEncoder::copyBuffer(
 // ----------------------------------------------------------------------------
 
 void CommandEncoder::copyBuffer(
-  backend::Buffer const& src,
-  backend::Buffer const& dst,
+  gpu::Buffer const& src,
+  gpu::Buffer const& dst,
   std::vector<VkBufferCopy> const& regions
 ) const noexcept {
   vkCmdCopyBuffer(
@@ -210,9 +210,9 @@ void CommandEncoder::copyBuffer(
 // ----------------------------------------------------------------------------
 
 size_t CommandEncoder::copyBufferToBuffer(
-  backend::Buffer const& src,
+  gpu::Buffer const& src,
   size_t src_offset,
-  backend::Buffer const& dst,
+  gpu::Buffer const& dst,
   size_t dst_offet,
   size_t size
 ) const {
@@ -228,7 +228,7 @@ size_t CommandEncoder::copyBufferToBuffer(
 // ----------------------------------------------------------------------------
 
 void CommandEncoder::transitionImages(
-  std::span<backend::Image const> images,
+  std::span<gpu::Image const> images,
   VkImageMemoryBarrier2 const& barrier
 ) const noexcept {
   std::vector<VkImageMemoryBarrier2> barriers(images.size(), barrier);
@@ -241,7 +241,7 @@ void CommandEncoder::transitionImages(
 // ----------------------------------------------------------------------------
 
 void CommandEncoder::transitionColorImages(
-  std::span<backend::Image const> images,
+  std::span<gpu::Image const> images,
   VkImageLayout const src_layout,
   VkImageLayout const dst_layout,
   uint32_t layer_count
@@ -265,10 +265,10 @@ void CommandEncoder::transitionColorImages(
 // ----------------------------------------------------------------------------
 
 void CommandEncoder::blitImage2D(
-  backend::Image const& src,
+  gpu::Image const& src,
   VkImageLayout current_src_layout,
   VkImageLayout final_src_layout,
-  backend::Image const& dst,
+  gpu::Image const& dst,
   VkImageLayout current_dst_layout,
   VkImageLayout final_dst_layout,
   VkExtent2D const& extent,
@@ -344,7 +344,7 @@ void CommandEncoder::blitImage2D(
 void CommandEncoder::transferBufferToDevice(
   void const* host_data,
   size_t const host_data_size,
-  backend::Buffer const& device_buffer,
+  gpu::Buffer const& device_buffer,
   size_t const device_buffer_offset
 ) const {
   LOG_CHECK(host_data != nullptr);
@@ -382,7 +382,7 @@ void CommandEncoder::transferBufferToDevice(
 
 // ----------------------------------------------------------------------------
 
-backend::Buffer CommandEncoder::createBufferAndUpload(
+gpu::Buffer CommandEncoder::createBufferAndUpload(
   void const* host_data,
   size_t const host_data_size,
   VkBufferUsageFlags2KHR const usage,
@@ -444,7 +444,7 @@ RenderPassEncoder CommandEncoder::beginRendering(RenderPassDescriptor const& des
 // ----------------------------------------------------------------------------
 
 RenderPassEncoder CommandEncoder::beginRendering(
-  backend::RTInterface const& render_target
+  gpu::RTInterface const& render_target
 ) const {
   auto const& colors = render_target.color_attachments();
   auto depthStencilImageView = render_target.depth_stencil_attachment().view;
@@ -607,7 +607,7 @@ void CommandEncoder::endRendering() const {
 
 // ----------------------------------------------------------------------------
 
-RenderPassEncoder CommandEncoder::beginRenderPass(backend::RPInterface const& render_pass) const {
+RenderPassEncoder CommandEncoder::beginRenderPass(gpu::RPInterface const& render_pass) const {
   auto const& clear_values = render_pass.clear_values();
 
   VkRenderPassBeginInfo const render_pass_begin_info{
@@ -676,8 +676,8 @@ void RenderPassEncoder::setViewportScissor(VkRect2D const rect, bool flip_y) con
 
 void RenderPassEncoder::bindAndDraw(
   DrawDescriptor const& desc,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer
 ) const {
   bindAndDraw(desc, vertex_buffer, index_buffer, desc.vertexOffset);
 }
@@ -686,8 +686,8 @@ void RenderPassEncoder::bindAndDraw(
 
 void RenderPassEncoder::bindAndDraw(
   DrawDescriptor const& desc,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer,
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer,
   uint64_t vertex_base
 ) const {
   // Vertex Input.

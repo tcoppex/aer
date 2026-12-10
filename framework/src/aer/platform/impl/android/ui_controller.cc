@@ -26,13 +26,13 @@
 #endif
 
 #include "aer/renderer/renderer.h"
-#include "aer/backend/context.h"
+#include "aer/gpu/context.h"
 
 /* -------------------------------------------------------------------------- */
 
 bool UIController::init(
   Context const& context,
-  backend::RTInterface const& main_rt,
+  gpu::RTInterface const& main_rt,
   SwapchainInterface const* swapchain,
   WMInterface const& wm
 ) {

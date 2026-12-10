@@ -3,7 +3,7 @@
 
 /* -------------------------------------------------------------------------- */
 
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 class Context;
 
 /* -------------------------------------------------------------------------- */
@@ -18,7 +18,7 @@ class Context;
  * If MSAA is enabled it will create N complementary resolve buffers.
  *
  **/
-class RenderTarget : public backend::RTInterface {
+class RenderTarget : public gpu::RTInterface {
  public:
   static constexpr VkImageUsageFlags kDefaultColorImageUsageFlags{
       VK_IMAGE_USAGE_SAMPLED_BIT
@@ -63,27 +63,27 @@ class RenderTarget : public backend::RTInterface {
   }
 
   [[nodiscard]]
-  std::vector<backend::Image> color_attachments() const final {
+  std::vector<gpu::Image> color_attachments() const final {
     return colors_;
   }
 
   [[nodiscard]]
-  backend::Image color_attachment(uint32_t i = 0u) const final {
+  gpu::Image color_attachment(uint32_t i = 0u) const final {
     return colors_[i];
   }
 
   [[nodiscard]]
-  std::vector<backend::Image> resolve_attachments() const noexcept final {
+  std::vector<gpu::Image> resolve_attachments() const noexcept final {
     return use_msaa() ? resolves_ : colors_; //
   }
 
   [[nodiscard]]
-  backend::Image resolve_attachment(uint32_t i = 0u) const noexcept final {
+  gpu::Image resolve_attachment(uint32_t i = 0u) const noexcept final {
     return use_msaa() ? resolves_[i] : colors_[i]; //
   }
 
   [[nodiscard]]
-  backend::Image depth_stencil_attachment() const final {
+  gpu::Image depth_stencil_attachment() const final {
     return depth_stencil_;
   }
 
@@ -144,9 +144,9 @@ class RenderTarget : public backend::RTInterface {
   Descriptor desc_{};
   VkExtent2D surface_size_{};
 
-  std::vector<backend::Image> colors_{};
-  std::vector<backend::Image> resolves_{};
-  backend::Image depth_stencil_{};
+  std::vector<gpu::Image> colors_{};
+  std::vector<gpu::Image> resolves_{};
+  gpu::Image depth_stencil_{};
 
  private:
   friend class RenderContext;

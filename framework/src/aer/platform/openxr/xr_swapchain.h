@@ -5,7 +5,7 @@
 #include "aer/core/common.h"
 #include "aer/platform/openxr/xr_common.h"
 #include "aer/platform/openxr/xr_vulkan_interface.h" //
-#include "aer/backend/swapchain_interface.h" //
+#include "aer/gpu/swapchain_interface.h" //
 
 /* -------------------------------------------------------------------------- */
 
@@ -46,7 +46,7 @@ struct OpenXRSwapchain : public SwapchainInterface {
   }
 
   [[nodiscard]]
-  backend::Image current_image() const noexcept final {
+  gpu::Image current_image() const noexcept final {
     return images_[current_image_index_];
   }
 
@@ -98,8 +98,8 @@ struct OpenXRSwapchain : public SwapchainInterface {
   XrSwapchainCreateInfo create_info_{};
   XrSwapchain handle_{XR_NULL_HANDLE};
 
-  std::vector<backend::Image> images_{};
-  std::vector<backend::Image> fdms_{};
+  std::vector<gpu::Image> images_{};
+  std::vector<gpu::Image> fdms_{};
 
   uint32_t image_count_{};
   uint32_t current_image_index_{};

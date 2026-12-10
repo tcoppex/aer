@@ -1,5 +1,5 @@
 #include "aer/renderer/resources/sampler_pool.h"
-#include "aer/backend/utils.h"
+#include "aer/gpu/utils.h"
 
 /* ---------------------------------------------------------------------------*/
 

@@ -68,7 +68,7 @@ void ChunkGrid::setup(RenderContext const& context, Settings const& settings) {
     | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT
     ,
     VMA_MEMORY_USAGE_AUTO,
-    backend::Allocator::kAllocMappedAtCreation
+    gpu::Allocator::kAllocMappedAtCreation
   );
   if (auto &buf = buffers_.draw_indirect; buf.is_mapped()) {
     auto *data = reinterpret_cast<VkDrawIndexedIndirectCommand*>(buf.mapped_data);

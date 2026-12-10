@@ -1,12 +1,12 @@
-#ifndef AER_BACKEND_SWAPCHAIN_H_
-#define AER_BACKEND_SWAPCHAIN_H_
+#ifndef AER_GPU_SWAPCHAIN_H_
+#define AER_GPU_SWAPCHAIN_H_
 
 /* -------------------------------------------------------------------------- */
 
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 class Context;
 
-#include "aer/backend/swapchain_interface.h" //
+#include "aer/gpu/swapchain_interface.h" //
 
 /* -------------------------------------------------------------------------- */
 
@@ -30,7 +30,7 @@ class Swapchain : public SwapchainInterface {
   }
 
   [[nodiscard]]
-  std::vector<backend::Image> const& images() const noexcept {
+  std::vector<gpu::Image> const& images() const noexcept {
     return images_;
   }
 
@@ -69,7 +69,7 @@ class Swapchain : public SwapchainInterface {
   }
 
   [[nodiscard]]
-  backend::Image current_image() const noexcept final {
+  gpu::Image current_image() const noexcept final {
     return images_[acquired_image_index_];
   }
 
@@ -119,7 +119,7 @@ class Swapchain : public SwapchainInterface {
   VkSwapchainCreateInfoKHR swapchain_create_info_{};
   VkSwapchainKHR handle_{};
 
-  std::vector<backend::Image> images_{};
+  std::vector<gpu::Image> images_{};
   std::vector<Synchronizer> synchronizers_{};
 
   Timeline timeline_{};

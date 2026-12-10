@@ -48,9 +48,9 @@ class Chunk {
 // ----------------------------------------------------------------------------
 
 struct ChunkBuffers {
-  backend::Buffer vertex{};
-  backend::Buffer index{};
-  backend::Buffer draw_indirect{};
+  gpu::Buffer vertex{};
+  gpu::Buffer index{};
+  gpu::Buffer draw_indirect{};
 
   [[nodiscard]]
   bool allocated() const noexcept { return vertex.buffer != VK_NULL_HANDLE; }

@@ -1,9 +1,9 @@
-#ifndef AER_BACKEND_SWAPCHAIN_INTERFACE_H_
-#define AER_BACKEND_SWAPCHAIN_INTERFACE_H_
+#ifndef AER_GPU_SWAPCHAIN_INTERFACE_H_
+#define AER_GPU_SWAPCHAIN_INTERFACE_H_
 
 #include <vector>
-#include "aer/backend/vulkan_wrapper.h"
-#include "aer/backend/types.h" // (for backend::Image)
+#include "aer/gpu/vulkan_wrapper.h"
+#include "aer/gpu/types.h" // (for gpu::Image)
 
 /* -------------------------------------------------------------------------- */
 
@@ -32,7 +32,7 @@ class SwapchainInterface {
     return (view_mask() > 0) ? 2u : 1u;
   }
 
-  virtual backend::Image current_image() const noexcept = 0;
+  virtual gpu::Image current_image() const noexcept = 0;
 
   virtual VkImageView fragment_density_map_view() const noexcept = 0;
 
@@ -43,4 +43,4 @@ class SwapchainInterface {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_BACKEND_SWAPCHAIN_INTERFACE_H_
+#endif // AER_GPU_SWAPCHAIN_INTERFACE_H_

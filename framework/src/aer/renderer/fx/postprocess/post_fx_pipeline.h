@@ -2,7 +2,7 @@
 #define AER_RENDERER_FX_POSTPROCESS_POST_FX_PIPELINE_H_
 
 #include "aer/renderer/fx/postprocess/post_fx_interface.h"
-#include "aer/backend/context.h"
+#include "aer/gpu/context.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -86,31 +86,31 @@ class PostFxPipeline : public PostFxInterface {
     }
   }
 
-  void set_image_inputs(std::vector<backend::Image> const& inputs) override {
+  void set_image_inputs(std::vector<gpu::Image> const& inputs) override {
     LOG_CHECK(!effects_.empty());
     effects_.front()->set_image_inputs(inputs);
   }
 
-  void set_buffer_inputs(std::vector<backend::Buffer> const& inputs) override {
+  void set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) override {
     LOG_CHECK(!effects_.empty());
     effects_.front()->set_buffer_inputs(inputs);
   }
 
-  backend::Image image_output(uint32_t index = 0u) const override {
+  gpu::Image image_output(uint32_t index = 0u) const override {
     LOG_CHECK(!effects_.empty());
     return effects_.back()->image_output(index);
   }
 
-  std::vector<backend::Image> image_outputs() const override {
+  std::vector<gpu::Image> image_outputs() const override {
     LOG_CHECK(!effects_.empty());
     return effects_.back()->image_outputs();
   }
 
-  backend::Buffer buffer_output(uint32_t index) const override {
+  gpu::Buffer buffer_output(uint32_t index) const override {
     return effects_.back()->buffer_output(index);
   }
 
-  std::vector<backend::Buffer> buffer_outputs() const override {
+  std::vector<gpu::Buffer> buffer_outputs() const override {
     return effects_.back()->buffer_outputs();
   }
 
@@ -214,35 +214,35 @@ class PassDataNoFx final : public PostFxInterface {
     buffers_.clear();
   }
 
-  void set_image_inputs(std::vector<backend::Image> const& inputs) final {
+  void set_image_inputs(std::vector<gpu::Image> const& inputs) final {
     images_ = inputs;
   }
 
-  void set_buffer_inputs(std::vector<backend::Buffer> const& inputs) final {
+  void set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) final {
     buffers_ = inputs;
   }
 
-  backend::Image image_output(uint32_t index = 0u) const override {
+  gpu::Image image_output(uint32_t index = 0u) const override {
     LOG_CHECK(index < images_.size());
     return images_[index];
   }
 
-  std::vector<backend::Image> /*const&*/ image_outputs() const override {
+  std::vector<gpu::Image> /*const&*/ image_outputs() const override {
     return images_;
   }
 
-  backend::Buffer buffer_output(uint32_t index = 0u) const override {
+  gpu::Buffer buffer_output(uint32_t index = 0u) const override {
     LOG_CHECK(index < buffers_.size());
     return buffers_[index];
   }
 
-  std::vector<backend::Buffer> /*const&*/ buffer_outputs() const final {
+  std::vector<gpu::Buffer> /*const&*/ buffer_outputs() const final {
     return buffers_;
   }
 
  private:
-  std::vector<backend::Image> images_{};
-  std::vector<backend::Buffer> buffers_{};
+  std::vector<gpu::Image> images_{};
+  std::vector<gpu::Buffer> buffers_{};
 };
 
 /* -------------------------------------------------------------------------- */

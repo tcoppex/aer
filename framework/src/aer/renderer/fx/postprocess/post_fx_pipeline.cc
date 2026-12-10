@@ -25,7 +25,7 @@ void PostFxPipeline::setupDependencies() {
     auto const& dep = dependencies_[i];
 
     if (!dep.images.empty()) {
-      std::vector<backend::Image> input_images;
+      std::vector<gpu::Image> input_images;
       input_images.reserve(dep.images.size());
       for (auto const& [image_fx, index] : dep.images) {
         // LOGD("fx {}, image {} {}", i, index, image_fx->name());
@@ -35,7 +35,7 @@ void PostFxPipeline::setupDependencies() {
     }
 
     if (!dep.buffers.empty()) {
-      std::vector<backend::Buffer> input_buffers;
+      std::vector<gpu::Buffer> input_buffers;
       input_buffers.reserve(dep.buffers.size());
       for (auto const& [buffer_fx, index] : dep.buffers) {
         // LOGD("fx {}, buffer {} {}", i, index, buffer_fx->name());

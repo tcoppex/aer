@@ -113,7 +113,7 @@ VkDescriptorSet DescriptorRegistry::allocateDescriptorSet(
 
 // ----------------------------------------------------------------------------
 
-// backend::Buffer DescriptorRegistry::allocateDescriptorBuffer(
+// gpu::Buffer DescriptorRegistry::allocateDescriptorBuffer(
 //   VkDescriptorSetLayout const layout,
 //   VkDeviceSize *pLayoutSize,
 //   VkDeviceSize *pOffset,

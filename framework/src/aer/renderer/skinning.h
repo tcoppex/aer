@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/pipeline.h"
 #include "aer/renderer/resources/gpu_pool.h"
@@ -51,7 +51,7 @@ class Skinning {
   };
 
   struct SliceBuffer {
-    backend::Buffer buffer{};
+    gpu::Buffer buffer{};
     VkDeviceSize    stride{};
     VkDeviceAddress current_address{};
   };
@@ -86,7 +86,7 @@ class Skinning {
   uint64_t output_offset(uint32_t job) const;
 
   [[nodiscard]]
-  backend::Buffer const& buffer() const noexcept {
+  gpu::Buffer const& buffer() const noexcept {
     return skinned_.buffer;
   }
 

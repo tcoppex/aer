@@ -292,7 +292,7 @@ class SampleApp final : public Application {
   DeviceAsset const* asset_{};
 
   HostData_t host_data_{};
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
 
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};

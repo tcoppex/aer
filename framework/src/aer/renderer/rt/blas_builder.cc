@@ -128,8 +128,8 @@ namespace accel {
 
 bool BuildBLAS(
   Context const& context,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer,
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer,
   Geometry::AttributeLocationMap const& attribute_locations,
   DeviceAsset& asset
 ) {
@@ -296,10 +296,10 @@ bool CreateDynamicBLAS(
   Context const& context,
   DeviceAsset const& asset,
   DeviceMesh const& mesh,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer,
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer,
   Geometry::AttributeLocationMap const& attribute_locations,
-  backend::AccelerationStructure &out
+  gpu::AccelerationStructure &out
 ) {
   out = {};
 
@@ -384,7 +384,7 @@ void DestroyBLAS(Context const& context, DeviceAsset& asset) {
 
 // ----------------------------------------------------------------------------
 
-void Destroy(Context const& context, backend::AccelerationStructure& as) {
+void Destroy(Context const& context, gpu::AccelerationStructure& as) {
   if (as.handle != VK_NULL_HANDLE) {
     vkDestroyAccelerationStructureKHR(context.device(), as.handle, nullptr);
   }
@@ -400,12 +400,12 @@ bool BuildDynamicBLAS(
   VkCommandBuffer cmd,
   DeviceAsset const& asset,
   DeviceMesh const& mesh,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer,
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer,
   Geometry::AttributeLocationMap const& attribute_locations,
   std::span<VkDeviceAddress const> vertex_addresses,
   VkDeviceAddress scratch_address,
-  backend::AccelerationStructure const& blas,
+  gpu::AccelerationStructure const& blas,
   bool update
 ) {
   auto const position_it = attribute_locations.find(Geometry::AttributeType::Position);

@@ -39,7 +39,7 @@ class Skybox {
     return envmap_;
   }
 
-  backend::Image const& specular_brdf_lut() const {
+  gpu::Image const& specular_brdf_lut() const {
     return specular_brdf_lut_;
   }
 
@@ -47,11 +47,11 @@ class Skybox {
     return sampler_LinearClampMipMap_;
   }
 
-  backend::Image const& prefiltered_specular_map() const {
+  gpu::Image const& prefiltered_specular_map() const {
     return envmap_.image(Envmap::ImageType::Specular);
   }
 
-  backend::Image const& irradiance_map() const {
+  gpu::Image const& irradiance_map() const {
     return envmap_.image(Envmap::ImageType::Irradiance);
   }
 
@@ -85,12 +85,12 @@ class Skybox {
 
   Envmap envmap_{};
 
-  backend::Image specular_brdf_lut_{};
+  gpu::Image specular_brdf_lut_{};
   VkSampler sampler_LinearClampMipMap_{};
 
   Geometry cube_{};
-  backend::Buffer vertex_buffer_{};
-  backend::Buffer index_buffer_{};
+  gpu::Buffer vertex_buffer_{};
+  gpu::Buffer index_buffer_{};
 
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};

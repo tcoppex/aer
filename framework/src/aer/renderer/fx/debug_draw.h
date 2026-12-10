@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/pipeline.h"
 
@@ -103,7 +103,7 @@ class DebugDraw {
 
   struct Layer {
     std::vector<Segment> segments{};
-    std::vector<backend::Buffer> buffers{};   // one per frame slot
+    std::vector<gpu::Buffer> buffers{};   // one per frame slot
     Pipeline pipeline{};
   };
 

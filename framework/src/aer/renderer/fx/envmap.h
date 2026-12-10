@@ -5,7 +5,7 @@
 #include "aer/core/enum_array.h"
 #include "aer/core/utils.h"
 
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/pipeline.h"
 
 namespace shader_interop::envmap {
@@ -62,11 +62,11 @@ class Envmap {
 
   bool setup(std::string_view filename);
 
-  backend::Image const& image(ImageType const type) const {
+  gpu::Image const& image(ImageType const type) const {
     return images_[type];
   }
 
-  backend::Buffer const& irradiance_matrices_buffer() const {
+  gpu::Buffer const& irradiance_matrices_buffer() const {
     return irradiance_matrices_buffer_;
   }
 
@@ -90,9 +90,9 @@ class Envmap {
   EnumArray<Pipeline, ComputeStage> compute_pipelines_{};
 
   VkSampler sampler_{}; //
-  EnumArray<backend::Image, ImageType> images_{};
+  EnumArray<gpu::Image, ImageType> images_{};
 
-  backend::Buffer irradiance_matrices_buffer_{};
+  gpu::Buffer irradiance_matrices_buffer_{};
 };
 
 /* -------------------------------------------------------------------------- */
