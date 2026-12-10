@@ -2,24 +2,14 @@
 #define AER_WORLD_ASSET_MANAGER_H_
 
 #include <functional>
-#include <future> //
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/assets/asset_handle.h"
-#include "aer/assets/load_options.h"
-#include "aer/assets/asset.h" //
-
+#include "aer/assets/library.h"
 #include "aer/world/ecs/hierarchy.h"
-
-namespace assets {
-class AssetUploader;
-}
 
 /* -------------------------------------------------------------------------- */
 
@@ -29,7 +19,9 @@ class AssetManager {
 
  public:
   void init(ecs::Hierarchy&, assets::AssetUploader&);
+
   void release();
+
   void update(float time);
 
   [[nodiscard]]
@@ -91,56 +83,20 @@ class AssetManager {
   }
 
  private:
-  struct Entry {
-    AssetHandle handle{};
-    std::shared_ptr<const assets::Prefab> prefab{};
-  };
-
-  /* Cache key of the assets loaded by `load` / `loadAsync`. */
-  struct AssetKey {
-    std::string filename{};
-    assets::LoadOptions options{};
-    bool operator==(AssetKey const&) const = default;
-  };
-
-  struct AssetKeyHash {
-    size_t operator()(AssetKey const& k) const noexcept {
-      size_t h = std::hash<std::string>{}(k.filename);
-      h = utils::HashCombine(h, k.options.keep_raw_attributes);
-      h = utils::HashCombine(h, k.options.keep_indexing_format);
-      h = utils::HashCombine(h, k.options.load_animations);
-      h = utils::HashCombine(h, k.options.animation_framerate);
-      return h;
-    }
-  };
-
-  /* Assets being loaded by workers, committed from `update()`. */
+  /* An async load, waiting for the library to hand its asset over. */
   struct PendingLoad {
     entt::entity root{entt::null};
-    AssetKey key{};
+    assets::Library::Ticket ticket{assets::Library::kInvalidTicket};
     LoadCallback on_loaded{};
-    AssetHandle cached{};
-    std::future<std::optional<assets::Asset>> future{};
   };
 
  private:
-  /* Upload and instantiate the async loads completed by the workers. */
+  /* Instantiate the async loads completed by the library. */
   void commitPendingLoads(float time);
-
-  /* Handle of the cached asset for `key`, invalid if none (or released since). */
-  [[nodiscard]]
-  AssetHandle findCachedAsset(AssetKey const& key);
-
-  [[nodiscard]]
-  AssetHandle adopt(assets::Asset&&);
 
  private:
   ecs::Hierarchy* scene_{};
-  assets::AssetUploader* uploader_{};
-
-  std::unordered_map<uint32_t, Entry> entries_{};
-
-  std::unordered_map<AssetKey, AssetHandle, AssetKeyHash> asset_cache_{};
+  assets::Library library_{};
   std::vector<PendingLoad> pending_loads_{};
 };
 
