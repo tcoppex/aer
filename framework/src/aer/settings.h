@@ -14,6 +14,8 @@
  *
  **/
 struct AppSettings {
+  std::string app_name{};
+
   WMInterface::Settings surface{
     .width  = 0u,                       //< 0 = default value
     .height = 0u,                       //< 0 = default value
@@ -28,7 +30,6 @@ struct AppSettings {
 
   // ------------------------------
   // Overrided by the application
-  std::string app_name{};
   bool use_xr{};
   // ------------------------------
 };
