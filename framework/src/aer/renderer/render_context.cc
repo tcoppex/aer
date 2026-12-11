@@ -3,6 +3,7 @@
 
 #include "aer/renderer/render_context.h"
 
+#include "aer/core/utils.h"
 #include "aer/platform/file_reader.h"
 #include "aer/gpu/swapchain_interface.h"  //
 #include "aer/assets/types/image_data.h"      // ~
@@ -793,6 +794,8 @@ void RenderContext::createComputePipelines(
   createComputePipelines(pipeline_layout, descs, pipelines);
 }
 
+// ----------------------------------------------------------------------------
+
 [[nodiscard]]
 Pipeline RenderContext::createComputePipeline(
   VkPipelineLayout pipeline_layout,
@@ -1011,7 +1014,8 @@ bool RenderContext::loadImage2D(
   CommandEncoder const& cmd,
   std::string_view filename,
   gpu::Image &image,
-  bool is_srgb
+  bool is_srgb,
+  bool generate_mipmaps
 ) const {
   bool const is_hdr{ stbi_is_hdr(filename.data()) != 0 };
 
@@ -1052,12 +1056,30 @@ bool RenderContext::loadImage2D(
                                   : VK_FORMAT_R8G8B8A8_UNORM
     };
 
+    uint32_t levels = 1u;
+    if (generate_mipmaps) {
+      if (supportsMipmapGeneration(format)) {
+        levels = utils::MipLevelCount(extent.width, extent.height);
+      } else {
+        LOGW("loadImage2D: '{}' format cannot generate mipmaps, skipped.", filename);
+      }
+    }
+
+    VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT
+                            | VK_IMAGE_USAGE_TRANSFER_DST_BIT
+                            ;
+    if (levels > 1u) {
+      usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    }
+
     image = createImage2D(
       extent.width,
       extent.height,
+      layer_count,
+      levels,
       format,
-        VK_IMAGE_USAGE_SAMPLED_BIT
-      | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+      VK_SAMPLE_COUNT_1_BIT,
+      usage,
       filename
     );
 
@@ -1073,17 +1095,22 @@ bool RenderContext::loadImage2D(
         { image },
         VK_IMAGE_LAYOUT_UNDEFINED,
         transfer_layout,
-        layer_count
+        layer_count,
+        levels
       );
 
       cmd.copyBufferToImage(staging_buffer, image, extent, transfer_layout);
 
-      cmd.transitionColorImages(
-        { image },
-        transfer_layout,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-        layer_count
-      );
+      if (levels > 1u) {
+        cmd.generateMipmaps(image, { extent.width, extent.height }, levels);
+      } else {
+        cmd.transitionColorImages(
+          { image },
+          transfer_layout,
+          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+          layer_count
+        );
+      }
     }
   }
 
@@ -1095,10 +1122,11 @@ bool RenderContext::loadImage2D(
 bool RenderContext::loadImage2D(
   std::string_view filename,
   gpu::Image& image,
-  bool srgb
+  bool srgb,
+  bool generate_mipmaps
 ) const {
   auto cmd = createTransientCommandEncoder();
-  bool result = loadImage2D(cmd, filename, image, srgb);
+  bool result = loadImage2D(cmd, filename, image, srgb, generate_mipmaps);
   finishTransientCommandEncoder(cmd);
   return result;
 }

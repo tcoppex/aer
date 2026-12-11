@@ -30,6 +30,7 @@ class RenderContext : public Context {
     VkFormat depth_stencil_format{VK_FORMAT_UNDEFINED};
     VkSampleCountFlagBits sample_count{VK_SAMPLE_COUNT_1_BIT};
     assets::MaterialModel material_model{assets::MaterialModel::Unknown};
+    bool generate_mipmaps{true};
   };
 
  public:
@@ -221,14 +222,16 @@ class RenderContext : public Context {
     CommandEncoder const& cmd,
     std::string_view filename,
     gpu::Image& image,
-    bool is_srgb = false
+    bool is_srgb = false,
+    bool generate_mipmaps = false
   ) const;
 
   [[nodiscard]]
   bool loadImage2D(
     std::string_view filename,
     gpu::Image& image,
-    bool is_srgb = false
+    bool is_srgb = false,
+    bool generate_mipmaps = false
   ) const;
 
   // --- Sampler ---
@@ -268,6 +271,11 @@ class RenderContext : public Context {
   [[nodiscard]]
   assets::MaterialModel default_material_model() const noexcept {
     return settings_.material_model;
+  }
+
+  [[nodiscard]]
+  bool generate_mipmaps() const noexcept {
+    return settings_.generate_mipmaps;
   }
 
   [[nodiscard]]
