@@ -345,6 +345,17 @@ class CommandEncoder : public GenericCommandEncoder {
   void copyBufferToImage(
     gpu::Buffer const& src,
     gpu::Image const& dst,
+    VkBufferImageCopy const& copy,
+    VkImageLayout image_layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+  ) const {
+    vkCmdCopyBufferToImage(
+      handle_, src.buffer, dst.image, image_layout, 1u, &copy
+    );
+  }
+
+  void copyBufferToImage(
+    gpu::Buffer const& src,
+    gpu::Image const& dst,
     VkExtent3D extent,
     VkImageLayout image_layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
   ) const {
@@ -361,9 +372,7 @@ class CommandEncoder : public GenericCommandEncoder {
       .imageOffset = {},
       .imageExtent = extent,
     };
-    vkCmdCopyBufferToImage(
-      handle_, src.buffer, dst.image, image_layout, 1u, &copy
-    );
+    copyBufferToImage(src, dst, copy, image_layout);
   }
 
   void blitImage2D(
