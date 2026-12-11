@@ -26,7 +26,7 @@ option(USE_FETCH_CONTENT    "Fetch dependencies via FetchContent"           OFF)
 option(AER_BUILD_SAMPLES    "Build all samples"                             ON)
 
 option(AER_WORLD_PHYSICS_DEBUG_DRAW   "Compile Jolt's debug renderer (physics overlay)"   ON)
-option(AER_JOLT_OPTIMIZE_DEBUG  "Build Jolt with -O2 -g1 in Debug builds"           ON)
+option(AER_JOLT_OPTIMIZE_DEBUG        "Build Jolt with -O2 -g1 in Debug builds"           ON)
 
 # -----------------------------------------------------------------------------
 # Paths.
@@ -72,20 +72,24 @@ set(CMAKE_CXX_STANDARD              20)
 set(CMAKE_CXX_STANDARD_REQUIRED     ON)
 set(CMAKE_CXX_EXTENSIONS            OFF)
 
+# Enable LTO via CMake for Release / RelWithDebInfo:
+# set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+# set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE)
+
 # -----------------------------------------------------------------------------
 # Custom linker
 # -----------------------------------------------------------------------------
 
 # Use mold or lld if available.
-if (NOT ANDROID)
+if(NOT ANDROID)
+  find_program(LLD_LINKER lld)
   find_program(MOLD_LINKER mold)
-  if(MOLD_LINKER)
+  if(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE AND LLD_LINKER)
+    add_link_options("-fuse-ld=lld")
+  elseif(MOLD_LINKER)
     add_link_options("-fuse-ld=mold")
-  else()
-    find_program(LLD_LINKER lld)
-    if(LLD_LINKER)
-      add_link_options("-fuse-ld=lld")
-    endif()
+  elseif(LLD_LINKER)
+    add_link_options("-fuse-ld=lld")
   endif()
 endif()
 
@@ -418,8 +422,13 @@ endif()
 # Generic compiler settings.
 # -----------------------------------------------------------------------------
 
+set(_IS_X86 FALSE)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|i[3-6]86)$")
+  set(_IS_X86 TRUE)
+endif()
+
 if(USE_GCC OR USE_CLANG)
-  # This is a mix of warning options not available in all GCC / Clang version.
+  # Warnings
   list(APPEND CXX_FLAGS
     -Wall
     -Wextra
@@ -442,7 +451,6 @@ if(USE_GCC OR USE_CLANG)
     -Wno-invalid-offsetof
   )
 
-  # Clang specific warnings.
   if(USE_CLANG)
     list(APPEND CXX_FLAGS
       -Wno-unknown-warning-option
@@ -452,30 +460,54 @@ if(USE_GCC OR USE_CLANG)
     )
   endif()
 
-  # Features.
+  # Global section & visibility flags so external targets also benefit
+  add_compile_options(
+    $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections>
+    $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>
+    $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden>
+    $<$<COMPILE_LANGUAGE:CXX>:-fvisibility-inlines-hidden>
+  )
+
   list(APPEND CXX_FLAGS
     -fdiagnostics-color=always
-    -ffunction-sections
-    -fdata-sections
-    -funroll-loops
     -fno-common
+    # -funroll-loops
     # -fno-strict-aliasing
     # -fno-builtin-memcmp
     # -fno-exceptions
     # -ftree-loop-distribution
   )
 
-  list(APPEND CXX_FLAGS_DEBUG           -O0 -g3)
-  list(APPEND CXX_FLAGS_RELEASE         -O2 -msse4.1 -s)
-  list(APPEND CXX_FLAGS_RELWITHDEBINFO  -O2 -msse4.1 -g1)
+  set(_SIMD_FLAGS "")
+  if(_IS_X86)
+    set(_SIMD_FLAGS -msse4.1)
+  endif()
 
-  # Linker flags.
-  list(APPEND CustomLinkFlags
+  list(APPEND CXX_FLAGS_DEBUG          -O0 -g3)
+  list(APPEND CXX_FLAGS_RELEASE        -O2 ${_SIMD_FLAGS})
+  list(APPEND CXX_FLAGS_RELWITHDEBINFO -O2 ${_SIMD_FLAGS} -g1)
+
+  add_link_options(
     -Wl,--build-id
     -Wl,--gc-sections
+    $<$<CONFIG:Release>:-Wl,-s>
   )
+  if(LLD_LINKER)
+    # add_link_options(-Wl,--icf=safe)
+  endif()
+
 elseif(USE_MSVC)
   add_link_options(/IGNORE:4099)
+  add_compile_options(
+    $<$<CONFIG:Release>:/Gy>
+    $<$<CONFIG:Release>:/GL>
+  )
+  add_link_options(
+    $<$<CONFIG:Release>:/OPT:REF>
+    $<$<CONFIG:Release>:/OPT:ICF>
+    $<$<CONFIG:Release>:/LTCG>
+  )
+
   list(APPEND CXX_FLAGS
     # /permissive-
     # /GR-         # disable RTTI
