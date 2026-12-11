@@ -37,7 +37,7 @@ cmake --build build --config Release
  * Vulkan 1.4.321.0 headers
  * Volk 1.4.321.0
  * VulkanMemoryAllocator 3.2.0
- * Slang 2026.5.2
+ * Slang 2026.24
  * GLFW 3.4
  * libfmt 12.0.0
  * ImGUI v1.92.3-docking
@@ -57,7 +57,7 @@ cmake --build build --config Release
 * KTX (Khronos Texture) Library 4.4.2
 -->
 
-By default, third-party dependencies will be downloaded and cached in the `$DEFAULT_CPM_SOURCE_CACHE` directory (_either fetched from env or cmake variable_). When none exist it will default to `./third_party/.cpmlocalcache/`.
+By default, third-party dependencies will be downloaded and cached in the `$AER_DEPS_CACHE_DIR` directory (_either fetched from env or cmake variable_). When none exist it will default to `./third_party/.cpmlocalcache/`.
 
 ##### Vulkan device extensions
 
