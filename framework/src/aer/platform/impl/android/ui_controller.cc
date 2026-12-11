@@ -25,7 +25,6 @@
 #pragma warning(pop)
 #endif
 
-#include "aer/renderer/renderer.h"
 #include "aer/gpu/context.h"
 
 /* -------------------------------------------------------------------------- */
