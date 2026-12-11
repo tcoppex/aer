@@ -26,6 +26,7 @@ struct AppSettings {
     .depth_stencil_format = VK_FORMAT_D24_UNORM_S8_UINT,
     .sample_count         = VK_SAMPLE_COUNT_1_BIT,
     .material_model       = assets::MaterialModel::Unknown,
+    .generate_mipmaps     = true,
   };
 
   // ------------------------------

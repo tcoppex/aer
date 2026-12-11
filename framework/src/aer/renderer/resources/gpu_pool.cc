@@ -478,7 +478,10 @@ bool GpuPool::uploadImages(
     VkFormat const format = img.srgb ? VK_FORMAT_R8G8B8A8_SRGB
                                      : VK_FORMAT_R8G8B8A8_UNORM;
 
-    uint32_t const levels = context_ptr_->supportsMipmapGeneration(format)
+    bool const use_mips = context_ptr_->generate_mipmaps()
+                       && context_ptr_->supportsMipmapGeneration(format);
+
+    uint32_t const levels = use_mips
                           ? utils::MipLevelCount(extent.width, extent.height)
                           : 1u;
 
@@ -548,6 +551,7 @@ bool GpuPool::uploadImages(
 
   // Mip generation use *blits* which the Transfer queue might not support
   // (as it require Graphics capabilities) so the Main queue is used.
+  // [ as is, all images will have mipmaps calculated ]
   auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Main);
   {
     VkImageLayout const transfer     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
