@@ -65,6 +65,8 @@ bool OpenXRContext::init(
   std::string_view appName,
   std::vector<char const*> const& appExtensions
 ) {
+  LOG_CHECK(!appName.empty());
+
   /* Initialize the loader when available. */
   {
     PFN_xrInitializeLoaderKHR initializeLoader{nullptr};

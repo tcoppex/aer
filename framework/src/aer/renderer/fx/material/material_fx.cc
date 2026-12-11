@@ -110,11 +110,11 @@ void MaterialFx::createPipelineLayout() {
 // ----------------------------------------------------------------------------
 
 GraphicsPipelineDescriptor_t MaterialFx::graphics_pipeline_descriptor(
-  backend::ShaderMap const& shaders,
+  gpu::ShaderMap const& shaders,
   assets::MaterialStates const& states
 ) const {
-  LOG_CHECK(shaders.contains(backend::ShaderStage::Vertex));
-  LOG_CHECK(shaders.contains(backend::ShaderStage::Fragment));
+  LOG_CHECK(shaders.contains(gpu::ShaderStage::Vertex));
+  LOG_CHECK(shaders.contains(gpu::ShaderStage::Fragment));
 
   GraphicsPipelineDescriptor_t desc{
     .dynamicStates = {
@@ -123,11 +123,11 @@ GraphicsPipelineDescriptor_t MaterialFx::graphics_pipeline_descriptor(
       VK_DYNAMIC_STATE_CULL_MODE_EXT,
     },
     .vertex = {
-      .module = shaders.at(backend::ShaderStage::Vertex).handle,
+      .module = shaders.at(gpu::ShaderStage::Vertex).handle,
       .entryPoint = vertex_entry_point(),
     },
     .fragment = {
-      .module = shaders.at(backend::ShaderStage::Fragment).handle,
+      .module = shaders.at(gpu::ShaderStage::Fragment).handle,
       .entryPoint = entry_point(),
       .specializationConstants = {
         { 0u, VK_FALSE },  // <=> kUseAlphaCutoff
@@ -167,14 +167,14 @@ GraphicsPipelineDescriptor_t MaterialFx::graphics_pipeline_descriptor(
 
 // ----------------------------------------------------------------------------
 
-backend::ShaderMap MaterialFx::createShaderModules() const {
+gpu::ShaderMap MaterialFx::createShaderModules() const {
   return {
     {
-      backend::ShaderStage::Vertex,
+      gpu::ShaderStage::Vertex,
       context_ptr_->createShaderModule(vertex_shader_name())
     },
     {
-      backend::ShaderStage::Fragment,
+      gpu::ShaderStage::Fragment,
       context_ptr_->createShaderModule(shader_name())
     },
   };

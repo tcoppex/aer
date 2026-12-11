@@ -10,7 +10,7 @@ namespace fx::frag {
 class NormalDepthEdge final : public RenderTargetFx {
  public:
   // [tmp]
-  void setInputs(backend::Image const& data_image, backend::Buffer const& depth_minmax_buffer) {
+  void setInputs(gpu::Image const& data_image, gpu::Buffer const& depth_minmax_buffer) {
     set_image_input(data_image);
     set_buffer_input(depth_minmax_buffer);
   }

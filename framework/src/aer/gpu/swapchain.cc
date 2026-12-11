@@ -1,5 +1,5 @@
-#include "aer/backend/swapchain.h"
-#include "aer/backend/context.h"
+#include "aer/gpu/swapchain.h"
+#include "aer/gpu/context.h"
 
 /* -------------------------------------------------------------------------- */
 

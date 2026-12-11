@@ -26,7 +26,7 @@ option(USE_FETCH_CONTENT    "Fetch dependencies via FetchContent"           OFF)
 option(AER_BUILD_SAMPLES    "Build all samples"                             ON)
 
 option(AER_WORLD_PHYSICS_DEBUG_DRAW   "Compile Jolt's debug renderer (physics overlay)"   ON)
-option(AER_JOLT_OPTIMIZE_DEBUG  "Build Jolt with -O2 -g1 in Debug builds"           ON)
+option(AER_JOLT_OPTIMIZE_DEBUG        "Build Jolt with -O2 -g1 in Debug builds"           ON)
 
 # -----------------------------------------------------------------------------
 # Paths.
@@ -49,9 +49,9 @@ set(FRAMEWORK_SHADERS_DIR           ${FRAMEWORK_SOURCE_DIR}/aer/shaders CACHE PA
 set(FRAMEWORK_COMPILED_SHADERS_DIR  ${PROJECT_BINARY_DIR}/spirv)
 
 if (USE_FETCH_CONTENT)
-  set(SHARED_FETCH_CONTENT_CACHE      "${PROJECT_THIRD_PARTY_DIR}/.shared_deps" CACHE PATH "Directory for shared FetchContent downloads")
+  set(AER_DEPS_CACHE_DIR      "${PROJECT_THIRD_PARTY_DIR}/.shared_deps" CACHE PATH "Directory for shared FetchContent downloads")
 else()
-  set(DEFAULT_CPM_SOURCE_CACHE        "${PROJECT_THIRD_PARTY_DIR}/.cpmlocalcache")
+  set(AER_DEPS_CACHE_DIR      "${PROJECT_THIRD_PARTY_DIR}/.cpmlocalcache")
 endif()
 
 # -----------------------------------------------------------------------------
@@ -72,20 +72,24 @@ set(CMAKE_CXX_STANDARD              20)
 set(CMAKE_CXX_STANDARD_REQUIRED     ON)
 set(CMAKE_CXX_EXTENSIONS            OFF)
 
+# Enable LTO via CMake for Release / RelWithDebInfo:
+# set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+# set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE)
+
 # -----------------------------------------------------------------------------
 # Custom linker
 # -----------------------------------------------------------------------------
 
 # Use mold or lld if available.
-if (NOT ANDROID)
+if(NOT ANDROID)
+  find_program(LLD_LINKER lld)
   find_program(MOLD_LINKER mold)
-  if(MOLD_LINKER)
+  if(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE AND LLD_LINKER)
+    add_link_options("-fuse-ld=lld")
+  elseif(MOLD_LINKER)
     add_link_options("-fuse-ld=mold")
-  else()
-    find_program(LLD_LINKER lld)
-    if(LLD_LINKER)
-      add_link_options("-fuse-ld=lld")
-    endif()
+  elseif(LLD_LINKER)
+    add_link_options("-fuse-ld=lld")
   endif()
 endif()
 
@@ -94,15 +98,28 @@ endif()
 # -----------------------------------------------------------------------------
 
 if(USE_FETCH_CONTENT)
-  set(FETCHCONTENT_BASE_DIR "${SHARED_FETCH_CONTENT_CACHE}" CACHE PATH "Directory where FetchContent stores dependencies" FORCE)
+
+  set(FETCHCONTENT_BASE_DIR "${AER_DEPS_CACHE_DIR}" CACHE PATH "Directory where FetchContent stores dependencies" FORCE)
   set(FETCHCONTENT_QUIET OFF)
   # set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
 
   include(FetchContent)
+
 else()
+
+  # Set a share cache for CPM if none exist.
+  if(NOT DEFINED CPM_SOURCE_CACHE)
+    if(DEFINED ENV{CPM_SOURCE_CACHE})
+      set(CPM_SOURCE_CACHE "$ENV{CPM_SOURCE_CACHE}")
+    else()
+      set(CPM_SOURCE_CACHE ${AER_DEPS_CACHE_DIR})
+    endif()
+    set(CPM_SOURCE_CACHE "${CPM_SOURCE_CACHE}" CACHE PATH "CPM cache location")
+  endif()
+
   # Download CPM.cmake
   set(CPM_DOWNLOAD_VERSION 0.43.2)
-  set(CPM_DOWNLOAD_LOCATION "${CMAKE_BINARY_DIR}/cmake/CPM_${CPM_DOWNLOAD_VERSION}.cmake")
+  set(CPM_DOWNLOAD_LOCATION "${CPM_SOURCE_CACHE}/cpm/CPM_${CPM_DOWNLOAD_VERSION}.cmake")
   if(NOT (EXISTS ${CPM_DOWNLOAD_LOCATION}))
     message(STATUS "Downloading CPM.cmake...")
     file(DOWNLOAD
@@ -111,26 +128,64 @@ else()
     )
   endif()
 
-  # Set a share cache for CPM if none exist.
-  if(NOT DEFINED CPM_SOURCE_CACHE)
-    if(DEFINED ENV{CPM_SOURCE_CACHE})
-      set(CPM_SOURCE_CACHE "$ENV{CPM_SOURCE_CACHE}")
-    else()
-      set(CPM_SOURCE_CACHE ${DEFAULT_CPM_SOURCE_CACHE})
-    endif()
-    set(CPM_SOURCE_CACHE "${CPM_SOURCE_CACHE}" CACHE PATH "CPM cache location")
-  endif()
-
   include(${CPM_DOWNLOAD_LOCATION})
+
 endif()
 
-# Declare a GitHub dependency.
+
+# Declare a GitHub or archive dependency.
 #   SOURCE_ONLY : download only, never add_subdirectory (CPM's DOWNLOAD_ONLY).
+#   URL         : one or more archive URLs (tried in order); makes tag optional.
+#   URL_HASH    : hash string passed to URL_HASH (e.g., SHA256=...).
 # SYSTEM marks the include dirs exported by the dependency's targets as system
 # ones (no warnings), EXCLUDE_FROM_ALL builds only what we actually link.
-function(aer_declare name repo tag)
-  cmake_parse_arguments(PARSE_ARGV 3 ARG "SOURCE_ONLY" "SUBDIR" "")
+function(aer_declare name repo)
+  set(tag "")
+  set(parse_args ${ARGN})
+  list(LENGTH parse_args argc)
+  if(argc GREATER 0)
+    list(GET parse_args 0 first_arg)
+    if(NOT first_arg MATCHES "^(SOURCE_ONLY|SUBDIR|URL|URL_HASH)$")
+      set(tag "${first_arg}")
+      list(REMOVE_AT parse_args 0)
+    endif()
+  endif()
+
+  cmake_parse_arguments(ARG "SOURCE_ONLY" "SUBDIR;URL_HASH" "URL" ${parse_args})
   string(TOLOWER "${name}" lc_name)
+
+  if(ARG_URL)
+    if(USE_FETCH_CONTENT)
+      set(url_hash_args "")
+      if(ARG_URL_HASH)
+        set(url_hash_args URL_HASH ${ARG_URL_HASH})
+      endif()
+
+      FetchContent_Declare(${name}
+        URL                        ${ARG_URL}
+        ${url_hash_args}
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_SUBDIR              __no_cmake__
+        SYSTEM
+        EXCLUDE_FROM_ALL
+      )
+    else()
+      set(cpm_url_hash_args "")
+      if(ARG_URL_HASH)
+        set(cpm_url_hash_args URL_HASH ${ARG_URL_HASH})
+      endif()
+
+      CPMAddPackage(
+        NAME          ${name}
+        URL           ${ARG_URL}
+        ${cpm_url_hash_args}
+        DOWNLOAD_ONLY YES
+        SYSTEM        YES
+      )
+      set(${lc_name}_SOURCE_DIR ${${name}_SOURCE_DIR} PARENT_SCOPE)
+    endif()
+    return()
+  endif()
 
   if(USE_FETCH_CONTENT)
     set(extra "")
@@ -150,7 +205,7 @@ function(aer_declare name repo tag)
       GIT_REPOSITORY https://github.com/${repo}.git
       GIT_TAG        ${tag}
       GIT_SHALLOW    ${shallow}
-      # SOURCE_DIR     "${SHARED_FETCH_CONTENT_CACHE}/${lc_name}-src"
+      # SOURCE_DIR     "${AER_DEPS_CACHE_DIR}/${lc_name}-src"
       SYSTEM
       EXCLUDE_FROM_ALL
       ${extra}
@@ -367,8 +422,13 @@ endif()
 # Generic compiler settings.
 # -----------------------------------------------------------------------------
 
+set(_IS_X86 FALSE)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|i[3-6]86)$")
+  set(_IS_X86 TRUE)
+endif()
+
 if(USE_GCC OR USE_CLANG)
-  # This is a mix of warning options not available in all GCC / Clang version.
+  # Warnings
   list(APPEND CXX_FLAGS
     -Wall
     -Wextra
@@ -391,7 +451,6 @@ if(USE_GCC OR USE_CLANG)
     -Wno-invalid-offsetof
   )
 
-  # Clang specific warnings.
   if(USE_CLANG)
     list(APPEND CXX_FLAGS
       -Wno-unknown-warning-option
@@ -401,30 +460,54 @@ if(USE_GCC OR USE_CLANG)
     )
   endif()
 
-  # Features.
+  # Global section & visibility flags so external targets also benefit
+  add_compile_options(
+    $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections>
+    $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>
+    $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=hidden>
+    $<$<COMPILE_LANGUAGE:CXX>:-fvisibility-inlines-hidden>
+  )
+
   list(APPEND CXX_FLAGS
     -fdiagnostics-color=always
-    -ffunction-sections
-    -fdata-sections
-    -funroll-loops
     -fno-common
+    # -funroll-loops
     # -fno-strict-aliasing
     # -fno-builtin-memcmp
     # -fno-exceptions
     # -ftree-loop-distribution
   )
 
-  list(APPEND CXX_FLAGS_DEBUG           -O0 -g3)
-  list(APPEND CXX_FLAGS_RELEASE         -O2 -msse4.1 -s)
-  list(APPEND CXX_FLAGS_RELWITHDEBINFO  -O2 -msse4.1 -g1)
+  set(_SIMD_FLAGS "")
+  if(_IS_X86)
+    set(_SIMD_FLAGS -msse4.1)
+  endif()
 
-  # Linker flags.
-  list(APPEND CustomLinkFlags
+  list(APPEND CXX_FLAGS_DEBUG          -O0 -g3)
+  list(APPEND CXX_FLAGS_RELEASE        -O2 ${_SIMD_FLAGS})
+  list(APPEND CXX_FLAGS_RELWITHDEBINFO -O2 ${_SIMD_FLAGS} -g1)
+
+  add_link_options(
     -Wl,--build-id
     -Wl,--gc-sections
+    $<$<CONFIG:Release>:-Wl,-s>
   )
+  if(LLD_LINKER)
+    # add_link_options(-Wl,--icf=safe)
+  endif()
+
 elseif(USE_MSVC)
   add_link_options(/IGNORE:4099)
+  add_compile_options(
+    $<$<CONFIG:Release>:/Gy>
+    $<$<CONFIG:Release>:/GL>
+  )
+  add_link_options(
+    $<$<CONFIG:Release>:/OPT:REF>
+    $<$<CONFIG:Release>:/OPT:ICF>
+    $<$<CONFIG:Release>:/LTCG>
+  )
+
   list(APPEND CXX_FLAGS
     # /permissive-
     # /GR-         # disable RTTI

@@ -19,7 +19,7 @@ class GenericFx : public virtual FxInterface {
   void setupUI() override {}
 
  protected:
-  // virtual backend::ShadersMap createShaderModules() const = 0;
+  // virtual gpu::ShadersMap createShaderModules() const = 0;
 
   virtual DescriptorSetLayoutParamsBuffer descriptor_set_layout_params() const = 0;
 

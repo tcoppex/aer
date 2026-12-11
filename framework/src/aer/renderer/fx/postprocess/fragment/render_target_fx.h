@@ -21,18 +21,18 @@ class RenderTargetFx : public FragmentFx
   bool resize(VkExtent2D const dimension) override;
 
   [[nodiscard]]
-  backend::Image image_output(uint32_t index = 0u) const override;
+  gpu::Image image_output(uint32_t index = 0u) const override;
 
   [[nodiscard]]
-  virtual std::vector<backend::Image> image_outputs() const override;
+  virtual std::vector<gpu::Image> image_outputs() const override;
 
   [[nodiscard]]
-  backend::Buffer buffer_output(uint32_t index = 0u) const override {
+  gpu::Buffer buffer_output(uint32_t index = 0u) const override {
     return {};
   }
 
   [[nodiscard]]
-  std::vector<backend::Buffer> buffer_outputs() const override {
+  std::vector<gpu::Buffer> buffer_outputs() const override {
     return {};
   }
 
@@ -46,7 +46,7 @@ class RenderTargetFx : public FragmentFx
 
   [[nodiscard]]
   GraphicsPipelineDescriptor_t graphics_pipeline_descriptor(
-    std::vector<backend::ShaderModule> const& shaders
+    std::vector<gpu::ShaderModule> const& shaders
   ) const override;
 
   [[nodiscard]]

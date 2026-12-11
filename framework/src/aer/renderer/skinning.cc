@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_context.h"
 #include "aer/world/animation/system/animation_components.h" // Skin, MorphWeights
 

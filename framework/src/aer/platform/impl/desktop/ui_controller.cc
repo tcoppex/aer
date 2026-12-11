@@ -26,11 +26,10 @@
 #pragma warning(pop)
 #endif
 
-#include "aer/renderer/renderer.h"
-#include "aer/backend/context.h"
-#include "aer/backend/swapchain_interface.h"
-#include "aer/backend/command_encoder.h"
-#include "aer/backend/types.h" // for RTInterface
+#include "aer/gpu/context.h"
+#include "aer/gpu/swapchain_interface.h"
+#include "aer/gpu/command_encoder.h"
+#include "aer/gpu/types.h" // for RTInterface
 
 #include "aer/platform/impl/desktop/window.h" // for glfwGetWindowContentScale
 
@@ -38,7 +37,7 @@
 
 bool UIController::init(
   Context const& context,
-  backend::RTInterface const& main_rt,
+  gpu::RTInterface const& main_rt,
   SwapchainInterface const* swapchain,
   WMInterface const& wm
 ) {

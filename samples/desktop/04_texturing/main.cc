@@ -233,12 +233,12 @@ class SampleApp final : public Application {
 
  private:
   HostData_t host_data_{};
-  backend::Buffer uniform_buffer_{};
+  gpu::Buffer uniform_buffer_{};
 
   Geometry cube_{};
-  backend::Buffer vertex_buffer_{};
-  backend::Buffer index_buffer_{};
-  backend::Image image_{};
+  gpu::Buffer vertex_buffer_{};
+  gpu::Buffer index_buffer_{};
+  gpu::Image image_{};
 
   VkDescriptorSetLayout descriptor_set_layout_{};
   VkDescriptorSet descriptor_set_{};

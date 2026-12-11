@@ -9,8 +9,8 @@
 #include "aer/core/common.h"
 #include "aer/core/utils.h"
 
-#include "aer/backend/swapchain.h"
-#include "aer/backend/command_encoder.h"
+#include "aer/gpu/swapchain.h"
+#include "aer/gpu/command_encoder.h"
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer_flags.h"
@@ -86,7 +86,7 @@ class Renderer {
   /* Blit an image to the final default color image, before the swapchain. */
   void blitColor(
     CommandEncoder const& cmd,
-    backend::Image const& src_image,
+    gpu::Image const& src_image,
     VkImageLayout src_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
   ) const noexcept;
 
@@ -103,7 +103,7 @@ class Renderer {
   SwapchainInterface& swapchain() const { return default_frame_handler_.swapchain(); }
 
   [[nodiscard]]
-  backend::Image swapchain_image() const { return swapchain().current_image(); } //
+  gpu::Image swapchain_image() const { return swapchain().current_image(); } //
 
   [[nodiscard]]
   uint32_t swapchain_image_count() const { return swapchain().image_count(); } //
@@ -115,7 +115,7 @@ class Renderer {
   uint32_t frame_slot() const noexcept { return default_frame_handler_.index; }
 
   [[nodiscard]]
-  backend::RTInterface const& main_render_target() const noexcept {
+  gpu::RTInterface const& main_render_target() const noexcept {
     return *(default_frame_handler_.frame().main_rt);
   }
 

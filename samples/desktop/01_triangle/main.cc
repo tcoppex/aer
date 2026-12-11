@@ -178,7 +178,7 @@ class SampleApp final : public Application {
   }
 
  private:
-  backend::Buffer vertex_buffer_;
+  gpu::Buffer vertex_buffer_;
   Pipeline graphics_pipeline_;
 
   bool flip_y_{false};

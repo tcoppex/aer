@@ -85,24 +85,24 @@ class BasicRayTracingFx : public RayTracingFx {
   }
 
  protected:
-  backend::ShadersMap createShaderModules() const final {
-    auto make_modules{[&](backend::ShaderStage stage, std::vector<std::string_view> const& filenames) {
-      return backend::ShadersMap::value_type{
+  gpu::ShadersMap createShaderModules() const final {
+    auto make_modules{[&](gpu::ShaderStage stage, std::vector<std::string_view> const& filenames) {
+      return gpu::ShadersMap::value_type{
         stage,
         context_ptr_->createShaderModules(SAMPLE_SPIRV_DIR, filenames)
       };
     }};
 
     return {
-      make_modules( backend::ShaderStage::Raygen,     { "raygen.slang" }),
-      make_modules( backend::ShaderStage::ClosestHit, { "closesthit.slang" }),
-      make_modules( backend::ShaderStage::AnyHit,     { "anyhit.slang" }),
-      make_modules( backend::ShaderStage::Miss,       { "miss.slang" }),
+      make_modules( gpu::ShaderStage::Raygen,     { "raygen.slang" }),
+      make_modules( gpu::ShaderStage::ClosestHit, { "closesthit.slang" }),
+      make_modules( gpu::ShaderStage::AnyHit,     { "anyhit.slang" }),
+      make_modules( gpu::ShaderStage::Miss,       { "miss.slang" }),
     };
   }
 
   RayTracingPipelineDescriptor_t pipelineDescriptor(
-    backend::ShadersMap const& shaders_map
+    gpu::ShadersMap const& shaders_map
   ) final {
     auto shader_index{[&](std::string_view shader_name) -> uint32_t {
       uint32_t index = 0;
@@ -119,10 +119,10 @@ class BasicRayTracingFx : public RayTracingFx {
 
     return {
       .shaders = {
-        .raygens      = shaders_map.at(backend::ShaderStage::Raygen),
-        .anyHits      = shaders_map.at(backend::ShaderStage::AnyHit),
-        .closestHits  = shaders_map.at(backend::ShaderStage::ClosestHit),
-        .misses       = shaders_map.at(backend::ShaderStage::Miss),
+        .raygens      = shaders_map.at(gpu::ShaderStage::Raygen),
+        .anyHits      = shaders_map.at(gpu::ShaderStage::AnyHit),
+        .closestHits  = shaders_map.at(gpu::ShaderStage::ClosestHit),
+        .misses       = shaders_map.at(gpu::ShaderStage::Miss),
       },
 
       .shaderGroups = {

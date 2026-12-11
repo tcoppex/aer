@@ -8,7 +8,7 @@
 
 #include "aer/core/common.h"
 #include "aer/core/enum_array.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 
 #include "aer/renderer/skinning.h"
@@ -118,13 +118,13 @@ class SceneRenderer {
   uint32_t frames_in_flight_{};
   uint64_t frame_counter_{}; //
 
-  backend::Buffer   frame_sbo_{};
+  gpu::Buffer   frame_sbo_{};
   VkDeviceSize      frame_data_stride_{};
   VkDeviceAddress   frame_data_current_address_{};
   material_shader_interop::FrameData frame_data_{}; //
 
   // -- Transforms --
-  backend::Buffer   transforms_sbo_{};
+  gpu::Buffer   transforms_sbo_{};
   uint32_t          transforms_capacity_{};
   VkDeviceSize      transforms_slice_stride_{};
   VkDeviceAddress   transforms_current_address_{};

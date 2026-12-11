@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "aer/core/common.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/lighting/lighting_technique.h"
 
@@ -66,7 +66,7 @@ class LightManager {
   //  which requires copyable members)
   std::shared_ptr<LightingTechnique> technique_{};
 
-  backend::Buffer buffer_{};
+  gpu::Buffer buffer_{};
   VkDeviceSize    slice_stride_{};
   VkDeviceAddress address_{};
 

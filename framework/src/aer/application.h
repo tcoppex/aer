@@ -12,7 +12,7 @@ using namespace std::chrono_literals;
 #include "aer/core/common.h"
 #include "aer/core/input/event_callbacks.h"
 #include "aer/core/camera/camera.h"
-#include "aer/backend/swapchain.h"
+#include "aer/gpu/swapchain.h"
 #include "aer/platform/wm_interface.h"
 #include "aer/platform/ui_controller.h"
 #include "aer/world/world.h"

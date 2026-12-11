@@ -2,8 +2,8 @@
 #define AER_RENDERER_FX_FX_INTERFACE_H_
 
 #include "aer/core/common.h"
-#include "aer/backend/command_encoder.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/command_encoder.h"
+#include "aer/gpu/types.h"
 
 class RenderContext;
 
@@ -25,15 +25,15 @@ class FxInterface {
 
   virtual void execute(CommandEncoder const& cmd) const = 0;
 
-  virtual void set_image_inputs(std::vector<backend::Image> const& inputs) = 0;
+  virtual void set_image_inputs(std::vector<gpu::Image> const& inputs) = 0;
 
-  virtual void set_image_input(backend::Image const& input) {
+  virtual void set_image_input(gpu::Image const& input) {
     set_image_inputs({ input });
   }
 
-  virtual void set_buffer_inputs(std::vector<backend::Buffer> const& inputs) = 0;
+  virtual void set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) = 0;
 
-  virtual void set_buffer_input(backend::Buffer const& input) {
+  virtual void set_buffer_input(gpu::Buffer const& input) {
     set_buffer_inputs({ input });
   }
 };

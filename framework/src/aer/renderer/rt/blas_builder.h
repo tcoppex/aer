@@ -4,8 +4,8 @@
 #include <span>
 
 #include "aer/core/common.h"
-#include "aer/backend/context.h"
-#include "aer/backend/types.h"
+#include "aer/gpu/context.h"
+#include "aer/gpu/types.h"
 #include "aer/core/geometry/geometry.h"
 #include "aer/renderer/resources/device_asset.h"
 
@@ -23,8 +23,8 @@ namespace accel {
  */
 bool BuildBLAS(
   Context const& context,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer,
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer,
   Geometry::AttributeLocationMap const& attribute_locations,
   DeviceAsset& asset
 );
@@ -37,26 +37,26 @@ bool CreateDynamicBLAS(
   Context const& context,
   DeviceAsset const& asset,
   DeviceMesh const& mesh,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer,
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer,
   Geometry::AttributeLocationMap const& attribute_locations,
-  backend::AccelerationStructure &dynamic_blas
+  gpu::AccelerationStructure &dynamic_blas
 );
 
 /* Destroy an acceleration structure and its buffer. Safe on an empty one. */
-void Destroy(Context const& context, backend::AccelerationStructure& as);
+void Destroy(Context const& context, gpu::AccelerationStructure& as);
 
 /* Record a full build of a dynamic BLAS (BUILD, no refit). */
 bool BuildDynamicBLAS(
   VkCommandBuffer cmd,
   DeviceAsset const& asset,
   DeviceMesh const& mesh,
-  backend::Buffer const& vertex_buffer,
-  backend::Buffer const& index_buffer,
+  gpu::Buffer const& vertex_buffer,
+  gpu::Buffer const& index_buffer,
   Geometry::AttributeLocationMap const& attribute_locations,
   std::span<VkDeviceAddress const> vertex_addresses,
   VkDeviceAddress scratch_address,
-  backend::AccelerationStructure const& blas,
+  gpu::AccelerationStructure const& blas,
   bool update
 );
 

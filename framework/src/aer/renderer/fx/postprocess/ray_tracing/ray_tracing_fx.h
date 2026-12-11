@@ -3,7 +3,7 @@
 
 #include "aer/renderer/fx/postprocess/post_generic_fx.h"
 
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 #include "aer/renderer/rt/ray_tracing_view.h"
 
 /* -------------------------------------------------------------------------- */
@@ -62,28 +62,28 @@ class RayTracingFx : public PostGenericFx {
   bool resize(VkExtent2D const dimension) override;
 
   [[nodiscard]]
-  backend::Image image_output(uint32_t index = 0u) const final {
+  gpu::Image image_output(uint32_t index = 0u) const final {
     return out_images_[index];
   }
 
   [[nodiscard]]
-  std::vector<backend::Image> /*const&*/ image_outputs() const final {
+  std::vector<gpu::Image> /*const&*/ image_outputs() const final {
     return out_images_;
   }
 
   [[nodiscard]]
-  backend::Buffer buffer_output(uint32_t index = 0u) const final {
+  gpu::Buffer buffer_output(uint32_t index = 0u) const final {
     return out_buffers_[index];
   }
 
   [[nodiscard]]
-  std::vector<backend::Buffer> /*const&*/ buffer_outputs() const final {
+  std::vector<gpu::Buffer> /*const&*/ buffer_outputs() const final {
     return out_buffers_;
   }
 
-  void set_image_inputs(std::vector<backend::Image> const& inputs) override {} //
+  void set_image_inputs(std::vector<gpu::Image> const& inputs) override {} //
 
-  void set_buffer_inputs(std::vector<backend::Buffer> const& inputs) override {} //
+  void set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) override {} //
 
  protected:
   virtual void resetMemoryBarriers();
@@ -113,10 +113,10 @@ class RayTracingFx : public PostGenericFx {
   }
 
   [[nodiscard]]
-  virtual backend::ShadersMap createShaderModules() const = 0;
+  virtual gpu::ShadersMap createShaderModules() const = 0;
 
   [[nodiscard]]
-  virtual RayTracingPipelineDescriptor_t pipelineDescriptor(backend::ShadersMap const& shaders_map) = 0;
+  virtual RayTracingPipelineDescriptor_t pipelineDescriptor(gpu::ShadersMap const& shaders_map) = 0;
 
   void createPipeline() override;
 
@@ -136,16 +136,16 @@ class RayTracingFx : public PostGenericFx {
 
  protected:
   VkExtent2D dimension_{};
-  std::vector<backend::Image> out_images_{};
-  std::vector<backend::Buffer> out_buffers_{};
+  std::vector<gpu::Image> out_images_{};
+  std::vector<gpu::Buffer> out_buffers_{};
 
   struct {
     std::vector<VkImageMemoryBarrier2> images_start{};
     std::vector<VkImageMemoryBarrier2> images_end{};
   } barriers_;
 
-  backend::Buffer sbt_storage_buffer_{};
-  backend::RayTracingAddressRegion region_{};
+  gpu::Buffer sbt_storage_buffer_{};
+  gpu::RayTracingAddressRegion region_{};
 
   RayTracingView view_{};
 };

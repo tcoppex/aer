@@ -1,7 +1,7 @@
 #ifndef AER_RENDERER_RT_RAY_TRACING_VIEW_H_
 #define AER_RENDERER_RT_RAY_TRACING_VIEW_H_
 
-#include "aer/backend/types.h"
+#include "aer/gpu/types.h"
 
 /* -------------------------------------------------------------------------- */
 

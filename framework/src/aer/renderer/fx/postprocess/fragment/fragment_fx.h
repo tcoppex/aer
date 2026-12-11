@@ -14,9 +14,9 @@ class FragmentFx : public virtual GenericFx {
   static constexpr uint32_t kDefaultStorageBufferDescriptorCount{ 4u };
 
  public:
-  void set_image_inputs(std::vector<backend::Image> const& inputs) override;
+  void set_image_inputs(std::vector<gpu::Image> const& inputs) override;
 
-  void set_buffer_inputs(std::vector<backend::Buffer> const& inputs) override;
+  void set_buffer_inputs(std::vector<gpu::Buffer> const& inputs) override;
 
   void execute(CommandEncoder const& cmd) const override;
 
@@ -32,7 +32,7 @@ class FragmentFx : public virtual GenericFx {
   virtual std::string shader_name() const = 0;
 
   virtual GraphicsPipelineDescriptor_t graphics_pipeline_descriptor(
-    std::vector<backend::ShaderModule> const& shaders
+    std::vector<gpu::ShaderModule> const& shaders
   ) const = 0;
 
   virtual VkExtent2D surface_size() const = 0;

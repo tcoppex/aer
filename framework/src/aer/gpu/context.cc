@@ -1,5 +1,5 @@
-#include "aer/backend/context.h"
-#include "aer/backend/utils.h"
+#include "aer/gpu/context.h"
+#include "aer/gpu/utils.h"
 #include "aer/core/utils.h" // for ExtractBasename
 
 /* -------------------------------------------------------------------------- */
@@ -7,7 +7,7 @@
 bool Context::init(
   std::string_view app_name,
   std::vector<char const*> const& instance_extensions,
-  backend::DeviceFactory *device_factory
+  gpu::DeviceFactory *device_factory
 ) {
   CHECK_VK(volkInitialize());
 
@@ -116,7 +116,7 @@ VkSampleCountFlagBits Context::max_sample_count() const noexcept {
 
 // ----------------------------------------------------------------------------
 
-backend::Image Context::createImage(
+gpu::Image Context::createImage(
   std::string_view label,
   VkImageViewType image_view_type,
   VkExtent3D size,
@@ -217,7 +217,7 @@ backend::Image Context::createImage(
 // ----------------------------------------------------------------------------
 
 [[nodiscard]]
-backend::ShaderModule Context::createShaderModuleFromBytes(
+gpu::ShaderModule Context::createShaderModuleFromBytes(
   std::span<uint8_t const> spirv_bytes,
   char const* debug_name
 ) const {
@@ -233,14 +233,14 @@ backend::ShaderModule Context::createShaderModuleFromBytes(
 
 // ----------------------------------------------------------------------------
 
-void Context::releaseShaderModule(backend::ShaderModule const& shader) const {
+void Context::releaseShaderModule(gpu::ShaderModule const& shader) const {
   vkDestroyShaderModule(handle_, shader.handle, nullptr);
 }
 
 // ----------------------------------------------------------------------------
 
 void Context::releaseShaderModules(
-  std::vector<backend::ShaderModule> const& shaders
+  std::vector<gpu::ShaderModule> const& shaders
 ) const {
   for (auto const& shader : shaders) {
     vkDestroyShaderModule(handle_, shader.handle, nullptr);
@@ -385,7 +385,7 @@ void Context::finishTransientCommandEncoder(
 
 // ----------------------------------------------------------------------------
 
-backend::Buffer Context::transientCreateBuffer(
+gpu::Buffer Context::transientCreateBuffer(
   void const* host_data,
   size_t host_data_size,
   VkBufferUsageFlags2KHR usage,
@@ -404,7 +404,7 @@ backend::Buffer Context::transientCreateBuffer(
 void Context::transientUploadBuffer(
   void const* host_data,
   size_t const host_data_size,
-  backend::Buffer const& device_buffer,
+  gpu::Buffer const& device_buffer,
   size_t const device_buffer_offset
 ) const {
   auto cmd = createTransientCommandEncoder(TargetQueue::Transfer);
@@ -420,8 +420,8 @@ void Context::transientUploadBuffer(
 // ----------------------------------------------------------------------------
 
 void Context::transientCopyBuffer(
-  backend::Buffer const& src,
-  backend::Buffer const& dst,
+  gpu::Buffer const& src,
+  gpu::Buffer const& dst,
   size_t const buffersize
 ) const {
   auto cmd = createTransientCommandEncoder(Context::TargetQueue::Transfer);
@@ -432,7 +432,7 @@ void Context::transientCopyBuffer(
 // ----------------------------------------------------------------------------
 
 void Context::transitionImages(
-  std::span<backend::Image const> images,
+  std::span<gpu::Image const> images,
   VkImageMemoryBarrier2 const& barrier
 ) const noexcept {
   auto cmd = createTransientCommandEncoder(TargetQueue::Transfer);
@@ -443,7 +443,7 @@ void Context::transitionImages(
 // ----------------------------------------------------------------------------
 
 void Context::transitionColorImages(
-  std::span<backend::Image const> images,
+  std::span<gpu::Image const> images,
   VkImageLayout const src_layout,
   VkImageLayout const dst_layout,
   uint32_t layer_count
@@ -458,7 +458,7 @@ void Context::transitionColorImages(
 void Context::transientUploadImage(
   void const* host_data,
   size_t const host_data_size,
-  backend::Image const& device_image,
+  gpu::Image const& device_image,
   VkExtent3D const& extent
 ) const {
   auto cmd = createTransientCommandEncoder(TargetQueue::Transfer);
@@ -863,7 +863,7 @@ bool Context::initDevice() {
     0.75f,    // TRANSFERT Queue   (Transfer)
     0.75f,    // COMPUTE Queue     (Compute)
   };
-  std::vector<std::pair<backend::Queue*, VkQueueFlags>> const queues{
+  std::vector<std::pair<gpu::Queue*, VkQueueFlags>> const queues{
     { &queues_[TargetQueue::Main],      VK_QUEUE_GRAPHICS_BIT
                                       | VK_QUEUE_TRANSFER_BIT
                                       | VK_QUEUE_COMPUTE_BIT  },
