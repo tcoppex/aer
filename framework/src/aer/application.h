@@ -4,10 +4,8 @@
 /* -------------------------------------------------------------------------- */
 
 #include <chrono>
-using namespace std::chrono_literals;
-
-#include "aer/settings.h"
-#include "aer/asset_manager.h"
+#include <memory>
+#include <vector>
 
 #include "aer/core/common.h"
 #include "aer/core/input/event_callbacks.h"
@@ -18,6 +16,8 @@ using namespace std::chrono_literals;
 #include "aer/world/world.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer.h"
+#include "aer/asset_manager.h"
+#include "aer/settings.h"
 
 #include "aer/platform/entry_point.h"
 
@@ -88,9 +88,6 @@ class Application : public EventCallbacks
   // --------------------
   [[nodiscard]]
   ecs::Hierarchy& scene_hierarchy() noexcept { return world_.scene(); }
-
-  [[nodiscard]]
-  ecs::Hierarchy const& scene_hierarchy() const noexcept { return world_.scene(); }
 
   [[nodiscard]]
   ecs::AnimationSystem& animation_system() noexcept { return world_.animation(); }
