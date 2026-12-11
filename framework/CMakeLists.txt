@@ -1,7 +1,27 @@
 # -----------------------------------------------------------------------------
-# 
+#
 # Framework
-# 
+#
+# -----------------------------------------------------------------------------
+#
+# The framework is split in modules (aer/<module>/), each one built as an OBJECT
+# library, and the objects of all modules are archived together in a single
+# static library (`aer` / `aer::framework`), so consumers still link one target.
+#
+# Module dependencies (a module only depends on the ones listed on its right) :
+#
+#   core
+#   gpu        -> core
+#   platform   -> core gpu
+#   assets     -> core platform
+#   extensions -> core platform assets
+#   world      -> core assets
+#   renderer   -> core gpu platform assets world
+#   app        -> core gpu platform assets world renderer
+#
+# CMake rejects cycles between OBJECT libraries, so this graph is enforced.
+# `app` owns the top level files (application, asset_manager, ...).
+#
 # -----------------------------------------------------------------------------
 
 set(target aer)
@@ -11,6 +31,8 @@ if(ANDROID)
   # This require to be also set in the framework build.gradle.
   set(target ${target}_android)
 endif()
+
+option(AER_FRAMEWORK_PCH "Use precompiled headers to build the framework modules" ON)
 
 # -----------------------------------------------------------------------------
 # Paths.
@@ -23,45 +45,6 @@ set(FRAMEWORK_SPIRV_ASSETS_SUBDIR framework_shaders)
 set(FRAMEWORK_COMPILED_SHADERS_DIR
   ${FRAMEWORK_COMPILED_SHADERS_DIR}/${FRAMEWORK_SPIRV_ASSETS_SUBDIR}
 )
-
-# -----------------------------------------------------------------------------
-# Sources.
-# -----------------------------------------------------------------------------
-
-set(FRAMEWORK_PLATFORM_SRC_DIR ${FRAMEWORK_SOURCE_DIR}/aer/platform/impl)
-
-if(ANDROID)
-  set(FRAMEWORK_PLATFORM_SRC_SUB_DIR ${FRAMEWORK_PLATFORM_SRC_DIR}/android)
-else()
-  set(FRAMEWORK_PLATFORM_SRC_SUB_DIR ${FRAMEWORK_PLATFORM_SRC_DIR}/desktop)
-endif()
-
-file(GLOB_RECURSE AllSources CONFIGURE_DEPENDS
-  LIST_DIRECTORIES FALSE
-  ${FRAMEWORK_SOURCE_DIR}/*.cc
-  ${FRAMEWORK_SOURCE_DIR}/*.h
-)
-
-set(Sources "")
-foreach(src IN LISTS AllSources)
-  cmake_path(IS_PREFIX FRAMEWORK_PLATFORM_SRC_DIR "${src}" NORMALIZE is_platform_src)
-  if(NOT is_platform_src)
-    list(APPEND Sources "${src}")
-  endif()
-endforeach()
-
-file(GLOB_RECURSE PlatformSources CONFIGURE_DEPENDS
-  LIST_DIRECTORIES FALSE
-  ${FRAMEWORK_PLATFORM_SRC_SUB_DIR}/*.cc
-  ${FRAMEWORK_PLATFORM_SRC_SUB_DIR}/*.h
-)
-
-# -----------------------------------------------------------------------------
-# Target library.
-# -----------------------------------------------------------------------------
-
-add_library(${target} STATIC ${Sources} ${PlatformSources})
-add_library(aer::framework ALIAS ${target})
 
 # -----------------------------------------------------------------------------
 # Third Parties Dependencies (FetchContent).
@@ -253,20 +236,26 @@ if(ANDROID)
     target_link_libraries(${consumer} PUBLIC $<TARGET_OBJECTS:android_native_app_glue>)
   endfunction()
 
+  # (The glue is attached to the final library target, once it is created.)
   # (we might prefer to link the native app to the sample in the future)
-  helpers_addNativeAppGlue(${target})
 
   # (Alternatively just uncomment the following line.)
   # set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -u ANativeActivity_onCreate")
 
   set(IMGUI_WM_BACKEND android)
   set(IMGUI_WM_LIBRARY ${ANDROID_LIBRARY})
+
+  set(AER_PLATFORM_IMPL         android)
+  set(AER_PLATFORM_IMPL_OTHER   desktop)
 else()
   # glfw exports its own include directory.
   list(APPEND PlatformLibs glfw)
 
   set(IMGUI_WM_BACKEND glfw)
   set(IMGUI_WM_LIBRARY glfw)
+
+  set(AER_PLATFORM_IMPL         desktop)
+  set(AER_PLATFORM_IMPL_OTHER   android)
 endif()
 
 if(OS_LINUX)
@@ -331,7 +320,27 @@ if(TRUE)
 endif()
 
 # -----------------------------------------------------------------------------
-# Target properties.
+# Compile Framework shaders.
+# -----------------------------------------------------------------------------
+
+# (Declared before the modules, which depends on the shaders to be built.)
+
+compile_shaders(
+  ${FRAMEWORK_SHADERS_DIR}
+  ${FRAMEWORK_COMPILED_SHADERS_DIR}
+  shaders_bin
+  shaders_src
+  ${FRAMEWORK_SHADERS_DIR}
+)
+add_custom_target(
+  BuildFrameworkShaders ALL
+  DEPENDS
+    ${shaders_bin}
+    ${shaders_src}
+)
+
+# -----------------------------------------------------------------------------
+# Shared usage requirements.
 # -----------------------------------------------------------------------------
 
 set(PublicLibs
@@ -349,6 +358,8 @@ set(PublicLibs
   aer_miniply
 )
 
+# Libraries only needed to link the final library (each module also links the
+# subset of them it actually includes).
 set(PrivateLibs
   OpenXR::openxr_loader
   mikktspace
@@ -365,29 +376,23 @@ if(OS_LINUX)
   list(APPEND PrivateLibs X11::X11)
 endif()
 
-target_link_libraries(${target}
-  PUBLIC  ${PublicLibs}
-  PRIVATE ${PrivateLibs}
+## Public interface
+
+add_library(aer_framework_public INTERFACE)
+
+target_link_libraries(aer_framework_public
+  INTERFACE
+    ${PublicLibs}
 )
 
-target_include_directories(${target}
-  PUBLIC
+target_include_directories(aer_framework_public
+  INTERFACE
     ${FRAMEWORK_INCLUDE_DIR}
     ${PROJECT_THIRD_PARTY_DIR}
-  PRIVATE
-    ${FRAMEWORK_SHADERS_DIR}
 )
 
-target_precompile_headers(${target}
-  PRIVATE
-    <volk.h>
-    <entt/entt.hpp>
-    <linalg.h>
-    <lina/lina.h>
-)
-
-target_compile_definitions(${target}
-  PUBLIC
+target_compile_definitions(aer_framework_public
+  INTERFACE
     ${CustomDefinitions}
     # Define VK_NO_PROTOTYPES to avoid including Vulkan prototypes.
     # This is necessary because we are using volk to load Vulkan functions.
@@ -395,13 +400,19 @@ target_compile_definitions(${target}
     # OpenXR
     USE_OPENXR=1
     XR_USE_GRAPHICS_API_VULKAN=1
-  PRIVATE
-    FRAMEWORK_HAS_DRACO=0
 )
 
 if(ANDROID)
-  target_compile_definitions(${target}
-    PUBLIC
+  # (also required by the modules which are not linked to the glue target)
+  find_path(ANDROID_NATIVE_APP_GLUE_PATH android_native_app_glue.h
+    PATHS "${ANDROID_NDK}/sources/android/native_app_glue"
+  )
+  target_include_directories(aer_framework_public
+    INTERFACE
+      ${ANDROID_NATIVE_APP_GLUE_PATH}
+  )
+  target_compile_definitions(aer_framework_public
+    INTERFACE
       ASSETS_DIR=""
       FRAMEWORK_COMPILED_SHADERS_DIR="${FRAMEWORK_SPIRV_ASSETS_SUBDIR}/"
       VK_USE_PLATFORM_ANDROID_KHR=1
@@ -409,37 +420,210 @@ if(ANDROID)
       ANDROID_NDK=1
   )
 else()
-  target_compile_definitions(${target}
-    PUBLIC
+  target_compile_definitions(aer_framework_public
+    INTERFACE
       ASSETS_DIR="${PROJECT_ASSETS_DIR}/"
       FRAMEWORK_COMPILED_SHADERS_DIR="${FRAMEWORK_COMPILED_SHADERS_DIR}/"
   )
 endif()
 
-target_compile_options(${target} PRIVATE
-  "${CXX_FLAGS}"
-  "$<$<CONFIG:Debug>:${CXX_FLAGS_DEBUG}>"
-  "$<$<CONFIG:Release>:${CXX_FLAGS_RELEASE}>"
-  "$<$<CONFIG:RelWithDebInfo>:${CXX_FLAGS_RELWITHDEBINFO}>"
+## Private interface
+
+add_library(aer_framework_private INTERFACE)
+
+target_include_directories(aer_framework_private
+  INTERFACE
+    ${FRAMEWORK_SHADERS_DIR}
+)
+
+target_compile_options(aer_framework_private
+  INTERFACE
+    "${CXX_FLAGS}"
+    "$<$<CONFIG:Debug>:${CXX_FLAGS_DEBUG}>"
+    "$<$<CONFIG:Release>:${CXX_FLAGS_RELEASE}>"
+    "$<$<CONFIG:RelWithDebInfo>:${CXX_FLAGS_RELWITHDEBINFO}>"
 )
 
 # -----------------------------------------------------------------------------
-# Compile Framework shaders.
+# Modules.
 # -----------------------------------------------------------------------------
 
-compile_shaders(
-  ${FRAMEWORK_SHADERS_DIR}
-  ${FRAMEWORK_COMPILED_SHADERS_DIR}
-  shaders_bin
-  shaders_src
-  ${FRAMEWORK_SHADERS_DIR}
+# Headers pre-compiled for every module.
+set(AER_FRAMEWORK_PCH_HEADERS
+  <volk.h>
+  <entt/entt.hpp>
+  <linalg.h>
+  <lina/lina.h>
 )
-add_custom_target(
-  BuildFrameworkShaders ALL
-  DEPENDS
-    ${shaders_bin}
-    ${shaders_src}
+
+# Collect every *.cc / *.h under the given directories, relative to aer/.
+function(aer_glob out)
+  set(result "")
+  foreach(dir IN LISTS ARGN)
+    file(GLOB_RECURSE found CONFIGURE_DEPENDS
+      LIST_DIRECTORIES FALSE
+      ${FRAMEWORK_SOURCE_DIR}/aer/${dir}/*.cc
+      ${FRAMEWORK_SOURCE_DIR}/aer/${dir}/*.h
+    )
+    list(APPEND result ${found})
+  endforeach()
+  set(${out} ${result} PARENT_SCOPE)
+endfunction()
+
+# Add a framework module, built as an OBJECT library named `${target}_<name>`.
+#   SOURCES     : Source files of the module.
+#   DEPENDS     : Framework modules it may use (by name, without prefix).
+#   LIBS        : Third party libraries it includes (private).
+#   DEFINITIONS : Private definitions.
+#
+# Notes:
+#  - Modules only link each other to declare the dependency graph, the final
+#    library is built from the `$<TARGET_OBJECTS:>` of every module.
+#  - Link dependencies of an OBJECT library are not forwarded to its consumers,
+#    which is why the final library re-links ${PrivateLibs} itself.
+function(aer_add_module name)
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "SOURCES;DEPENDS;LIBS;DEFINITIONS")
+
+  set(module ${target}_${name})
+
+  add_library(${module} OBJECT ${ARG_SOURCES})
+
+  target_link_libraries(${module}
+    PRIVATE
+      aer_framework_public
+      aer_framework_private
+      ${ARG_LIBS}
+  )
+
+  foreach(dep IN LISTS ARG_DEPENDS)
+    target_link_libraries(${module} PRIVATE ${target}_${dep})
+  endforeach()
+
+  if(ARG_DEFINITIONS)
+    target_compile_definitions(${module} PRIVATE ${ARG_DEFINITIONS})
+  endif()
+
+  if(AER_FRAMEWORK_PCH)
+    target_precompile_headers(${module} PRIVATE ${AER_FRAMEWORK_PCH_HEADERS})
+  endif()
+
+  add_dependencies(${module} BuildFrameworkShaders)
+
+  set_property(GLOBAL APPEND PROPERTY AER_MODULES ${module})
+  set_property(GLOBAL APPEND PROPERTY AER_MODULE_SOURCES ${ARG_SOURCES})
+endfunction()
+
+# --- Sources -----------------------------------------------------------------
+
+aer_glob(core_sources         core)
+aer_glob(gpu_sources          gpu)
+aer_glob(assets_sources       assets)
+aer_glob(extensions_sources   extensions)
+aer_glob(world_sources        world)
+aer_glob(renderer_sources     renderer)
+aer_glob(shaders_headers      shaders)
+
+# Platform: common files + the ones of the current platform implementation.
+aer_glob(platform_sources platform)
+list(FILTER platform_sources EXCLUDE REGEX "/platform/impl/")
+
+aer_glob(platform_impl_sources platform/impl/${AER_PLATFORM_IMPL})
+list(APPEND platform_sources ${platform_impl_sources})
+
+# Application level files (aer/*.cc, aer/*.h).
+file(GLOB app_sources CONFIGURE_DEPENDS
+  LIST_DIRECTORIES FALSE
+  ${FRAMEWORK_SOURCE_DIR}/aer/*.cc
+  ${FRAMEWORK_SOURCE_DIR}/aer/*.h
 )
+list(APPEND app_sources ${shaders_headers})
+
+# --- Targets -----------------------------------------------------------------
+
+aer_add_module(core
+  SOURCES ${core_sources}
+  LIBS    mikktspace aer_earcut
+)
+
+aer_add_module(gpu
+  SOURCES ${gpu_sources}
+  DEPENDS core
+)
+
+aer_add_module(platform
+  SOURCES ${platform_sources}
+  DEPENDS core gpu
+  LIBS    OpenXR::openxr_loader
+)
+
+aer_add_module(assets
+  SOURCES     ${assets_sources}
+  DEPENDS     core platform
+  LIBS        aer_cgltf meshoptimizer
+  DEFINITIONS FRAMEWORK_HAS_DRACO=0
+)
+
+aer_add_module(extensions
+  SOURCES ${extensions_sources}
+  DEPENDS core platform assets
+  LIBS    msdfgen::msdfgen-core
+)
+
+aer_add_module(world
+  SOURCES ${world_sources}
+  DEPENDS core assets
+  LIBS    Jolt::Jolt
+)
+
+aer_add_module(renderer
+  SOURCES ${renderer_sources}
+  DEPENDS core gpu platform assets world
+)
+
+aer_add_module(app
+  SOURCES ${app_sources}
+  DEPENDS core gpu platform assets world renderer
+)
+
+# Check if any framework's sources has been forgotten.
+file(GLOB_RECURSE all_sources CONFIGURE_DEPENDS
+  LIST_DIRECTORIES FALSE
+  ${FRAMEWORK_SOURCE_DIR}/*.cc
+  ${FRAMEWORK_SOURCE_DIR}/*.h
+)
+list(FILTER all_sources EXCLUDE REGEX "/platform/impl/${AER_PLATFORM_IMPL_OTHER}/")
+get_property(owned_sources GLOBAL PROPERTY AER_MODULE_SOURCES)
+list(REMOVE_ITEM all_sources ${owned_sources})
+if(all_sources)
+  list(JOIN all_sources "\n  " orphan_sources)
+  message(WARNING "[${target}] sources not owned by any module (not built):\n  ${orphan_sources}")
+endif()
+
+# -----------------------------------------------------------------------------
+# Target library.
+# -----------------------------------------------------------------------------
+
+get_property(AER_MODULES GLOBAL PROPERTY AER_MODULES)
+
+set(ModuleObjects "")
+foreach(module IN LISTS AER_MODULES)
+  list(APPEND ModuleObjects "$<TARGET_OBJECTS:${module}>")
+endforeach()
+
+add_library(${target} STATIC ${ModuleObjects})
+add_library(aer::framework ALIAS ${target})
+
+set_target_properties(${target} PROPERTIES LINKER_LANGUAGE CXX)
+
+target_link_libraries(${target}
+  PUBLIC  aer_framework_public
+  PRIVATE ${PrivateLibs}
+)
+
+if(ANDROID)
+  helpers_addNativeAppGlue(${target})
+endif()
+
 add_dependencies(${target} BuildFrameworkShaders)
 
 # -----------------------------------------------------------------------------
