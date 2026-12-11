@@ -179,7 +179,7 @@ bool Application::presetup(AppData_t app_data) {
     return false;
   }
 
-  // [~] Capture and handle surface resolution change.
+  // [~] Capture & handle surface resolution change.
   {
     auto on_resize = [this](uint32_t w, uint32_t h) {
       context_.deviceWaitIdle();
@@ -303,7 +303,8 @@ void Application::submitPhysicsDebugDraw() {
   }
 
   auto& dd = renderer_.debug_draw();
-  auto const depth = options.depth_test ? DebugDraw::Depth::On : DebugDraw::Depth::Off;
+  auto const depth = options.depth_test
+    ? DebugDraw::Depth::On : DebugDraw::Depth::Off;
 
   uint32_t lines = 0u;
   auto const t0 = physics::Clock::now();
@@ -320,59 +321,62 @@ void Application::submitPhysicsDebugDraw() {
 // ----------------------------------------------------------------------------
 
 void Application::mainloop(AppData_t app_data) {
-  using frame_fn = std::function<bool()>;
+  auto const updateFrame = [this]() {
+    updateInternal();
+  };
 
-  // ----------------------
-  // XR
-  // ----------------------
-  frame_fn xrFrame{[this]() -> bool {
-    xr_->pollEvents();
+  auto const renderFrame = [this]() {
+    auto const& cmd = renderer_.beginFrame();
+    draw(cmd);
+    renderer_.endFrame();
+  };
 
-    if (xr_->shouldStopRender()) {
-      return false;
+  auto const sleepFrame = []() {
+    using namespace std::chrono_literals;
+    std::this_thread::sleep_for(3ms);
+  };
+
+  auto const runLoop = [&](auto const& step) {
+    while (nextFrame(app_data)) {
+      updateTimer();
+      if (!step()) {
+        break;
+      }
+      frame_index_++;
     }
-
-    if (xr_->isSessionRunning()) [[likely]] {
-      xr_->processFrame(
-        [this]() {
-          updateInternal();
-        },
-        [this]() {
-          auto const& cmd = renderer_.beginFrame();
-          draw(cmd);
-          renderer_.endFrame();
-        }
-      );
-    } else {
-      std::this_thread::sleep_for(10ms);
-    }
-    return true;
-  }};
-
-  // ----------------------
-  // Non XR
-  // ----------------------
-  frame_fn classicFrame{[this]() -> bool {
-    if (wm_->is_active()) [[likely]] {
-      updateInternal();
-      auto const& cmd = renderer_.beginFrame();
-      draw(cmd);
-      renderer_.endFrame();
-    } else {
-      std::this_thread::sleep_for(10ms);
-    }
-    return true;
-  }};
-
-  auto frame{xr_ ? xrFrame : classicFrame};
+  };
 
   LOGD("--- Mainloop ---");
-  while (nextFrame(app_data)) {
-    updateTimer();
-    if (!frame()) {
-      break;
-    }
-    frame_index_++;
+  if (!xr_) [[likely]]
+  {
+    runLoop([&]() -> bool {
+      if (wm_->is_active()) [[likely]] {
+        updateFrame();
+        renderFrame();
+      } else {
+        sleepFrame();
+      }
+      return true;
+    });
+  }
+  else
+  {
+    runLoop([&]() -> bool {
+      xr_->pollEvents();
+      if (xr_->shouldStopRender()) {
+        return false;
+      }
+
+      if (xr_->isSessionRunning()) [[likely]] {
+        xr_->processFrame(
+          updateFrame,
+          renderFrame
+        );
+      } else {
+        sleepFrame();
+      }
+      return true;
+    });
   }
 }
 
