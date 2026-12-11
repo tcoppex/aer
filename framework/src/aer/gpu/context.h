@@ -141,6 +141,9 @@ class Context {
   VkSampleCountFlagBits max_sample_count() const noexcept;
 
   [[nodiscard]]
+  bool supportsMipmapGeneration(VkFormat format) const noexcept;
+
+  [[nodiscard]]
   bool has_xr() const noexcept {
     return device_factory_ != nullptr; //
   }

@@ -1,6 +1,7 @@
 #ifndef AER_GPU_COMMAND_ENCODER_H_
 #define AER_GPU_COMMAND_ENCODER_H_
 
+#include "aer/core/utils.h"
 #include "aer/gpu/types.h"
 #include "aer/gpu/utils.h"
 
@@ -164,9 +165,9 @@ class GenericCommandEncoder {
   template<uint32_t groupSizeX = 1u, uint32_t groupSizeY = 1u, uint32_t groupSizeZ = 1u>
   void runKernel(uint32_t gridSizeX = 1u, uint32_t gridSizeY = 1u, uint32_t gridSizeZ = 1u) const {
     dispatch(
-      vk_utils::GetKernelGridDim(gridSizeX, groupSizeX),
-      vk_utils::GetKernelGridDim(gridSizeY, groupSizeY),
-      vk_utils::GetKernelGridDim(gridSizeZ, groupSizeZ)
+      utils::GetKernelGridDim(gridSizeX, groupSizeX),
+      utils::GetKernelGridDim(gridSizeY, groupSizeY),
+      utils::GetKernelGridDim(gridSizeZ, groupSizeZ)
     );
   }
 
@@ -320,7 +321,8 @@ class CommandEncoder : public GenericCommandEncoder {
     std::span<gpu::Image const> images,
     VkImageLayout const src_layout,
     VkImageLayout const dst_layout,
-    uint32_t layer_count = 1u
+    uint32_t layer_count = 1u,
+    uint32_t level_count = 1u
   ) const noexcept;
 
   inline
@@ -328,13 +330,15 @@ class CommandEncoder : public GenericCommandEncoder {
     std::initializer_list<gpu::Image> images,
     VkImageLayout const src_layout,
     VkImageLayout const dst_layout,
-    uint32_t layer_count = 1u
+    uint32_t layer_count = 1u,
+    uint32_t level_count = 1u
   ) const noexcept {
     transitionColorImages(
       std::span<gpu::Image const>{images.begin(), images.end()},
       src_layout,
       dst_layout,
-      layer_count
+      layer_count,
+      level_count
     );
   }
 
@@ -372,6 +376,14 @@ class CommandEncoder : public GenericCommandEncoder {
     VkExtent2D const& extent,
     uint32_t layer_count,
     VkFilter filter = VK_FILTER_NEAREST
+  ) const;
+
+  void generateMipmaps(
+    gpu::Image const& image,
+    VkExtent2D const& extent,
+    uint32_t level_count,
+    VkImageLayout final_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+    uint32_t layer_count = 1u
   ) const;
 
   // --- Rendering ---

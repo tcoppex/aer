@@ -116,6 +116,19 @@ VkSampleCountFlagBits Context::max_sample_count() const noexcept {
 
 // ----------------------------------------------------------------------------
 
+bool Context::supportsMipmapGeneration(VkFormat const format) const noexcept {
+  constexpr VkFormatFeatureFlags kRequired{
+      VK_FORMAT_FEATURE_BLIT_SRC_BIT
+    | VK_FORMAT_FEATURE_BLIT_DST_BIT
+    | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
+  };
+  VkFormatProperties props{};
+  vkGetPhysicalDeviceFormatProperties(gpu_, format, &props);
+  return (props.optimalTilingFeatures & kRequired) == kRequired;
+}
+
+// ----------------------------------------------------------------------------
+
 gpu::Image Context::createImage(
   std::string_view label,
   VkImageViewType image_view_type,
