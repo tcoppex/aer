@@ -244,18 +244,19 @@ void CommandEncoder::transitionColorImages(
   std::span<gpu::Image const> images,
   VkImageLayout const src_layout,
   VkImageLayout const dst_layout,
-  uint32_t layer_count
+  uint32_t layer_count,
+  uint32_t level_count
 ) const noexcept {
-  /// [devnote] This is an helper method to transition multiple 2d single layer,
-  //      single level images, using the default VkImageMemoryBarrier2 params
-  //      as defined in 'GenericCommandEncoder::pipelineImageBarriers'.
+  /// [devnote] This is an helper method to transition multiple 2d images sharing
+  //      the same layer / level counts, using the default VkImageMemoryBarrier2
+  //      params as defined in 'GenericCommandEncoder::pipelineImageBarriers'.
   transitionImages(images, VkImageMemoryBarrier2{
     .oldLayout = src_layout,
     .newLayout = dst_layout,
     .subresourceRange = {
       .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
       .baseMipLevel = 0u,
-      .levelCount = 1u,
+      .levelCount = level_count,
       .baseArrayLayer = 0u,
       .layerCount = layer_count
     },
@@ -337,6 +338,87 @@ void CommandEncoder::blitImage2D(
       .subresourceRange = subresourceRange,
     },
   });
+}
+
+// ----------------------------------------------------------------------------
+
+void CommandEncoder::generateMipmaps(
+  gpu::Image const& image,
+  VkExtent2D const& extent,
+  uint32_t const level_count,
+  VkImageLayout const final_layout,
+  uint32_t const layer_count
+) const {
+  LOG_CHECK(level_count > 0u);
+
+  /* Build levels [1, level_count) of an image from its level 0 via linear blits.
+   * Requires every level to be in TRANSFER_DST_OPTIMAL with level 0 filled; all
+   * levels end in `final_layout`.
+   *
+   * [TODO?] Alternatively, use custom compute pipelines.
+   */
+
+
+  auto const make_range = [layer_count](uint32_t base, uint32_t count) {
+    return VkImageSubresourceRange{
+      VK_IMAGE_ASPECT_COLOR_BIT, base, count, 0u, layer_count
+    };
+  };
+
+  auto const make_barrier = [&](
+    VkImageLayout old_layout,
+    VkImageLayout new_layout,
+    VkImageSubresourceRange const& range
+  ) {
+    return VkImageMemoryBarrier2{
+      .oldLayout = old_layout,
+      .newLayout = new_layout,
+      .image = image.image,
+      .subresourceRange = range,
+    };
+  };
+
+  auto const level_end = [&](uint32_t level) {
+    return VkOffset3D{
+      static_cast<int32_t>(std::max(extent.width  >> level, 1u)),
+      static_cast<int32_t>(std::max(extent.height >> level, 1u)),
+      1
+    };
+  };
+
+  for (uint32_t level = 1u; level < level_count; ++level) {
+    pipelineImageBarriers({ make_barrier(
+      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+      VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+      make_range(level - 1u, 1u)
+    )});
+
+    VkImageBlit const region{
+      .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level - 1u, 0u, layer_count},
+      .srcOffsets = {{0, 0, 0}, level_end(level - 1u)},
+      .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0u, layer_count},
+      .dstOffsets = {{0, 0, 0}, level_end(level)},
+    };
+    vkCmdBlitImage(
+      handle_,
+      image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+      image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+      1u, &region,
+      VK_FILTER_LINEAR
+    );
+  }
+
+  // Levels [0, N-2] are TRANSFER_SRC, the last one is still TRANSFER_DST.
+  std::vector<VkImageMemoryBarrier2> barriers{};
+  if (level_count > 1u) {
+    barriers.push_back(make_barrier(
+      VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, final_layout, make_range(0u, level_count - 1u)
+    ));
+  }
+  barriers.push_back(make_barrier(
+    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, final_layout, make_range(level_count - 1u, 1u)
+  ));
+  pipelineImageBarriers(std::move(barriers));
 }
 
 // ----------------------------------------------------------------------------

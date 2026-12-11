@@ -38,6 +38,19 @@ constexpr uint32_t CountBits(uint32_t x) {
   return std::popcount(x);
 }
 
+
+constexpr uint32_t MipLevelCount(uint32_t width, uint32_t height) {
+  return Log2_u32((width > height) ? width : height) + 1u;
+}
+
+constexpr uint32_t GetKernelGridDim(uint32_t numCells, uint32_t blockDim) {
+  return (numCells + blockDim - 1u) / blockDim;
+}
+
+constexpr uint32_t GetPaddingCount(uint32_t numCells, uint32_t blockDim) {
+  return (numCells + blockDim - numCells % blockDim);
+}
+
 constexpr uint64_t KiloBytes(uint64_t x) { return x << 10u; }
 constexpr uint64_t MegaBytes(uint64_t x) { return x << 20u; }
 constexpr uint64_t GigaBytes(uint64_t x) { return x << 30u; }

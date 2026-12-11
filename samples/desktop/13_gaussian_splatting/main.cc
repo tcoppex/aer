@@ -303,7 +303,7 @@ class GaussianSplatSample final : public Application {
       // --------------------------------------
 
       // This prefix is used to calculate tile count *per splats*.
-      uint32_t const prefixDescriptorBufferSize = 3u * vk_utils::GetKernelGridDim(
+      uint32_t const prefixDescriptorBufferSize = 3u * utils::GetKernelGridDim(
         gaussians_count_,
         shader_interop::kCompute_PrefixSum_kernelSize_x
       );
@@ -339,7 +339,7 @@ class GaussianSplatSample final : public Application {
       if constexpr (kEnableDebugRun) {
         uint32_t *buffer;
         context_.mapMemory(indirect_kv_count_sbo_, &buffer);
-          buffer[0] = vk_utils::GetKernelGridDim(
+          buffer[0] = utils::GetKernelGridDim(
             splat_kv_heuristic_size_,
             shader_interop::kTileSize
           );
@@ -348,7 +348,7 @@ class GaussianSplatSample final : public Application {
 
           buffer[3] = splat_kv_heuristic_size_; //
 
-          buffer[4] = vk_utils::GetKernelGridDim(
+          buffer[4] = utils::GetKernelGridDim(
             splat_kv_heuristic_size_,
             shader_interop::kRadixSize
           );
@@ -359,8 +359,8 @@ class GaussianSplatSample final : public Application {
 
       // LOGI("> res {} {}", viewport_size_.width, viewport_size_.height);
 
-      tile_count_x_ = vk_utils::GetKernelGridDim(viewport_size_.width, shader_interop::kTileResolution);
-      tile_count_y_ = vk_utils::GetKernelGridDim(viewport_size_.height, shader_interop::kTileResolution);
+      tile_count_x_ = utils::GetKernelGridDim(viewport_size_.width, shader_interop::kTileResolution);
+      tile_count_y_ = utils::GetKernelGridDim(viewport_size_.height, shader_interop::kTileResolution);
 
       tile_ranges_sbo_ = context_.createBuffer(
         tile_count_x_ * tile_count_y_ * 2u * sizeof(uint32_t), //
@@ -450,7 +450,7 @@ class GaussianSplatSample final : public Application {
           kDefaultBufferMemoryUsage
       );
 
-      radix_.descriptor_size = vk_utils::GetKernelGridDim(
+      radix_.descriptor_size = utils::GetKernelGridDim(
         splat_kv_heuristic_size_,
         shader_interop::kRadixSize
       ) * 3 * shader_interop::kRadixSize

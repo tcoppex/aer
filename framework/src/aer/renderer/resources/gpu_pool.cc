@@ -2,12 +2,14 @@
 
 #include <algorithm>
 
+#include "aer/core/utils.h"
 #include "aer/assets/asset.h"
-#include "aer/shaders/vertex_layout.h"
 #include "aer/renderer/resources/mesh_utils.h"
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/rt/blas_builder.h"
 #include "aer/renderer/fx/material/material_fx.h"
+
+#include "aer/shaders/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -460,6 +462,7 @@ bool GpuPool::uploadImages(
     uint32_t slot;
     uint64_t staging_offset;
     VkExtent3D extent;
+    uint32_t levels;
   };
   std::vector<Item> items{};
   std::vector<gpu::Image> created{};
@@ -472,11 +475,29 @@ bool GpuPool::uploadImages(
     }
 
     VkExtent3D const extent{ uint32_t(img.width), uint32_t(img.height), 1u };
+    VkFormat const format = img.srgb ? VK_FORMAT_R8G8B8A8_SRGB
+                                     : VK_FORMAT_R8G8B8A8_UNORM;
+
+    uint32_t const levels = context_ptr_->supportsMipmapGeneration(format)
+                          ? utils::MipLevelCount(extent.width, extent.height)
+                          : 1u;
+
+    VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT
+                            | VK_IMAGE_USAGE_TRANSFER_DST_BIT
+                            ;
+    if (levels > 1u) {
+      usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    }
+
     auto device_image = context_ptr_->createImage2D(
       extent.width,
       extent.height,
-      img.srgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM,
-      VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
+      1u,  // array layers
+      levels,
+      format,
+      VK_SAMPLE_COUNT_1_BIT,
+      usage,
+      ""
     );
 
     uint32_t slot;
@@ -492,7 +513,13 @@ bool GpuPool::uploadImages(
     out_slots[i] = slot;
     owned_slots.push_back(slot);
     created.push_back(device_image);
-    items.push_back({ i, slot, staging_size, extent });
+    items.push_back({
+      .host = i,
+      .slot = slot,
+      .staging_offset = staging_size,
+      .extent = extent,
+      .levels = levels
+    });
     staging_size += utils::AlignTo(uint64_t(img.bytesize()), 16u);
   }
   if (items.empty()) {
@@ -519,16 +546,37 @@ bool GpuPool::uploadImages(
     context_ptr_->unmapMemory(staging);
   }
 
-  auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Transfer);
+  // Mip generation use *blits* which the Transfer queue might not support
+  // (as it require Graphics capabilities) so the Main queue is used.
+  auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Main);
   {
-    VkImageLayout const transfer = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    cmd.transitionColorImages(created, VK_IMAGE_LAYOUT_UNDEFINED, transfer, 1u);
+    VkImageLayout const transfer     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    VkImageLayout const final_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
     for (size_t i = 0; i < items.size(); ++i) {
-      vkCmdCopyBufferToImage(
-        cmd.handle(), staging.buffer, created[i].image, transfer, 1u, &copies[i]
+      auto const& it = items[i];
+      auto const& image = created[i];
+
+      cmd.transitionColorImages(
+        { image }, VK_IMAGE_LAYOUT_UNDEFINED, transfer, 1u, it.levels
       );
+
+      // cmd.copyBufferToImage(staging, image, copies[i].imageExtent, transfer, copies[i].bufferOffset);
+      vkCmdCopyBufferToImage(
+        cmd.handle(), staging.buffer, image.image, transfer, 1u, &copies[i]
+      );
+
+      if (it.levels > 1u) {
+        cmd.generateMipmaps(
+          image,
+          { it.extent.width, it.extent.height },
+          it.levels,
+          final_layout
+        );
+      } else {
+        cmd.transitionColorImages({ image }, transfer, final_layout);
+      }
     }
-    cmd.transitionColorImages(created, transfer, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1u);
   }
   context_ptr_->finishTransientCommandEncoder(cmd);
 
