@@ -23,6 +23,9 @@ struct DefaultAppEventCallbacks final : public EventCallbacks {
 
 int Application::run(AppSettings const& app_settings, AppData_t app_data) {
   settings_ = app_settings;
+  if (settings_.app_name.empty()) {
+    settings_.app_name = "aer::AppName";
+  }
 
   /* Framework initialization. */
   if (!presetup(app_data)) {
