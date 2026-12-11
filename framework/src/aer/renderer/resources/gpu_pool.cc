@@ -560,11 +560,7 @@ bool GpuPool::uploadImages(
       cmd.transitionColorImages(
         { image }, VK_IMAGE_LAYOUT_UNDEFINED, transfer, 1u, it.levels
       );
-
-      // cmd.copyBufferToImage(staging, image, copies[i].imageExtent, transfer, copies[i].bufferOffset);
-      vkCmdCopyBufferToImage(
-        cmd.handle(), staging.buffer, image.image, transfer, 1u, &copies[i]
-      );
+      cmd.copyBufferToImage(staging, image, copies[i], transfer);
 
       if (it.levels > 1u) {
         cmd.generateMipmaps(
