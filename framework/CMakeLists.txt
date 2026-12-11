@@ -199,6 +199,11 @@ foreach(stb_lib truetype image image_write)
   )
 endforeach()
 
+download_file(
+  ${PROJECT_THIRD_PARTY_DIR}/lina
+  https://raw.githubusercontent.com/tcoppex/lina/refs/heads/main/lina.h
+)
+
 # -----------------------------------------------------------------------------
 # Platform specifics.
 # -----------------------------------------------------------------------------
