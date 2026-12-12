@@ -24,6 +24,9 @@ constexpr uint64_t kStagingChunkSize = utils::MegaBytes(64u); //
 /* Max size of the staging buffer used to upload images (copied by batches). */
 constexpr uint64_t kImageStagingBudget = utils::MegaBytes(256u); //
 
+/* Release host image once they've been upload [todo: switch to external option]. */
+constexpr bool kReleaseHostImageAfterUpload{ true };
+
 /* Staging buffer owned by the caller (instead of tracked by the allocator). */
 gpu::Buffer CreateUploadStaging(RenderContext const& context, uint64_t bytesize) {
   return context.createBuffer(
@@ -653,6 +656,12 @@ bool GpuPool::uploadImages(
       }
     }
     context_ptr_->finishTransientCommandEncoder(cmd);
+
+    if constexpr (kReleaseHostImageAfterUpload) {
+      for (size_t i = batch.begin; i < batch.end; ++i) {
+        images[items[i].host].release();
+      }
+    }
   }
 
   context_ptr_->destroyBuffer(staging);
