@@ -108,7 +108,7 @@ class GpuPool : public assets::AssetUploader {
   );
 
   bool uploadImages(
-    std::span<assets::ImageData const> images,
+    std::span<assets::ImageData> images,
     std::vector<uint32_t>& out_slots,        // per host image, kInvalidIndexU32 if unusable
     std::vector<uint32_t>& owned_slots       // appended: slots to free on release
   );

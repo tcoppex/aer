@@ -469,11 +469,34 @@ DeviceAsset* GpuPool::find(AssetHandle h) {
 /* -------------------------------------------------------------------------- */
 
 bool GpuPool::uploadImages(
-  std::span<assets::ImageData const> images,
+  std::span<assets::ImageData> images,
   std::vector<uint32_t>& out_slots,
   std::vector<uint32_t>& owned_slots
 ) {
   out_slots.assign(images.size(), kInvalidIndexU32);
+
+#if !defined(NDEBUG)
+  // Check the device-local budget before creating anything
+  // (approx. base level + a third more when mipmaps are generated).
+  {
+    uint64_t needed = 0u;
+    for (auto const& img : images) {
+      if (!img.pixels() || img.width <= 0 || img.height <= 0) {
+        continue;
+      }
+      uint64_t const bytes = img.bytesize();
+      needed += context_ptr_->generate_mipmaps() ? (bytes + bytes / 3u) : bytes;
+    }
+    uint64_t const left = context_ptr_->allocator().getDeviceLocalBudgetLeft();
+    if (needed > left) {
+      LOGW(
+        "GpuPool: images need ~{} MiB of device memory (+33% estimate), VMA reports only {} MiB are left.",
+        utils::fmt_mib(needed),
+        utils::fmt_mib(left)
+      );
+    }
+  }
+#endif
 
   struct Item {
     uint32_t host;
@@ -572,18 +595,18 @@ bool GpuPool::uploadImages(
   }
 
   LOGI(
-    "GpuPool: uploading {} image(s) ({:.2} MiB) in {} batch(es), staging {:.2} MiB.",
+    "GpuPool: uploading {} image(s) ({} MiB) in {} batch(es), staging {} MiB.",
     items.size(),
-    total_size / (float)utils::MegaBytes(1),
+    utils::fmt_mib(total_size),
     batches.size(),
-    staging_size / (float)utils::MegaBytes(1)
+    utils::fmt_mib(staging_size)
   );
 
   // 3. One staging buffer, reused by every batch.
   auto const staging = CreateUploadStaging(*context_ptr_, staging_size);
   if (!staging.valid()) {
-    LOGE("GpuPool: failed to create the image staging buffer ({:.2} MiB).",
-      staging_size / (float)utils::MegaBytes(1)
+    LOGE("GpuPool: failed to create the image staging buffer ({} MiB).",
+      utils::fmt_mib(staging_size)
     );
     return false;
   }

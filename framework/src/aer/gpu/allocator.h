@@ -55,6 +55,9 @@ class Allocator {
     return stats.total.statistics.blockBytes;
   }
 
+  [[nodiscard]]
+  VkDeviceSize getDeviceLocalBudgetLeft() const;
+
   // ----- Buffer -----
 
   [[nodiscard]]
