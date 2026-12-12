@@ -24,7 +24,8 @@
 
 namespace utils {
 
-std::string fmt_mib(uint64_t bytes);
+std::string fmt_kib(uint64_t bytes, std::string_view unit = "KiB");
+std::string fmt_mib(uint64_t bytes, std::string_view unit = "MiB");
 
 // --- constexpr functions ---
 

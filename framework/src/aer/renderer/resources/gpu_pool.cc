@@ -493,7 +493,7 @@ bool GpuPool::uploadImages(
     uint64_t const left = context_ptr_->allocator().getDeviceLocalBudgetLeft();
     if (needed > left) {
       LOGW(
-        "GpuPool: images need ~{} MiB of device memory (+33% estimate), VMA reports only {} MiB are left.",
+        "GpuPool: images need ~{} of device memory (+33% estimate), VMA reports only {} are left.",
         utils::fmt_mib(needed),
         utils::fmt_mib(left)
       );
@@ -598,7 +598,7 @@ bool GpuPool::uploadImages(
   }
 
   LOGI(
-    "GpuPool: uploading {} image(s) ({} MiB) in {} batch(es), staging {} MiB.",
+    "GpuPool: uploading {} image(s) ({}) in {} batch(es), staging {}.",
     items.size(),
     utils::fmt_mib(total_size),
     batches.size(),
@@ -608,7 +608,7 @@ bool GpuPool::uploadImages(
   // 3. One staging buffer, reused by every batch.
   auto const staging = CreateUploadStaging(*context_ptr_, staging_size);
   if (!staging.valid()) {
-    LOGE("GpuPool: failed to create the image staging buffer ({} MiB).",
+    LOGE("GpuPool: failed to create the image staging buffer ({}).",
       utils::fmt_mib(staging_size)
     );
     return false;

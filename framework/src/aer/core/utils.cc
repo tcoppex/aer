@@ -6,23 +6,58 @@
 
 /* -------------------------------------------------------------------------- */
 
-namespace utils {
+namespace {
 
-std::string fmt_mib(uint64_t bytes) {
-  double mib =  bytes / static_cast<double>(MegaBytes(1));
-  std::string s = fmt::format("{:.2f}", mib);
-  if (s.find('.') != std::string::npos) {
-    while (!s.empty() && s.back() == '0') {
+std::string fmt_scaled(uint64_t bytes, uint64_t unit_bytes, const char* suffix) {
+  double value = static_cast<double>(bytes) / static_cast<double>(unit_bytes);
+  std::string s = fmt::format("{:.2f}", value);
+
+  const auto dot = s.find('.');
+  if (dot != std::string::npos) {
+    while (s.size() > dot + 1 && s.back() == '0') {
       s.pop_back();
     }
-    if (!s.empty() && s.back() == '.') {
+    if (s.back() == '.') {
       s.pop_back();
     }
   }
   if (s == "-0") {
     s = "0";
   }
+
+  s.push_back(' ');
+  s += suffix;
   return s;
+}
+
+std::string fmt_bytes(uint64_t bytes) {
+  return fmt_scaled(bytes, 1, "bytes");
+}
+
+constexpr double kFormatBytesThreshold = 1.0;
+
+}  // namespace
+
+/* -------------------------------------------------------------------------- */
+
+namespace utils {
+
+std::string fmt_kib(uint64_t bytes, std::string_view unit) {
+  auto const byte_scale = KiloBytes(1);
+  auto const scaled = static_cast<double>(bytes) / static_cast<double>(byte_scale);
+  if (scaled < kFormatBytesThreshold) {
+    return fmt_bytes(bytes);
+  }
+  return fmt_scaled(bytes, byte_scale, unit.data());
+}
+
+std::string fmt_mib(uint64_t bytes, std::string_view unit) {
+  auto const byte_scale = MegaBytes(1);
+  auto const scaled = static_cast<double>(bytes) / static_cast<double>(byte_scale);
+  if (scaled < kFormatBytesThreshold) {
+    return fmt_kib(bytes, unit);
+  }
+  return fmt_scaled(bytes, byte_scale, unit.data());
 }
 
 // ----------------------------------------------------------------------------
