@@ -151,7 +151,7 @@ void SceneRenderer::render(RenderPassEncoder const& pass) {
   auto const& index_buffer  = pool_ptr_->index_buffer();
 
   // Skinned submeshes read the current slice of the skinned buffer.
-  bool const skinned_ready = skinning_.ready();
+  bool const skin_ready = skinning_.ready();
   VkDeviceSize const skinned_slice = skinning_.slice_offset();
   uint32_t instance_index = 0u;
 
@@ -183,9 +183,11 @@ void SceneRenderer::render(RenderPassEncoder const& pass) {
         pass.setCullMode(mat->double_sided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
 
         auto const& desc = item.submesh->draw_descriptor;
-        if (skinned_ready && item.skinned_offset != kInvalidIndexU64) {
+        if (skin_ready && item.skinned_offset != kInvalidIndexU64) [[unlikely]] {
           auto vertex_base = skinned_slice + item.skinned_offset;
-          pass.bindAndDraw(desc, skinning_.buffer(), index_buffer, vertex_base);
+          pass.bindAndDraw(
+            desc, skinning_.buffer(), index_buffer, vertex_base, desc.instanceCount
+          );
         } else {
           pass.bindAndDraw(desc, vertex_buffer, index_buffer);
         }
