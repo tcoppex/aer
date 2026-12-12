@@ -8,6 +8,25 @@
 
 namespace utils {
 
+std::string fmt_mib(uint64_t bytes) {
+  double mib =  bytes / static_cast<double>(MegaBytes(1));
+  std::string s = fmt::format("{:.2f}", mib);
+  if (s.find('.') != std::string::npos) {
+    while (!s.empty() && s.back() == '0') {
+      s.pop_back();
+    }
+    if (!s.empty() && s.back() == '.') {
+      s.pop_back();
+    }
+  }
+  if (s == "-0") {
+    s = "0";
+  }
+  return s;
+}
+
+// ----------------------------------------------------------------------------
+
 // char* ReadBinaryFile(const char *filename, size_t *filesize) {
 // #if defined(ANDROID)
 //   LOGE("{} undefined on ANDROID.\n", __FUNCTION__);
