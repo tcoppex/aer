@@ -8,6 +8,8 @@
 #include "aer/assets/loaders/gltf/extract_mesh.h"
 #include "aer/assets/loaders/gltf/extract_animation.h"
 
+#include "aer/platform/file_reader.h"
+
 /* -------------------------------------------------------------------------- */
 
 namespace {
@@ -131,6 +133,7 @@ namespace internal::gltf_loader {
 
 void ExtractImages(
   cgltf_data const* data,
+  std::string_view gltf_path,
   std::vector<assets::ImageData>& images
 ) {
   // One ImageData per glTF image, so image index == glTF index.
@@ -152,38 +155,57 @@ void ExtractImages(
 
     if (uri && uri[0] != '\0')
     {
-      // > Data is encoded inside the URI (not externally).
-
       std::string_view uri_view(uri);
-      if (!uri_view.starts_with("data:")) {
-        LOGW("[GLTF] image {} has external URI (unsupported): {}", uint32_t(i), uri);
-        continue;
-      }
 
-      auto const comma = uri_view.find(',');
-      if ( (comma == std::string_view::npos)
-        || !uri_view.substr(0, comma).ends_with(";base64")) {
-        LOGW("[GLTF] image {} has invalid data URI.", uint32_t(i));
-        continue;
-      }
+      if (uri_view.starts_with("data:")) [[likely]]
+      {
+        // > Data is encoded inside the URI (not externally).
 
-      auto const payload = uri_view.substr(comma + 1);
-      cgltf_size const suffix_size = payload.ends_with("==") ? 2 : payload.ends_with("=") ? 1 : 0;
-      cgltf_size const decoded_size = (payload.size() / 4) * 3 - suffix_size;
+        auto const comma = uri_view.find(',');
+        if ( (comma == std::string_view::npos)
+          || !uri_view.substr(0, comma).ends_with(";base64")) {
+          LOGW("[GLTF] image {} has invalid data URI.", uint32_t(i));
+          continue;
+        }
 
-      cgltf_options options{};
-      void* decoded = nullptr;
-      auto res = cgltf_load_buffer_base64(&options, decoded_size, payload.data(), &decoded);
-      if (res != cgltf_result_success) {
-        LOGW("[GLTF] image {} failed to decode data URI.", uint32_t(i));
-        continue;
+        auto const payload = uri_view.substr(comma + 1);
+        cgltf_size const suffix_size = payload.ends_with("==") ? 2 : payload.ends_with("=") ? 1 : 0;
+        cgltf_size const decoded_size = (payload.size() / 4) * 3 - suffix_size;
+
+        cgltf_options options{};
+        void* decoded = nullptr;
+        auto res = cgltf_load_buffer_base64(&options, decoded_size, payload.data(), &decoded);
+        if (res != cgltf_result_success) {
+          LOGW("[GLTF] image {} failed to decode data URI.", uint32_t(i));
+          continue;
+        }
+        std::vector<uint8_t> bytes(
+          static_cast<uint8_t const*>(decoded),
+          static_cast<uint8_t const*>(decoded) + decoded_size
+        );
+        image.asyncLoad(std::move(bytes));
+        free(decoded);
       }
-      std::vector<uint8_t> bytes(
-        static_cast<uint8_t const*>(decoded),
-        static_cast<uint8_t const*>(decoded) + decoded_size
-      );
-      image.asyncLoad(std::move(bytes));
-      free(decoded);
+      else
+      {
+        // > External file, URI path is relative to the glTF directory.
+
+        std::string decoded_uri(uri);
+        cgltf_decode_uri(decoded_uri.data());
+        decoded_uri.resize(std::strlen(decoded_uri.c_str()));
+
+        auto const full_path = gltf_path.empty()
+          ? decoded_uri : std::string(gltf_path) + decoded_uri;
+
+        FileReader file{};
+        if (!file.read(full_path)) {
+          LOGW("[GLTF] image {} failed to read external file: {}", uint32_t(i), full_path);
+          continue;
+        }
+
+        std::vector<uint8_t> bytes(file.buffer.begin(), file.buffer.end());
+        image.asyncLoad(std::move(bytes));
+      }
     }
     else if (auto const* bytes = view ? cgltf_buffer_view_data(view) : nullptr)
     {

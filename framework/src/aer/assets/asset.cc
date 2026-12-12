@@ -17,6 +17,7 @@ void InitializeLoaders() {
 // ----------------------------------------------------------------------------
 
 std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_options) {
+  auto const dirname  = utils::ExtractDirname(filename);
   auto const basename = utils::ExtractBasename(filename);
   auto const ext      = utils::ExtractExtension(filename);
 
@@ -53,7 +54,7 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
     if (!DecompressMeshoptBufferViews(data)) {
       LOGE("GLTF: failed to decompress buffer views in \"{}\".\n", basename);
       cgltf_free(data);
-      return A;
+      return {};
     }
 
     // All scenes of the file are described in Asset::prefab (one root list each).
@@ -65,9 +66,8 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
     A.materials.reserve(data->materials_count);
     A.material_refs.reserve(data->materials_count);
     A.meshes.reserve(data->meshes_count);
-    // A.samplers.reserve(data->samplers_count);
 
-    ExtractImages(data, A.images);
+    ExtractImages(data, dirname, A.images);
     ExtractTextures(data, A.textures);
     ExtractMaterials(data, A.images, A.textures, A.materials, A.material_refs);
 
@@ -88,9 +88,6 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
 
     A.prefab = ExtractPrefab(data, load_options, mesh_remap, std::move(skeletons));
   }
-
-  /* Recalculate the scene global matrices buffer. */
-  // updateSceneTreeTransforms();
 
   /* Wait for the host images to finish loading before using them. */
   for (auto & image : A.images) {

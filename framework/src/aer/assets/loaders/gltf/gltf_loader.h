@@ -15,6 +15,7 @@ namespace internal::gltf_loader {
 
 void ExtractImages(
   cgltf_data const*,
+  std::string_view gltf_path,
   std::vector<assets::ImageData>&
 );
 
