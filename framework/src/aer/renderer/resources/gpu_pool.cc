@@ -41,10 +41,14 @@ bool GpuPool::setup(
   registry_ptr_ = &fx_registry;
   settings_ = settings;
 
+  // --------------
+
   VkBufferUsageFlags extra_flags = 0
+    | VK_BUFFER_USAGE_TRANSFER_SRC_BIT
+    | VK_BUFFER_USAGE_TRANSFER_DST_BIT
     | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
     | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
-    ;
+  ;
 
   if (settings.ray_tracing) {
     extra_flags |= VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
@@ -52,36 +56,32 @@ bool GpuPool::setup(
 
   auto const& allocator = context.allocator();
   auto const max_alloc_size = context.max_buffer_allocation_size();
-  auto const vbuffer_size = std::min(max_alloc_size, settings.vertex_capacity);
-  auto const ibuffer_size = std::min(max_alloc_size, settings.index_capacity);
 
-  vertex_buffer_ = allocator.createBuffer(
-    vbuffer_size,
-      VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
-    | VK_BUFFER_USAGE_TRANSFER_DST_BIT
-    | extra_flags
-    ,
-    VMA_MEMORY_USAGE_GPU_ONLY
-  );
-  vertex_vblock_ = allocator.createVirtualBlock(vbuffer_size);
-
-  if (ibuffer_size > 0ul) {
-    index_buffer_ = allocator.createBuffer(
-      ibuffer_size,
-        VK_BUFFER_USAGE_INDEX_BUFFER_BIT
-      | VK_BUFFER_USAGE_TRANSFER_DST_BIT
-      | extra_flags
-      ,
-      VMA_MEMORY_USAGE_GPU_ONLY
+  auto allocHeap = [&](Heap& heap, size_t alloc_size, VkBufferUsageFlags flag){
+    if (alloc_size <= 0) {
+      return;
+    }
+    heap.capacity = std::min(alloc_size, max_alloc_size);
+    heap.usage    = flag | extra_flags;
+    heap.buffer   = allocator.createBuffer(
+      heap.capacity, heap.usage, VMA_MEMORY_USAGE_GPU_ONLY
     );
-    index_vblock_ = allocator.createVirtualBlock(ibuffer_size);
+    heap.vblock   = allocator.createVirtualBlock(heap.capacity);
+  };
+
+  allocHeap(vertex_, settings.vertex_capacity, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+  allocHeap(index_,  settings.index_capacity, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+
+  if (!vertex_.buffer.valid()) {
+    return false;
   }
+
+  // --------------
 
   if (settings_.max_textures > 0u) {
     texture_vblock_ = allocator.createVirtualBlock(settings_.max_textures); //
   }
 
-  // ---------------------
   // Default textures binding setup.
   constexpr uint32_t kNumDefaultTextures = 5u;
   if (settings_.max_textures >= kNumDefaultTextures)
@@ -115,9 +115,8 @@ bool GpuPool::setup(
       .roughness_metallic = first_u32 + 4,
     };
   }
-  // ---------------------
 
-  return vertex_buffer_.valid();
+  return true;
 }
 
 // ----------------------------------------------------------------------------
@@ -148,10 +147,10 @@ void GpuPool::release() {
   }
 
   allocator.destroyVirtualBlock(texture_vblock_);
-  allocator.destroyVirtualBlock(vertex_vblock_);
-  allocator.destroyVirtualBlock(index_vblock_);
-  allocator.destroyBuffer(vertex_buffer_);
-  allocator.destroyBuffer(index_buffer_);
+  allocator.destroyVirtualBlock(vertex_.vblock);
+  allocator.destroyVirtualBlock(index_.vblock);
+  allocator.destroyBuffer(vertex_.buffer);
+  allocator.destroyBuffer(index_.buffer);
 
   *this = {};
 }
@@ -159,7 +158,7 @@ void GpuPool::release() {
 // ----------------------------------------------------------------------------
 
 void GpuPool::buildBLAS(DeviceAsset& da) {
-  if (!accel::BuildBLAS(*context_ptr_, vertex_buffer_, index_buffer_, settings_.attribute_locations, da)) {
+  if (!accel::BuildBLAS(*context_ptr_, vertex_.buffer, index_.buffer, settings_.attribute_locations, da)) {
     LOGW("GpuPool: some meshes could not get a BLAS and will be ignored by ray tracing.");
   }
 }
@@ -224,24 +223,24 @@ AssetHandle GpuPool::uploadAsset(assets::Asset&& asset) {
     isize += mesh.indices_bytesize();
   }
 
-  // 2. Reserve space (vertices, indices, texture slots). Overflow -> invalid handle.
+  // 2. Reserve space (vertices, indices, texture slots).
   VkDeviceSize voffset = 0u, ioffset = 0u, toffset = 0u;
-  if (vsize > 0u && !allocator.allocateVirtual(vertex_vblock_, vsize, kVertexAlignment, &da.vertex_alloc, &voffset)) {
+  if (vsize > 0u && !allocateRange(HeapKind::Vertex, vsize, &da.vertex_alloc, &voffset)) {
     return fail("vertex buffer capacity exceeded.");
   }
-  if (isize > 0u && !allocator.allocateVirtual(index_vblock_, isize, kIndexAlignment, &da.index_alloc, &ioffset)) {
+  if (isize > 0u && !allocateRange(HeapKind::Index, isize, &da.index_alloc, &ioffset)) {
     return fail("index buffer capacity exceeded.");
   }
   uint32_t const tsize = static_cast<uint32_t>(asset.textures.size());
   if (tsize > 0u && !allocator.allocateVirtual(texture_vblock_, tsize, 1u, &da.texture_alloc, &toffset)) {
     return fail("texture slots exhausted.");
   }
-  da.buffer_range   = {
+  da.buffer_range = {
     .vertex = {voffset, vsize},
     .index  = {ioffset, isize}
   };
-  da.first_texture  = static_cast<uint32_t>(toffset);
-  da.texture_count  = tsize;
+  da.first_texture = static_cast<uint32_t>(toffset);
+  da.texture_count = tsize;
 
   // 3. Images (device copies). Empty/failed host images get no slot.
   std::vector<uint32_t> image_slot{};
@@ -585,6 +584,156 @@ bool GpuPool::uploadImages(
 
 // ----------------------------------------------------------------------------
 
+bool GpuPool::allocateRange(
+  HeapKind kind,
+  uint64_t size,
+  VmaVirtualAllocation* out_alloc,
+  VkDeviceSize* out_offset
+) {
+  auto const& allocator = context_ptr_->allocator();
+  bool const is_vertex = (kind == HeapKind::Vertex);
+  uint64_t const alignment = is_vertex ? kVertexAlignment : kIndexAlignment;
+
+  // (the will block changes when the heap is relocated)
+  auto const block = [&] {
+    return is_vertex ? vertex_.vblock : index_.vblock;
+  };
+
+  if (allocator.allocateVirtual(block(), size, alignment, out_alloc, out_offset)) {
+    return true;
+  }
+  if (!settings_.growable || !relocate(kind, size)) {
+    return false;
+  }
+  return allocator.allocateVirtual(block(), size, alignment, out_alloc, out_offset);
+}
+
+// ----------------------------------------------------------------------------
+
+bool GpuPool::relocate(HeapKind kind, uint64_t requested) {
+  auto const& allocator = context_ptr_->allocator();
+  bool const is_vertex = (kind == HeapKind::Vertex);
+
+  auto &heap = is_vertex ? vertex_ : index_;
+
+  char const* name = is_vertex ? "vertex" : "index";
+  uint64_t const align = is_vertex ? kVertexAlignment : kIndexAlignment;
+
+  auto const range_of = [&](DeviceAsset& da) -> BufferRange& {
+    return is_vertex ? da.buffer_range.vertex : da.buffer_range.index;
+  };
+  auto const alloc_of = [&](DeviceAsset& da) -> VmaVirtualAllocation& {
+    return is_vertex ? da.vertex_alloc : da.index_alloc;
+  };
+
+  // 1. New capacity : live content + request, doubling the current one.
+  uint64_t needed = utils::AlignTo(requested, align);
+  for (auto& slot : slots_) {
+    if (slot.alive && alloc_of(slot.asset) != VK_NULL_HANDLE) {
+      needed += utils::AlignTo(range_of(slot.asset).size, align);
+    }
+  }
+  uint64_t new_capacity = std::max<uint64_t>(heap.capacity, align);
+  while (new_capacity < needed) {
+    new_capacity *= 2u;
+  }
+  new_capacity = std::min<uint64_t>(new_capacity, context_ptr_->max_buffer_allocation_size());
+  if (new_capacity < needed) {
+    LOGE("GpuPool: the {} buffer would need {} MiB, above the device limit ({} MiB).",
+         name, needed >> 20, new_capacity >> 20);
+    return false;
+  }
+
+  // 2. Fresh buffer + block, every live asset is packed in it.
+  context_ptr_->deviceWaitIdle();
+
+  auto new_buffer = allocator.createBuffer(
+    new_capacity, heap.usage, VMA_MEMORY_USAGE_GPU_ONLY
+  );
+  if (!new_buffer.valid()) {
+    LOGE("GpuPool: failed to grow the {} buffer to {} MiB.", name, new_capacity >> 20);
+    return false;
+  }
+  auto new_vblock = allocator.createVirtualBlock(new_capacity);
+
+  struct Move {
+    DeviceAsset* asset;
+    VmaVirtualAllocation alloc;
+    uint64_t from;
+    uint64_t to;
+    uint64_t size;
+  };
+  std::vector<Move> moves{};
+
+  auto const rollback = [&] {
+    for (auto const& m : moves) {
+      allocator.freeVirtual(new_vblock, m.alloc);
+    }
+    allocator.destroyVirtualBlock(new_vblock);
+    allocator.destroyBuffer(new_buffer);
+    return false;
+  };
+
+  for (auto& slot : slots_) {
+    if (!slot.alive || alloc_of(slot.asset) == VK_NULL_HANDLE) {
+      continue;
+    }
+    auto const& range = range_of(slot.asset);
+    VmaVirtualAllocation alloc{};
+    VkDeviceSize offset{};
+    if (!allocator.allocateVirtual(new_vblock, range.size, align, &alloc, &offset)) {
+      LOGE("GpuPool: failed to repack the {} buffer.", name);
+      return rollback();
+    }
+    moves.push_back({&slot.asset, alloc, range.offset, offset, range.size});
+  }
+
+  // 3. Copy the live ranges on the device.
+  if (!moves.empty() && heap.buffer.valid()) {
+    auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Transfer);
+    for (auto const& m : moves) {
+      cmd.copyBufferToBuffer(heap.buffer, m.from, new_buffer, m.to, m.size);
+    }
+    cmd.pipelineBufferBarriers({{
+      .srcStageMask  = VK_PIPELINE_STAGE_TRANSFER_BIT,
+      .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+      .dstStageMask  = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
+      .dstAccessMask = is_vertex ? VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT
+                                 : VK_ACCESS_INDEX_READ_BIT,
+      .buffer = new_buffer.buffer,
+      .offset = 0u,
+      .size   = VK_WHOLE_SIZE,
+    }});
+    context_ptr_->finishTransientCommandEncoder(cmd);
+  }
+
+  // 4. Commit (swap the allocations, patch the offsets, replace the heap)
+  for (auto& m : moves) {
+    allocator.freeVirtual(heap.vblock, alloc_of(*m.asset));
+    alloc_of(*m.asset) = m.alloc;
+
+    int64_t const delta = static_cast<int64_t>(m.to) - static_cast<int64_t>(m.from);
+    if (is_vertex) {
+      m.asset->rebaseVertexOffsets(delta);
+    } else {
+      m.asset->rebaseIndexOffsets(delta);
+    }
+  }
+  allocator.destroyVirtualBlock(heap.vblock);
+  allocator.destroyBuffer(heap.buffer);
+
+  heap.buffer   = new_buffer;
+  heap.vblock   = new_vblock;
+  heap.capacity = new_capacity;
+  ++generation_;
+
+  LOGI("GpuPool: {} buffer relocated to {} MiB ({} asset(s) moved).",
+       name, new_capacity >> 20, moves.size());
+  return true;
+}
+
+// ----------------------------------------------------------------------------
+
 bool GpuPool::uploadGeometry(
   assets::Asset const& asset,
   std::vector<MeshBufferRange> const& rel,
@@ -617,24 +766,24 @@ bool GpuPool::uploadGeometry(
 
   auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Transfer);
   {
-    cmd.copyBufferToBuffer(staging, 0u, vertex_buffer_, da.buffer_range.vertex.offset, vsize);
+    cmd.copyBufferToBuffer(staging, 0u, vertex_.buffer, da.buffer_range.vertex.offset, vsize);
     std::vector<VkBufferMemoryBarrier2> barriers{{
       .srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT,
       .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
       .dstStageMask = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
       .dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT,
-      .buffer = vertex_buffer_.buffer,
+      .buffer = vertex_.buffer.buffer,
       .offset = da.buffer_range.vertex.offset,
       .size = vsize,
     }};
     if (isize > 0u) {
-      cmd.copyBufferToBuffer(staging, vsize, index_buffer_, da.buffer_range.index.offset, isize);
+      cmd.copyBufferToBuffer(staging, vsize, index_.buffer, da.buffer_range.index.offset, isize);
       barriers.push_back({
         .srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT,
         .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
         .dstStageMask = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
         .dstAccessMask = VK_ACCESS_INDEX_READ_BIT,
-        .buffer = index_buffer_.buffer,
+        .buffer = index_.buffer.buffer,
         .offset = da.buffer_range.index.offset,
         .size = isize,
       });
@@ -671,10 +820,10 @@ void GpuPool::freeDeviceResources(DeviceAsset& da) {
   accel::DestroyBLAS(*context_ptr_, da);
 
   if (da.vertex_alloc != VK_NULL_HANDLE) {
-    allocator.freeVirtual(vertex_vblock_,  da.vertex_alloc);
+    allocator.freeVirtual(vertex_.vblock,  da.vertex_alloc);
   }
   if (da.index_alloc != VK_NULL_HANDLE) {
-    allocator.freeVirtual(index_vblock_,   da.index_alloc);
+    allocator.freeVirtual(index_.vblock,   da.index_alloc);
   }
   if (da.texture_alloc != VK_NULL_HANDLE) {
     allocator.freeVirtual(texture_vblock_, da.texture_alloc);

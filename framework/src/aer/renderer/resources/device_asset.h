@@ -89,6 +89,10 @@ struct DeviceAsset {
   // uint32_t first_material, material_count;
   uint32_t first_texture{};
   uint32_t texture_count{};
+
+  void rebaseVertexOffsets(int64_t delta);
+
+  void rebaseIndexOffsets(int64_t delta);
 };
 
 /* -------------------------------------------------------------------------- */

@@ -103,6 +103,8 @@ void SceneRenderer::update(
   LOG_CHECK(frame_sbo_.valid());
   LOG_CHECK(transforms_sbo_.valid());
 
+  pool_generation_ = pool_ptr_->generation();
+
   skinning_.build(scene, raster_enabled_ || ray_tracing_.enabled());
   buildDrawLists(scene, camera);
   light_manager_.update(scene);
@@ -144,7 +146,7 @@ void SceneRenderer::upload(uint32_t frame_index) {
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::render(RenderPassEncoder const& pass) {
-  if (!pool_ptr_ || frame_data_current_address_ == 0u) {
+  if (!pool_ptr_ || frame_data_current_address_ == 0u || poolChanged()) {
     return;
   }
   auto const& vertex_buffer = pool_ptr_->vertex_buffer();
@@ -268,6 +270,9 @@ void SceneRenderer::uploadTransforms() {
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::computeSkinning(CommandEncoder const& cmd) {
+  if (poolChanged()) {
+    return;
+  }
   skinning_.compute(cmd, ray_tracing_.enabled());
 }
 
@@ -406,6 +411,9 @@ void SceneRenderer::writeFrameData() {
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::recordAccelerationStructures(CommandEncoder const& cmd) {
+  if (poolChanged()) {
+    return;
+  }
   ray_tracing_.record(cmd, skinning_, ring_slot_);
 }
 

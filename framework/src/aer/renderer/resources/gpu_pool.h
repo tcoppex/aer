@@ -32,15 +32,21 @@ class GpuPool : public assets::AssetUploader {
      * Building the BLAS stays opt-in, see setRayTracingEnabled(). */
     bool ray_tracing{}; //
 
+    /* Relocate and defragment the vertex/index buffers into a larger ones when
+     * they are full. */
+    bool growable{true};
+
     // (might migrate elsewhere)
     Geometry::AttributeLocationMap attribute_locations{}; //
   };
 
  public:
   bool setup(RenderContext const&, MaterialFxRegistry&, Settings const&);
+
   void release();
 
   AssetHandle uploadAsset(assets::Asset&&) final;
+
   bool releaseAsset(AssetHandle) final;
 
   /* Build (true) or destroy (false) the BLAS of every alive asset, and
@@ -66,25 +72,45 @@ class GpuPool : public assets::AssetUploader {
   Settings const& settings() const noexcept { return settings_; }
 
   [[nodiscard]]
-  gpu::Buffer const& vertex_buffer() const noexcept { return vertex_buffer_; }
+  gpu::Buffer const& vertex_buffer() const noexcept { return vertex_.buffer; }
 
   [[nodiscard]]
-  gpu::Buffer const& index_buffer() const noexcept { return index_buffer_; }
+  gpu::Buffer const& index_buffer() const noexcept { return index_.buffer; }
 
   [[nodiscard]]
   std::vector<gpu::Image> const& images() const noexcept { return images_; }
 
+  [[nodiscard]]
+  uint32_t generation() const noexcept { return generation_; }
+
  private:
-  bool uploadImages(
-    std::span<assets::ImageData const> images,
-    std::vector<uint32_t>& out_slots,        // per host image, kInvalidIndexU32 if unusable
-    std::vector<uint32_t>& owned_slots       // appended: slots to free on release
-  );
+  enum class HeapKind {
+    Vertex,
+    Index,
+  };
+
+  struct Heap {
+    gpu::Buffer         buffer{};
+    VmaVirtualBlock     vblock{};
+    VkBufferUsageFlags  usage{};
+    uint64_t            capacity{};
+  };
+
+ private:
+  bool allocateRange(HeapKind, uint64_t size, VmaVirtualAllocation*, VkDeviceSize*);
+
+  bool relocate(HeapKind, uint64_t requested);
 
   bool uploadGeometry(
     assets::Asset const& asset,
     std::vector<MeshBufferRange> const& rel,
     DeviceAsset const& da
+  );
+
+  bool uploadImages(
+    std::span<assets::ImageData const> images,
+    std::vector<uint32_t>& out_slots,        // per host image, kInvalidIndexU32 if unusable
+    std::vector<uint32_t>& owned_slots       // appended: slots to free on release
   );
 
   void writeTextureDescriptor(
@@ -98,27 +124,27 @@ class GpuPool : public assets::AssetUploader {
   void freeDeviceResources(DeviceAsset&);
 
  private:
-  RenderContext const* context_ptr_{};
-  MaterialFxRegistry * registry_ptr_{};
+  RenderContext const*  context_ptr_{};
+  MaterialFxRegistry *  registry_ptr_{};
 
-  Settings settings_{};
+  Settings              settings_{};
+  bool                  ray_tracing_enabled_{}; //
 
-  bool ray_tracing_enabled_{};
+  Heap                  vertex_{};
+  Heap                  index_{};
+  uint32_t              generation_{};          // increment for each realloc
 
-  VmaVirtualBlock vertex_vblock_{};
-  gpu::Buffer vertex_buffer_{};
-
-  gpu::Buffer index_buffer_{};
-  VmaVirtualBlock index_vblock_{};
+  // --------------
 
   std::vector<gpu::Image> images_{};
   VmaVirtualBlock texture_vblock_{};
 
-  // (wip)
   std::vector<uint32_t> free_images_{};
   VmaVirtualAllocation default_texture_alloc_{};
   assets::MaterialProxy::TextureBinding default_binding_{};
   uint32_t fallback_image_slot_{}; // white 1x1
+
+  // --------------
 
   struct Slot {
     DeviceAsset asset{};

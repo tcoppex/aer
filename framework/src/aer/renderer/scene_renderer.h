@@ -108,9 +108,16 @@ class SceneRenderer {
 
   void writeFrameData();
 
+  [[nodiscard]]
+  bool poolChanged() const noexcept {
+    return pool_ptr_ && (pool_ptr_->generation() != pool_generation_);
+  }
+
  private:
   RenderContext const* context_ptr_{};
+
   GpuPool* pool_ptr_{};
+  uint32_t pool_generation_{};
 
   bool pending_upload_{};
   uint32_t ring_slot_{}; //
@@ -118,13 +125,13 @@ class SceneRenderer {
   uint32_t frames_in_flight_{};
   uint64_t frame_counter_{}; //
 
-  gpu::Buffer   frame_sbo_{};
+  gpu::Buffer       frame_sbo_{};
   VkDeviceSize      frame_data_stride_{};
   VkDeviceAddress   frame_data_current_address_{};
   material_shader_interop::FrameData frame_data_{}; //
 
   // -- Transforms --
-  gpu::Buffer   transforms_sbo_{};
+  gpu::Buffer       transforms_sbo_{};
   uint32_t          transforms_capacity_{};
   VkDeviceSize      transforms_slice_stride_{};
   VkDeviceAddress   transforms_current_address_{};
