@@ -82,6 +82,7 @@ class Allocator {
     }
   }
 
+  // [TODO: Better staging buffer lifecycle!]
   [[nodiscard]]
   gpu::Buffer createStagingBuffer(
     size_t const bytesize = kDefaultStagingBufferSize,

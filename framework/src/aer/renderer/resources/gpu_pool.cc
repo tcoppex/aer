@@ -18,11 +18,27 @@ namespace {
 constexpr uint64_t kVertexAlignment = 16u; //
 constexpr uint64_t kIndexAlignment  = 4u; //
 
+/* Max size of the staging buffer used to upload geometry (copied by chunks). */
+constexpr uint64_t kStagingChunkSize = utils::MegaBytes(64u); //
+
+/* Staging buffer owned by the caller (instead of tracked by the allocator). */
+gpu::Buffer CreateUploadStaging(RenderContext const& context, uint64_t bytesize) {
+  return context.createBuffer(
+    bytesize,
+    VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+    VMA_MEMORY_USAGE_AUTO,
+    VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT
+  );
+}
+
 assets::MaterialProxy MakeDefaultMaterialProxy() {
-  assets::MaterialProxy proxy{};
-  proxy.pbr_mr.basecolor_factor = vec4(1.0f);
-  proxy.pbr_mr.metallic_factor  = 1.0f;
-  proxy.pbr_mr.roughness_factor = 1.0f;
+  assets::MaterialProxy proxy{
+      .pbr_mr = {
+        .basecolor_factor = vec4(1.0f),
+        .metallic_factor  = 1.0f,
+        .roughness_factor = 1.0f,
+      },
+  };
   return proxy;
 }
 
@@ -529,7 +545,7 @@ bool GpuPool::uploadImages(
   }
 
   std::vector<VkBufferImageCopy> copies{};
-  auto staging = context_ptr_->createStagingBuffer(staging_size);
+  auto const staging = CreateUploadStaging(*context_ptr_, staging_size);
   {
     std::byte* dst{};
     context_ptr_->mapMemory(staging, (void**)&dst);
@@ -578,6 +594,7 @@ bool GpuPool::uploadImages(
     }
   }
   context_ptr_->finishTransientCommandEncoder(cmd);
+  context_ptr_->destroyBuffer(staging);
 
   return true;
 }
@@ -745,53 +762,69 @@ bool GpuPool::uploadGeometry(
     return true;
   }
 
-  // Staging layout: [vertices][indices], each mesh at its relative offset.
-  auto staging = context_ptr_->createStagingBuffer(vsize + isize);
-  {
-    std::byte* dst{};
-    context_ptr_->mapMemory(staging, (void**)&dst);
-    for (size_t i = 0; i < asset.meshes.size(); ++i) {
-      auto const& mesh = asset.meshes[i];
-      std::memcpy(
-        dst + rel[i].vertex.offset, mesh.vertices().data(), mesh.vertices_bytesize()
-      );
-      if (isize > 0u) {
-        std::memcpy(
-          dst + vsize + rel[i].index.offset, mesh.indices().data(), mesh.indices_bytesize()
-        );
-      }
-    }
-    context_ptr_->unmapMemory(staging);
+  // One staging buffer reused for every chunk.
+  // Each submission is waited for, so it is free again when the next chunk is written.
+  uint64_t const staging_size = std::min(std::max(vsize, isize), kStagingChunkSize);
+  auto const staging = CreateUploadStaging(*context_ptr_, staging_size);
+  if (!staging.valid()) {
+    LOGE("GpuPool: failed to create the staging buffer.");
+    return false;
   }
 
-  auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Transfer);
-  {
-    cmd.copyBufferToBuffer(staging, 0u, vertex_.buffer, da.buffer_range.vertex.offset, vsize);
-    std::vector<VkBufferMemoryBarrier2> barriers{{
-      .srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT,
-      .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-      .dstStageMask = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
-      .dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT,
-      .buffer = vertex_.buffer.buffer,
-      .offset = da.buffer_range.vertex.offset,
-      .size = vsize,
-    }};
-    if (isize > 0u) {
-      cmd.copyBufferToBuffer(staging, vsize, index_.buffer, da.buffer_range.index.offset, isize);
-      barriers.push_back({
-        .srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT,
+  auto const copy = [&](
+    gpu::Buffer const& dst,
+    uint64_t dst_offset,
+    void const* src,
+    uint64_t bytesize,
+    VkAccessFlags2 dst_access
+  ) {
+    auto const* bytes = static_cast<std::byte const*>(src);
+
+    for (uint64_t done = 0u; done < bytesize;) {
+      uint64_t const n = std::min(bytesize - done, staging_size);
+      context_ptr_->writeBuffer(staging, 0u, bytes + done, 0u, n);
+
+      auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Transfer);
+      cmd.copyBufferToBuffer(staging, 0u, dst, dst_offset + done, n);
+      cmd.pipelineBufferBarriers({{
+        .srcStageMask  = VK_PIPELINE_STAGE_TRANSFER_BIT,
         .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-        .dstStageMask = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
-        .dstAccessMask = VK_ACCESS_INDEX_READ_BIT,
-        .buffer = index_.buffer.buffer,
-        .offset = da.buffer_range.index.offset,
-        .size = isize,
-      });
-    }
-    cmd.pipelineBufferBarriers(barriers);
-  }
-  context_ptr_->finishTransientCommandEncoder(cmd);
+        .dstStageMask  = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
+        .dstAccessMask = dst_access,
+        .buffer = dst.buffer,
+        .offset = dst_offset + done,
+        .size   = n,
+      }});
+      context_ptr_->finishTransientCommandEncoder(cmd);
 
+      done += n;
+    }
+  };
+
+  for (size_t i = 0; i < asset.meshes.size(); ++i) {
+    auto const& mesh = asset.meshes[i];
+
+    if (mesh.vertices_bytesize() > 0u) {
+      copy(
+        vertex_.buffer,
+        da.buffer_range.vertex.offset + rel[i].vertex.offset,
+        mesh.vertices().data(),
+        mesh.vertices_bytesize(),
+        VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT
+      );
+    }
+    if (isize > 0u && mesh.indices_bytesize() > 0u) {
+      copy(
+        index_.buffer,
+        da.buffer_range.index.offset + rel[i].index.offset,
+        mesh.indices().data(),
+        mesh.indices_bytesize(),
+        VK_ACCESS_INDEX_READ_BIT
+      );
+    }
+  }
+
+  context_ptr_->destroyBuffer(staging);
   return true;
 }
 
