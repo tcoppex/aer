@@ -21,6 +21,9 @@ constexpr uint64_t kIndexAlignment  = 4u; //
 /* Max size of the staging buffer used to upload geometry (copied by chunks). */
 constexpr uint64_t kStagingChunkSize = utils::MegaBytes(64u); //
 
+/* Max size of the staging buffer used to upload images (copied by batches). */
+constexpr uint64_t kImageStagingBudget = utils::MegaBytes(256u); //
+
 /* Staging buffer owned by the caller (instead of tracked by the allocator). */
 gpu::Buffer CreateUploadStaging(RenderContext const& context, uint64_t bytesize) {
   return context.createBuffer(
@@ -480,9 +483,8 @@ bool GpuPool::uploadImages(
     uint32_t levels;
   };
   std::vector<Item> items{};
-  std::vector<gpu::Image> created{};
-  uint64_t staging_size = 0u;
 
+  // 1. Device images.
   for (uint32_t i = 0; i < images.size(); ++i) {
     auto const& img = images[i];
     if (!img.pixels() || img.width <= 0 || img.height <= 0) {
@@ -510,7 +512,7 @@ bool GpuPool::uploadImages(
     auto device_image = context_ptr_->createImage2D(
       extent.width,
       extent.height,
-      1u,  // array layers
+      1u,
       levels,
       format,
       VK_SAMPLE_COUNT_1_BIT,
@@ -530,72 +532,107 @@ bool GpuPool::uploadImages(
 
     out_slots[i] = slot;
     owned_slots.push_back(slot);
-    created.push_back(device_image);
     items.push_back({
       .host = i,
       .slot = slot,
-      .staging_offset = staging_size,
+      .staging_offset = 0u,
       .extent = extent,
       .levels = levels
     });
-    staging_size += utils::AlignTo(uint64_t(img.bytesize()), 16u);
   }
   if (items.empty()) {
     return true;
   }
 
-  std::vector<VkBufferImageCopy> copies{};
+  // 2. Split the items in batches fitting the staging budget.
+  //    An image bigger than the budget gets a batch of its own.
+  struct Batch {
+    size_t   begin;      // first item
+    size_t   end;        // past-the-end item
+    uint64_t bytesize;   // staging bytes used
+  };
+  std::vector<Batch> batches{};
+  uint64_t staging_size = 0u;
+  uint64_t total_size = 0u;
+
+  for (size_t i = 0; i < items.size(); ++i) {
+    uint64_t const size = utils::AlignTo(uint64_t(images[items[i].host].bytesize()), 16u);
+
+    if (batches.empty()
+     || (batches.back().bytesize + size) > kImageStagingBudget) {
+      batches.push_back({ i, i, 0u });
+    }
+    auto& batch = batches.back();
+    items[i].staging_offset = batch.bytesize;
+    batch.bytesize += size;
+    batch.end = i + 1u;
+
+    staging_size = std::max(staging_size, batch.bytesize);
+    total_size += size;
+  }
+
+  LOGI(
+    "GpuPool: uploading {} image(s) ({:.2} MiB) in {} batch(es), staging {:.2} MiB.",
+    items.size(),
+    total_size / (float)utils::MegaBytes(1),
+    batches.size(),
+    staging_size / (float)utils::MegaBytes(1)
+  );
+
+  // 3. One staging buffer, reused by every batch.
   auto const staging = CreateUploadStaging(*context_ptr_, staging_size);
-  {
+  if (!staging.valid()) {
+    LOGE("GpuPool: failed to create the image staging buffer ({:.2} MiB).",
+      staging_size / (float)utils::MegaBytes(1)
+    );
+    return false;
+  }
+
+  VkImageLayout const transfer     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  VkImageLayout const final_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+  for (auto const& batch : batches) {
     std::byte* dst{};
     context_ptr_->mapMemory(staging, (void**)&dst);
-    for (auto const& it : items) {
-      auto const& img = images[it.host];
-      std::memcpy(dst + it.staging_offset, img.pixels(), img.bytesize());
-      copies.push_back({
+    for (size_t i = batch.begin; i < batch.end; ++i) {
+      auto const& img = images[items[i].host];
+      std::memcpy(dst + items[i].staging_offset, img.pixels(), img.bytesize());
+    }
+    context_ptr_->unmapMemory(staging);
+
+    // Mip generation use *blits* which the Transfer queue might not support
+    // (as it require Graphics capabilities) so the Main queue is used.
+    auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Main);
+    for (size_t i = batch.begin; i < batch.end; ++i) {
+      auto const& it = items[i];
+      auto const& image = images_[it.slot];
+
+      VkBufferImageCopy const copy{
         .bufferOffset = it.staging_offset,
         .imageSubresource = {
           .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
           .layerCount = 1u
         },
         .imageExtent = it.extent,
-      });
-    }
-    context_ptr_->unmapMemory(staging);
-  }
-
-  // Mip generation use *blits* which the Transfer queue might not support
-  // (as it require Graphics capabilities) so the Main queue is used.
-  // [ as is, all images will have mipmaps calculated ]
-  auto cmd = context_ptr_->createTransientCommandEncoder(Context::TargetQueue::Main);
-  {
-    VkImageLayout const transfer     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    VkImageLayout const final_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-    for (size_t i = 0; i < items.size(); ++i) {
-      auto const& it = items[i];
-      auto const& image = created[i];
+      };
 
       cmd.transitionColorImages(
         { image }, VK_IMAGE_LAYOUT_UNDEFINED, transfer, 1u, it.levels
       );
-      cmd.copyBufferToImage(staging, image, copies[i], transfer);
+      cmd.copyBufferToImage(staging, image, copy, transfer);
 
       if (it.levels > 1u) {
         cmd.generateMipmaps(
-          image,
-          { it.extent.width, it.extent.height },
-          it.levels,
-          final_layout
+          image, { it.extent.width, it.extent.height }, it.levels, final_layout
         );
       } else {
         cmd.transitionColorImages({ image }, transfer, final_layout);
       }
     }
+    context_ptr_->finishTransientCommandEncoder(cmd);
   }
-  context_ptr_->finishTransientCommandEncoder(cmd);
-  context_ptr_->destroyBuffer(staging);
 
+  context_ptr_->destroyBuffer(staging);
   return true;
 }
 
