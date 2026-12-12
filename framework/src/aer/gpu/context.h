@@ -17,6 +17,8 @@ class Context {
  public:
   static constexpr uint32_t kRequiredSubgroupSize{ 32u };
 
+  static constexpr uint64_t kDefaultTransientFenceTimeoutNs{ 12'000'000'000ULL }; // 12s
+
   enum class TargetQueue {
     Main,
     Transfer,
@@ -387,7 +389,8 @@ class Context {
   ) const;
 
   void finishTransientCommandEncoder(
-    CommandEncoder const& encoder
+    CommandEncoder const& encoder,
+    uint64_t const timeout = kDefaultTransientFenceTimeoutNs
   ) const;
 
   // --- Transient Command Encoder Wrappers ---
