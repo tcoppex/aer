@@ -36,8 +36,8 @@ void ExtractMaterials(
 [[nodiscard]]
 std::vector<uint32_t> ExtractMeshes(
   cgltf_data const*,
-  uint32_t default_material,
   assets::LoadOptions const&,
+  uint32_t default_material,
   std::vector<assets::Mesh>&
 );
 
@@ -59,6 +59,7 @@ void ExtractAnimations(
 [[nodiscard]]
 std::shared_ptr<assets::Prefab> ExtractPrefab(
   cgltf_data const*,
+  assets::LoadOptions const&,
   std::vector<uint32_t> const& mesh_remap,
   std::vector<assets::Skeleton>&& skeletons
 );

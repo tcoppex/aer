@@ -73,8 +73,8 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
 
     auto const mesh_remap = ExtractMeshes(
       data,
-      static_cast<uint32_t>(A.materials.size() - 1u), // last is default material
       load_options,
+      static_cast<uint32_t>(A.materials.size() - 1u), // last is default material
       A.meshes
     );
 
@@ -86,7 +86,7 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
       ExtractAnimations(data, load_options, skeletons);
     }
 
-    A.prefab = ExtractPrefab(data, mesh_remap, std::move(skeletons));
+    A.prefab = ExtractPrefab(data, load_options, mesh_remap, std::move(skeletons));
   }
 
   /* Recalculate the scene global matrices buffer. */

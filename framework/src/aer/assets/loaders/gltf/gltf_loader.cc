@@ -77,7 +77,8 @@ uint32_t AppendPrefabNode(
   cgltf_node const* node,
   uint32_t parent_index,
   std::vector<uint32_t> const& mesh_remap,
-  assets::Prefab& prefab
+  assets::Prefab& prefab,
+  bool const load_lights
 ) {
   if (node->has_mesh_gpu_instancing) {
     LOGW("[GLTF] GPU instancing not supported.");
@@ -106,7 +107,7 @@ uint32_t AppendPrefabNode(
       }
     }
   }
-  if (node->light) {
+  if (load_lights && node->light) {
     pn.light_index = static_cast<uint32_t>(cgltf_light_index(data, node->light));
   }
   ReadNodeTransform(*node, pn.transform);
@@ -117,7 +118,7 @@ uint32_t AppendPrefabNode(
   uint32_t const index = static_cast<uint32_t>(prefab.nodes.size());
   prefab.nodes.push_back(std::move(pn));
   for (cgltf_size i = 0; i < node->children_count; ++i) {
-    AppendPrefabNode(data, node->children[i], index, mesh_remap, prefab);
+    AppendPrefabNode(data, node->children[i], index, mesh_remap, prefab, load_lights);
   }
   return index;
 }
@@ -309,8 +310,8 @@ void ExtractMaterials(
 [[nodiscard]]
 std::vector<uint32_t> ExtractMeshes(
   cgltf_data const* data,
-  uint32_t default_material,
   assets::LoadOptions const& opts,
+  uint32_t default_material,
   std::vector<assets::Mesh>& meshes
 ) {
   bool const restructure = !opts.keep_raw_attributes;
@@ -575,6 +576,7 @@ void ExtractAnimations(
 [[nodiscard]]
 std::shared_ptr<assets::Prefab> ExtractPrefab(
   cgltf_data const* data,
+  assets::LoadOptions const& opt,
   std::vector<uint32_t> const& mesh_remap,
   std::vector<assets::Skeleton>&& skeletons
 ) {
@@ -582,33 +584,40 @@ std::shared_ptr<assets::Prefab> ExtractPrefab(
 
   prefab->nodes.reserve(data->nodes_count);
   prefab->skeletons = std::move(skeletons);
-
-  prefab->lights.reserve(data->lights_count);
-  for (cgltf_size i = 0; i < data->lights_count; ++i) {
-    prefab->lights.push_back(ConvertLight(data->lights[i]));
+  if (auto const nlights = data->lights_count; nlights > 0) {
+    prefab->lights.reserve(nlights);
+    for (cgltf_size i = 0; i < nlights; ++i) {
+      prefab->lights.push_back(ConvertLight(data->lights[i]));
+    }
   }
 
-  if (data->scenes_count > 0) {
+  if (data->scenes_count > 0) [[likely]]
+  {
     prefab->scenes.resize(data->scenes_count);
     for (cgltf_size s = 0; s < data->scenes_count; ++s) {
-      cgltf_scene const& gl_scene = data->scenes[s];
+      auto const& gl_scene = data->scenes[s];
+      auto &scene = prefab->scenes[s];
       for (cgltf_size i = 0; i < gl_scene.nodes_count; ++i) {
-        prefab->scenes[s].push_back(AppendPrefabNode(
-          data, gl_scene.nodes[i], kInvalidIndexU32, mesh_remap, *prefab
+        auto const& node = gl_scene.nodes[i];
+        scene.push_back(AppendPrefabNode(
+          data, node, kInvalidIndexU32, mesh_remap, *prefab, opt.load_lights
         ));
       }
     }
     prefab->default_scene = data->scene
       ? static_cast<uint32_t>(cgltf_scene_index(data, data->scene))
       : 0u;
-  } else {
+  }
+  else
+  {
     // Legal glTF without scenes: every root node forms the only scene.
     LOGW("[GLTF] file contains no scene, using all root nodes.");
     auto& roots = prefab->scenes.emplace_back();
     for (cgltf_size i = 0; i < data->nodes_count; ++i) {
-      if (data->nodes[i].parent == nullptr) {
+      auto const& node = data->nodes[i];
+      if (node.parent == nullptr) {
         roots.push_back(AppendPrefabNode(
-          data, &data->nodes[i], kInvalidIndexU32, mesh_remap, *prefab
+          data, &node, kInvalidIndexU32, mesh_remap, *prefab, opt.load_lights
         ));
       }
     }
