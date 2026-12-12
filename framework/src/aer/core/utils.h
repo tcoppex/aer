@@ -78,6 +78,8 @@ std::vector<std::byte> ToBytes(const T& value) {
 
 // char* ReadBinaryFile(const char* filename, size_t* filesize);
 
+std::string ExtractDirname(std::string_view filename);
+
 std::string ExtractBasename(std::string_view filename, bool keepExtension = false);
 
 std::string ExtractExtension(std::string_view filename);

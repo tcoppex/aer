@@ -37,6 +37,14 @@ namespace utils {
 
 // ----------------------------------------------------------------------------
 
+std::string ExtractDirname(std::string_view filename) {
+  auto const slash = filename.find_last_of("/\\");
+  std::string full_path = (slash == std::string_view::npos)
+    ? ""
+    : std::string(filename.substr(0, slash + 1));
+  return full_path;
+}
+
 std::string ExtractBasename(std::string_view filename, bool keepExtension) {
   size_t start = filename.find_last_of("/\\");
   start = (start == std::string_view::npos) ? 0 : start + 1;
