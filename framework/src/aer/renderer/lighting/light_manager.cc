@@ -12,19 +12,23 @@
 namespace {
 
 using lighting_shader_interop::LightData;
-using lighting_shader_interop::LightingData;
-using ecs::component::Light;
-using LightType = ecs::component::Light::Type;
-
 static_assert(sizeof(LightData) == 64u, "LightData must match the shader layout.");
+
+using lighting_shader_interop::LightingData;
 static_assert(sizeof(LightingData) == 40u, "LightingData must match the shader layout.");
+
+using LightType = assets::LightType;
 static_assert(static_cast<uint32_t>(LightType::Directional) == LIGHT_TYPE_DIRECTIONAL);
 static_assert(static_cast<uint32_t>(LightType::Point)       == LIGHT_TYPE_POINT);
 static_assert(static_cast<uint32_t>(LightType::Spot)        == LIGHT_TYPE_SPOT);
 
+using ecs::component::Light; //
+
 // Illuminance below which a light is considered to have no influence, used to
 // derive the range of lights that do not specify one.
 constexpr float kAutoRangeCutoff = 0.01f;
+
+// ----------------------------------------------------------------------------
 
 LightData ToShaderLight(Light const& light, mat4 const& world) {
   float const i = light.intensity;

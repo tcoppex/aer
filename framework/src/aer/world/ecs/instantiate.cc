@@ -6,6 +6,7 @@
 #include "aer/core/common.h"
 #include "aer/assets/prefab.h"
 #include "aer/world/ecs/scene_components.h"
+#include "aer/world/ecs/light_components.h"
 #include "aer/world/animation/system/animation_components.h"
 
 namespace ecs {
@@ -116,6 +117,11 @@ bool InstantiateInto(
       if (!node.morph_weights.empty()) {
         reg.emplace<MorphWeights>(e, MorphWeights{node.morph_weights});
       }
+    }
+
+    if (node.light_index < prefab.lights.size()) {
+      auto const& prefab_light = prefab.lights[node.light_index];
+      reg.emplace<component::Light>(e, component::Light(prefab_light));
     }
   }
 
