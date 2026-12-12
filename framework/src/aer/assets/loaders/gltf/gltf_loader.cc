@@ -16,8 +16,6 @@ assets::Sampler ExtractSampler(cgltf_sampler const* s) {
   return s ? ConvertSampler(*s): assets::Sampler{};
 }
 
-// ---------------------------------
-
 assets::MaterialModel GetMaterialModel(cgltf_material const& mat) {
   if (mat.unlit) {
     return assets::MaterialModel::Unlit;
@@ -38,8 +36,6 @@ assets::MaterialStates GetMaterialStates(cgltf_material const& mat) {
   };
 }
 
-// ---------------------------------
-
 void ReadNodeTransform(cgltf_node const& node, Transform& t) {
   if (node.has_matrix) {
     auto const& m = reinterpret_cast<mat4 const&>(node.matrix);
@@ -51,7 +47,31 @@ void ReadNodeTransform(cgltf_node const& node, Transform& t) {
   }
 }
 
-// Appends `node` and its subtree (parents first). Returns the node's prefab index.
+assets::Light ConvertLight(cgltf_light const& gl) {
+  using Type = assets::LightType;
+
+  assets::Light light{};
+  switch (gl.type) {
+    case cgltf_light_type_directional: light.type = Type::Directional; break;
+    case cgltf_light_type_spot:        light.type = Type::Spot;        break;
+    case cgltf_light_type_point:       light.type = Type::Point;       break;
+    default:
+      LOGW("[GLTF] light \"{}\" has an invalid type, using a point light.",
+           gl.name ? gl.name : "");
+    break;
+  }
+
+  light.color     = vec3(gl.color[0], gl.color[1], gl.color[2]);
+  light.intensity = std::max(gl.intensity, 0.0f);
+  light.range     = std::max(gl.range, 0.0f);
+
+  if (light.type == Type::Spot) {
+    light.outer_cone = std::clamp(gl.spot_outer_cone_angle, 1e-3f, 0.5f * lina::kPi);
+    light.inner_cone = std::clamp(gl.spot_inner_cone_angle, 0.0f, light.outer_cone - 1e-3f);
+  }
+  return light;
+}
+
 uint32_t AppendPrefabNode(
   cgltf_data const* data,
   cgltf_node const* node,
@@ -59,42 +79,43 @@ uint32_t AppendPrefabNode(
   std::vector<uint32_t> const& mesh_remap,
   assets::Prefab& prefab
 ) {
-  uint32_t const index = static_cast<uint32_t>(prefab.nodes.size());
-
-  assets::PrefabNode pn{};
-  pn.parent_index = parent_index;
-  pn.source_node = static_cast<uint32_t>(cgltf_node_index(data, node));
-  if (node->name) {
-    pn.name = node->name;
+  if (node->has_mesh_gpu_instancing) {
+    LOGW("[GLTF] GPU instancing not supported.");
   }
-  ReadNodeTransform(*node, pn.transform);
+
+  assets::PrefabNode pn{
+    .source_node  = static_cast<uint32_t>(cgltf_node_index(data, node)),
+    .parent_index = parent_index,
+  };
 
   if (node->mesh) {
-    pn.mesh_index = mesh_remap[cgltf_mesh_index(data, node->mesh)];  // invalid if skipped
+    pn.mesh_index = mesh_remap[cgltf_mesh_index(data, node->mesh)];
     if (node->skin) {
-      // (skeletons follow the glTF skins order)
       pn.skin_index = static_cast<uint32_t>(cgltf_skin_index(data, node->skin));
     }
     // Morph target weights
-    cgltf_mesh const& gl_mesh = *node->mesh;
-    size_t const target_count = (gl_mesh.primitives_count > 0u)
-                              ? gl_mesh.primitives[0].targets_count : 0u;
+    auto const& gl_mesh = *node->mesh;
+    auto const target_count = (gl_mesh.primitives_count > 0u)
+      ? gl_mesh.primitives[0].targets_count : 0u;
     if (target_count > 0u && pn.mesh_index != kInvalidIndexU32) {
       pn.morph_weights.assign(target_count, 0.0f);
-      cgltf_float const* src = node->weights_count ? node->weights : gl_mesh.weights;
-      size_t const n = node->weights_count ? node->weights_count : gl_mesh.weights_count;
+      auto const* src = node->weights_count ? node->weights : gl_mesh.weights;
+      auto const n = node->weights_count ? node->weights_count : gl_mesh.weights_count;
       for (size_t i = 0; i < std::min(n, target_count); ++i) {
         pn.morph_weights[i] = src[i];
       }
     }
   }
-  if (node->has_mesh_gpu_instancing) {
-    LOGW("[GLTF] GPU instancing not supported.");
+  if (node->light) {
+    pn.light_index = static_cast<uint32_t>(cgltf_light_index(data, node->light));
+  }
+  ReadNodeTransform(*node, pn.transform);
+  if (node->name) {
+    pn.name = node->name;
   }
 
-  // Push BEFORE recursing, and keep no reference into `nodes` across the calls.
+  uint32_t const index = static_cast<uint32_t>(prefab.nodes.size());
   prefab.nodes.push_back(std::move(pn));
-
   for (cgltf_size i = 0; i < node->children_count; ++i) {
     AppendPrefabNode(data, node->children[i], index, mesh_remap, prefab);
   }
@@ -558,8 +579,14 @@ std::shared_ptr<assets::Prefab> ExtractPrefab(
   std::vector<assets::Skeleton>&& skeletons
 ) {
   auto prefab = std::make_shared<assets::Prefab>();
+
   prefab->nodes.reserve(data->nodes_count);
   prefab->skeletons = std::move(skeletons);
+
+  prefab->lights.reserve(data->lights_count);
+  for (cgltf_size i = 0; i < data->lights_count; ++i) {
+    prefab->lights.push_back(ConvertLight(data->lights[i]));
+  }
 
   if (data->scenes_count > 0) {
     prefab->scenes.resize(data->scenes_count);

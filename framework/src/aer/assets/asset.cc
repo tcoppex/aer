@@ -112,6 +112,7 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
   std::cout << "│ Meshes     │ " << A.meshes.size()     << std::endl;
   std::cout << "│ Skeletons  │ " << A.prefab->skeletons.size() << std::endl;
   std::cout << "│ Clips      │ " << clip_count << std::endl;
+  std::cout << "│ Lights     │ " << A.prefab->lights.size() << std::endl;
   std::cout << "│ Nodes      │ " << A.prefab->nodes.size()  << std::endl;
   std::cout << "│ Scenes     │ " << A.prefab->scenes.size() << std::endl;
   std::cerr << "└────────────┴─────" << std::endl;
