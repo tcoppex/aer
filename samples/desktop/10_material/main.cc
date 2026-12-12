@@ -118,7 +118,7 @@ class SampleApp final : public Application {
   void update(float const /*dt*/) {
     auto const& E = Events::Get();
     for (auto const& fn : E.droppedFilenames()) {
-      if (fn.ends_with(".glb")) {
+      if (fn.ends_with(".glb") || fn.ends_with(".gltf")) {
         mat4 placement = lina::identity;
         placement[3] = vec4(next_x_, 0.0f, 0.0f, 1.0f);
         model_ = assets_.loadAsync(fn, entt::null, placement, {},
