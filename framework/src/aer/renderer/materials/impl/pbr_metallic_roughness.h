@@ -1,7 +1,7 @@
-#ifndef AER_RENDERER_FX_MATERIAL_IMPL_PBR_METALLIC_ROUGHNESS_H_
-#define AER_RENDERER_FX_MATERIAL_IMPL_PBR_METALLIC_ROUGHNESS_H_
+#ifndef AER_RENDERER_MATERIALS_IMPL_PBR_METALLIC_ROUGHNESS_H_
+#define AER_RENDERER_MATERIALS_IMPL_PBR_METALLIC_ROUGHNESS_H_
 
-#include "aer/renderer/fx/material/material_fx.h"
+#include "aer/renderer/materials/material_fx.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -78,4 +78,4 @@ class PBRMetallicRoughnessFx final : public TMaterialFx<PBRMetallicRoughnessMate
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_FX_MATERIAL_IMPL_PBR_METALLIC_ROUGHNESS_H_
+#endif // AER_RENDERER_MATERIALS_IMPL_PBR_METALLIC_ROUGHNESS_H_

@@ -11,7 +11,7 @@
 #include "aer/core/geometry/geometry.h"
 #include "aer/assets/types/image_data.h"
 #include "aer/renderer/resources/device_asset.h"
-#include "aer/renderer/fx/material/material_fx_registry.h"
+#include "aer/renderer/materials/material_fx_registry.h"
 
 class RenderContext;
 

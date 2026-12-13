@@ -1,10 +1,10 @@
 #include <algorithm>
 
-#include "aer/renderer/fx/material/material_fx_registry.h"
+#include "aer/renderer/materials/material_fx_registry.h"
 
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/fx/material/impl/pbr_metallic_roughness.h" //
-#include "aer/renderer/fx/material/impl/unlit.h" //
+#include "aer/renderer/materials/impl/pbr_metallic_roughness.h" //
+#include "aer/renderer/materials/impl/unlit.h" //
 
 /* -------------------------------------------------------------------------- */
 

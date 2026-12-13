@@ -1,7 +1,7 @@
-#ifndef AER_RENDERER_FX_MATERIAL_IMPL_UNLIT_FX_H_
-#define AER_RENDERER_FX_MATERIAL_IMPL_UNLIT_FX_H_
+#ifndef AER_RENDERER_MATERIALS_IMPL_UNLIT_FX_H_
+#define AER_RENDERER_MATERIALS_IMPL_UNLIT_FX_H_
 
-#include "aer/renderer/fx/material/material_fx.h"
+#include "aer/renderer/materials/material_fx.h"
 
 /* -------------------------------------------------------------------------- */
 
@@ -65,4 +65,4 @@ class UnlitMaterialFx final : public TMaterialFx<unlit_shader_interop::Material>
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_FX_MATERIAL_IMPL_UNLIT_FX_H_
+#endif // AER_RENDERER_MATERIALS_IMPL_UNLIT_FX_H_

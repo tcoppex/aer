@@ -17,7 +17,7 @@
 #include "aer/renderer/lighting/light_manager.h"
 #include "aer/renderer/resources/gpu_pool.h"
 #include "aer/renderer/resources/retired_buffers.h"
-#include "aer/renderer/fx/material/material_fx_registry.h"
+#include "aer/renderer/materials/material_fx_registry.h"
 
 #include "aer/shaders/vertex_layout.h" //
 
