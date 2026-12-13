@@ -18,8 +18,8 @@
 #include "aer/renderer/rt/ray_tracing_view.h"
 #include "aer/renderer/resources/gpu_pool.h"
 #include "aer/renderer/fx/material/material_fx_registry.h"
-#include "aer/renderer/fx/debug_draw.h"
-#include "aer/renderer/fx/skybox.h" //
+#include "aer/renderer/effects/debug_draw.h"
+#include "aer/renderer/effects/skybox.h"
 
 /* -------------------------------------------------------------------------- */
 

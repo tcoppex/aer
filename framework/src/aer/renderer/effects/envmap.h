@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_FX_ENVMAP_H_
-#define AER_RENDERER_FX_ENVMAP_H_
+#ifndef AER_RENDERER_EFFECTS_ENVMAP_H_
+#define AER_RENDERER_EFFECTS_ENVMAP_H_
 
 #include "aer/core/common.h"
 #include "aer/core/enum_array.h"
@@ -97,4 +97,4 @@ class Envmap {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_FX_ENVMAP_H_
+#endif // AER_RENDERER_EFFECTS_ENVMAP_H_

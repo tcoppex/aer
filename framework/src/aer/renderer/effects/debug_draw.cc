@@ -1,4 +1,4 @@
-#include "aer/renderer/fx/debug_draw.h"
+#include "aer/renderer/effects/debug_draw.h"
 
 #include <algorithm>
 
