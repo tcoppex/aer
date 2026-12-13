@@ -12,7 +12,7 @@
 #include "aer/world/ecs/hierarchy.h"
 
 #include "aer/renderer/scene/skinning.h"
-#include "aer/renderer/scene/scene_ray_tracing.h"
+#include "aer/renderer/scene/rt/ray_tracing_scene.h"
 #include "aer/renderer/scene/rt/ray_tracing_view.h"
 #include "aer/renderer/lighting/light_manager.h"
 #include "aer/renderer/resources/gpu_pool.h"
@@ -33,7 +33,7 @@ enum class RendererFlags : uint32_t;
 ///
 /// Per-frame drawing
 /// owns what depends on scene content (draw lists, transforms, frame data)
-/// allocated as ring buffers, and drives the Skinning & SceneRayTracing passes.
+/// allocated as ring buffers, and drives the Skinning & RayTracingScene passes.
 ///
 class SceneRenderer {
  private:
@@ -175,7 +175,7 @@ class SceneRenderer {
 
  private:
   bool raster_enabled_{true}; //
-  SceneRayTracing ray_tracing_{};
+  RayTracingScene ray_tracing_{};
 };
 
 /* -------------------------------------------------------------------------- */
