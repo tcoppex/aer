@@ -1,7 +1,7 @@
+#include "aer/renderer/scene/scene_renderer.h"
+
 #include <cstring>
 #include <algorithm>
-
-#include "aer/renderer/scene_renderer.h"
 
 #include "aer/core/camera/camera.h"
 #include "aer/gpu/command_encoder.h"

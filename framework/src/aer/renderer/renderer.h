@@ -14,8 +14,8 @@
 
 #include "aer/renderer/render_context.h"
 #include "aer/renderer/renderer_flags.h"
-#include "aer/renderer/scene_renderer.h"
-#include "aer/renderer/rt/ray_tracing_view.h"
+#include "aer/renderer/scene/scene_renderer.h"
+#include "aer/renderer/scene/rt/ray_tracing_view.h"
 #include "aer/renderer/resources/gpu_pool.h"
 #include "aer/renderer/materials/material_fx_registry.h"
 #include "aer/renderer/effects/debug_draw.h"

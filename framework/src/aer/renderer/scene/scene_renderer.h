@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_SCENE_RENDERER_H_
-#define AER_RENDERER_SCENE_RENDERER_H_
+#ifndef AER_RENDERER_SCENE_SCENE_RENDERER_H_
+#define AER_RENDERER_SCENE_SCENE_RENDERER_H_
 
 #include <map>
 #include <utility>
@@ -11,9 +11,9 @@
 #include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 
-#include "aer/renderer/skinning.h"
-#include "aer/renderer/scene_ray_tracing.h"
-#include "aer/renderer/rt/ray_tracing_view.h"
+#include "aer/renderer/scene/skinning.h"
+#include "aer/renderer/scene/scene_ray_tracing.h"
+#include "aer/renderer/scene/rt/ray_tracing_view.h"
 #include "aer/renderer/lighting/light_manager.h"
 #include "aer/renderer/resources/gpu_pool.h"
 #include "aer/renderer/resources/retired_buffers.h"
@@ -180,4 +180,4 @@ class SceneRenderer {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_SCENE_RENDERER_H_
+#endif // AER_RENDERER_SCENE_SCENE_RENDERER_H_

@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_SCENE_RAY_TRACING_H_
-#define AER_RENDERER_SCENE_RAY_TRACING_H_
+#ifndef AER_RENDERER_SCENE_SCENE_RAY_TRACING_H_
+#define AER_RENDERER_SCENE_SCENE_RAY_TRACING_H_
 
 #include <unordered_map>
 #include <vector>
@@ -8,7 +8,7 @@
 #include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/resources/device_asset.h"
-#include "aer/renderer/rt/ray_tracing_view.h"
+#include "aer/renderer/scene/rt/ray_tracing_view.h"
 
 #include "aer/shaders/vertex_layout.h" // for material_shader_interop::RTGeometryData
 
@@ -121,4 +121,4 @@ class SceneRayTracing {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_SCENE_RAY_TRACING_H_
+#endif // AER_RENDERER_SCENE_SCENE_RAY_TRACING_H_

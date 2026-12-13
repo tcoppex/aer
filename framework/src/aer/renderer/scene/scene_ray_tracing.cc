@@ -1,13 +1,13 @@
-#include "aer/renderer/scene_ray_tracing.h"
+#include "aer/renderer/scene/scene_ray_tracing.h"
 
 #include <algorithm>
 #include <cstring>
 
 #include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/skinning.h"
+#include "aer/renderer/scene/skinning.h"
 #include "aer/renderer/resources/gpu_pool.h"
-#include "aer/renderer/rt/blas_builder.h"
+#include "aer/renderer/scene/rt/blas_builder.h"
 
 #include "aer/world/animation/system/animation_components.h" //
 

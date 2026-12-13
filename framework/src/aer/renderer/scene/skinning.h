@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_SKINNING_H_
-#define AER_RENDERER_SKINNING_H_
+#ifndef AER_RENDERER_SCENE_SKINNING_H_
+#define AER_RENDERER_SCENE_SKINNING_H_
 
 #include <unordered_map>
 #include <vector>
@@ -133,4 +133,4 @@ class Skinning {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_SKINNING_H_
+#endif // AER_RENDERER_SCENE_SKINNING_H_

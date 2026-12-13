@@ -6,7 +6,7 @@
 #include "aer/assets/asset.h"
 #include "aer/renderer/resources/mesh_utils.h"
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/rt/blas_builder.h"
+#include "aer/renderer/scene/rt/blas_builder.h"
 #include "aer/renderer/materials/material_fx.h"
 
 #include "aer/shaders/vertex_layout.h"

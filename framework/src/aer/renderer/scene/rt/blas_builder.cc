@@ -1,4 +1,4 @@
-#include "aer/renderer/rt/blas_builder.h"
+#include "aer/renderer/scene/rt/blas_builder.h"
 
 #include <algorithm>
 #include <vector>
