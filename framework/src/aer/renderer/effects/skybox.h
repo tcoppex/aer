@@ -1,11 +1,11 @@
-#ifndef AER_RENDERER_FX_SKYBOX_H_
-#define AER_RENDERER_FX_SKYBOX_H_
+#ifndef AER_RENDERER_EFFECTS_SKYBOX_H_
+#define AER_RENDERER_EFFECTS_SKYBOX_H_
 
 #include "aer/core/common.h"
 
 #include "aer/core/geometry/geometry.h"
 #include "aer/renderer/pipeline.h"
-#include "aer/renderer/fx/envmap.h"
+#include "aer/renderer/effects/envmap.h"
 
 namespace shader_interop::skybox {
 #include "aer/shaders/skybox/interop.h" //
@@ -108,4 +108,4 @@ class Skybox {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_FX_SKYBOX_H_
+#endif // AER_RENDERER_EFFECTS_SKYBOX_H_

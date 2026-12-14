@@ -1,6 +1,6 @@
 /* -------------------------------------------------------------------------- */
 
-#include "aer/renderer/fx/skybox.h"
+#include "aer/renderer/effects/skybox.h"
 
 #include "aer/core/camera/camera.h"
 #include "aer/shaders/vertex_layout.h"

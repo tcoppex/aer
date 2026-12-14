@@ -13,15 +13,19 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <bit>
+#include <string>
 #include <string_view>
 #include <vector>
 #include <future>
 #include <functional>
-#include <bit>
 
 /* -------------------------------------------------------------------------- */
 
 namespace utils {
+
+std::string fmt_kib(uint64_t bytes, std::string_view unit = "KiB");
+std::string fmt_mib(uint64_t bytes, std::string_view unit = "MiB");
 
 // --- constexpr functions ---
 
@@ -37,7 +41,6 @@ constexpr uint32_t Log2_u32(uint32_t x) {
 constexpr uint32_t CountBits(uint32_t x) {
   return std::popcount(x);
 }
-
 
 constexpr uint32_t MipLevelCount(uint32_t width, uint32_t height) {
   return Log2_u32((width > height) ? width : height) + 1u;
@@ -77,6 +80,8 @@ std::vector<std::byte> ToBytes(const T& value) {
 // --- functions ---
 
 // char* ReadBinaryFile(const char* filename, size_t* filesize);
+
+std::string ExtractDirname(std::string_view filename);
 
 std::string ExtractBasename(std::string_view filename, bool keepExtension = false);
 

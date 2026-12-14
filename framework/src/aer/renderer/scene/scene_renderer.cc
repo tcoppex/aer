@@ -1,7 +1,7 @@
+#include "aer/renderer/scene/scene_renderer.h"
+
 #include <cstring>
 #include <algorithm>
-
-#include "aer/renderer/scene_renderer.h"
 
 #include "aer/core/camera/camera.h"
 #include "aer/gpu/command_encoder.h"
@@ -103,6 +103,8 @@ void SceneRenderer::update(
   LOG_CHECK(frame_sbo_.valid());
   LOG_CHECK(transforms_sbo_.valid());
 
+  pool_generation_ = pool_ptr_->generation();
+
   skinning_.build(scene, raster_enabled_ || ray_tracing_.enabled());
   buildDrawLists(scene, camera);
   light_manager_.update(scene);
@@ -144,14 +146,14 @@ void SceneRenderer::upload(uint32_t frame_index) {
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::render(RenderPassEncoder const& pass) {
-  if (!pool_ptr_ || frame_data_current_address_ == 0u) {
+  if (!pool_ptr_ || frame_data_current_address_ == 0u || poolChanged()) {
     return;
   }
   auto const& vertex_buffer = pool_ptr_->vertex_buffer();
   auto const& index_buffer  = pool_ptr_->index_buffer();
 
   // Skinned submeshes read the current slice of the skinned buffer.
-  bool const skinned_ready = skinning_.ready();
+  bool const skin_ready = skinning_.ready();
   VkDeviceSize const skinned_slice = skinning_.slice_offset();
   uint32_t instance_index = 0u;
 
@@ -183,9 +185,11 @@ void SceneRenderer::render(RenderPassEncoder const& pass) {
         pass.setCullMode(mat->double_sided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
 
         auto const& desc = item.submesh->draw_descriptor;
-        if (skinned_ready && item.skinned_offset != kInvalidIndexU64) {
+        if (skin_ready && item.skinned_offset != kInvalidIndexU64) [[unlikely]] {
           auto vertex_base = skinned_slice + item.skinned_offset;
-          pass.bindAndDraw(desc, skinning_.buffer(), index_buffer, vertex_base);
+          pass.bindAndDraw(
+            desc, skinning_.buffer(), index_buffer, vertex_base, desc.instanceCount
+          );
         } else {
           pass.bindAndDraw(desc, vertex_buffer, index_buffer);
         }
@@ -266,6 +270,9 @@ void SceneRenderer::uploadTransforms() {
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::computeSkinning(CommandEncoder const& cmd) {
+  if (poolChanged()) {
+    return;
+  }
   skinning_.compute(cmd, ray_tracing_.enabled());
 }
 
@@ -404,6 +411,9 @@ void SceneRenderer::writeFrameData() {
 // ----------------------------------------------------------------------------
 
 void SceneRenderer::recordAccelerationStructures(CommandEncoder const& cmd) {
+  if (poolChanged()) {
+    return;
+  }
   ray_tracing_.record(cmd, skinning_, ring_slot_);
 }
 

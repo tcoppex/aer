@@ -66,9 +66,13 @@ foreach(modelURL IN LISTS modelURLs)
 endforeach()
 
 # -----------------------------------------------------------------------------
-# Pointclouds
+# Heavy Asset
 # -----------------------------------------------------------------------------
 
+if (AER_DOWNLOAD_HEAVY_ASSETS)
+
+# Nvidia NvPro Samples - flowers pointcloud (.ply)
+# around 600Mb unzipped
 download_files(
   FILENAMES
     flowers_1.zip
@@ -78,5 +82,22 @@ download_files(
     "${PROJECT_ASSETS_DIR}/pointclouds"
   EXTRACT
 )
+
+# Intel - Emissive Candles
+# https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html
+# 3Gb zipped, 10Gb unzipped
+download_files(
+  FILENAMES
+    pkg_d_10k_candles.zip
+  URLS
+    "https://cdrdv2.intel.com/v1/dl/getContent/726676"
+  TARGET_DIR
+    "${PROJECT_ASSETS_DIR}/models"
+  EXTRACT
+)
+
+else()
+  message(WARNING "Large assets have *not* been downloaded (AER_DOWNLOAD_HEAVY_ASSETS OFF)")
+endif()
 
 # -----------------------------------------------------------------------------

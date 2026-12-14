@@ -1,4 +1,4 @@
-#include "aer/renderer/skinning.h"
+#include "aer/renderer/scene/skinning.h"
 
 #include <algorithm>
 #include <cstring>

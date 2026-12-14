@@ -402,14 +402,14 @@ VkGraphicsPipelineCreateInfo RenderContext::buildGraphicsPipelineCreateInfo(
       };
     }
 
-    data.dynamic_rendering_create_info = {
-      .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-      .pNext = nullptr,
-      .viewMask = viewMask,
-      .colorAttachmentCount = static_cast<uint32_t>(data.color_attachments.size()),
-      .pColorAttachmentFormats = data.color_attachments.data(),
-      .depthAttachmentFormat = depthFormat,
-      .stencilAttachmentFormat = stencilFormat,
+    data.rendering = {
+      .sType                    = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+      .pNext                    = nullptr,
+      .viewMask                 = viewMask,
+      .colorAttachmentCount     = static_cast<uint32_t>(data.color_attachments.size()),
+      .pColorAttachmentFormats  = data.color_attachments.data(),
+      .depthAttachmentFormat    = depthFormat,
+      .stencilAttachmentFormat  = stencilFormat,
     };
   }
 
@@ -438,13 +438,18 @@ VkGraphicsPipelineCreateInfo RenderContext::buildGraphicsPipelineCreateInfo(
   };
 
   /* Shader specializations */
-  data.specializations.resize(data.shader_stages.size());
-  data.shader_stages[0].pSpecializationInfo = data.specializations[0].info(
-    desc.vertex.specializationConstants
-  );
-  data.shader_stages[1].pSpecializationInfo = data.specializations[1].info(
-    desc.fragment.specializationConstants
-  );
+  {
+    auto& specializations = data.specializations;
+    auto& shader_stages   = data.shader_stages;
+
+    specializations.resize(shader_stages.size());
+    shader_stages[0].pSpecializationInfo = specializations[0].info(
+      desc.vertex.specializationConstants
+    );
+    shader_stages[1].pSpecializationInfo = specializations[1].info(
+      desc.fragment.specializationConstants
+    );
+  }
 
   /* Vertex Input */
   {
@@ -564,21 +569,21 @@ VkGraphicsPipelineCreateInfo RenderContext::buildGraphicsPipelineCreateInfo(
 
     // User defined states.
     data.dynamic_states.insert(
-      data.dynamic_states.end(), desc.dynamicStates.begin(), desc.dynamicStates.end()
+      data.dynamic_states.end(), desc.dynamicStates.cbegin(), desc.dynamicStates.cend()
     );
 
     // Remove dupplicates.
     std::set<VkDynamicState> s(data.dynamic_states.begin(), data.dynamic_states.end());
     data.dynamic_states.assign(s.begin(), s.end());
 
-    data.dynamic_state_create_info = {
+    data.dynamic = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
       .dynamicStateCount = static_cast<uint32_t>(data.dynamic_states.size()),
       .pDynamicStates = data.dynamic_states.data(),
     };
   }
 
-  auto graphics_pipeline_create_info = VkGraphicsPipelineCreateInfo{
+  auto create_info = VkGraphicsPipelineCreateInfo{
     .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
     .flags                = data.flags,
     .stageCount           = static_cast<uint32_t>(data.shader_stages.size()),
@@ -591,19 +596,20 @@ VkGraphicsPipelineCreateInfo RenderContext::buildGraphicsPipelineCreateInfo(
     .pMultisampleState    = &data.multisample,
     .pDepthStencilState   = &data.depth_stencil,
     .pColorBlendState     = &data.color_blend,
-    .pDynamicState        = &data.dynamic_state_create_info,
+    .pDynamicState        = &data.dynamic,
     .layout               = pipeline_layout,
-    .renderPass           = useDynamicRendering ? VK_NULL_HANDLE : desc.renderPass,
+    .renderPass           = desc.renderPass,
     .subpass              = 0u,
     .basePipelineHandle   = VK_NULL_HANDLE,
     .basePipelineIndex    = -1,
   };
 
-  if (useDynamicRendering) {
-    graphics_pipeline_create_info.pNext = &data.dynamic_rendering_create_info;
+  if (useDynamicRendering) [[likely]] {
+    create_info.pNext      = &data.rendering;
+    create_info.renderPass = VK_NULL_HANDLE;
   }
 
-  return graphics_pipeline_create_info;
+  return create_info;
 }
 
 // ----------------------------------------------------------------------------

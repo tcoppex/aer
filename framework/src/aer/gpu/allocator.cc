@@ -6,6 +6,9 @@
   }
 
 #include "aer/gpu/allocator.h"
+
+#include <algorithm>
+
 #include "aer/gpu/utils.h"
 #include "aer/core/utils.h"
 
@@ -34,6 +37,25 @@ void Allocator::init(VmaAllocatorCreateInfo alloc_create_info) {
 void Allocator::release() {
   clearStagingBuffers();
   vmaDestroyAllocator(handle_);
+}
+
+// ----------------------------------------------------------------------------
+
+VkDeviceSize Allocator::getDeviceLocalBudgetLeft() const {
+  VkPhysicalDeviceMemoryProperties const* props{};
+  vmaGetMemoryProperties(handle_, &props);
+
+  VmaBudget budgets[VK_MAX_MEMORY_HEAPS]{};
+  vmaGetHeapBudgets(handle_, budgets);
+
+  VkDeviceSize left{};
+  for (uint32_t i = 0; i < props->memoryHeapCount; ++i) {
+    if (props->memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) {
+      auto const& b = budgets[i];
+      left = std::max<VkDeviceSize>(left, (b.budget > b.usage) ? (b.budget - b.usage) : 0u);
+    }
+  }
+  return left;
 }
 
 // ----------------------------------------------------------------------------

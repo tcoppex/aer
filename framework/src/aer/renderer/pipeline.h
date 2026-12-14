@@ -90,25 +90,27 @@ using ShaderStageDescriptors = std::vector<ShaderStageDescriptor>;
 
 struct GraphicsPipelineCreateInfoData_t {
   VkPipelineCreateFlags flags{}; //
+
   std::vector<VkPipelineColorBlendAttachmentState> color_blend_attachments{};
 
-  std::vector<VkFormat> color_attachments{};
-  std::vector<VkPipelineShaderStageCreateInfo> shader_stages{};
-  std::vector<SpecializationConstant32_t> specializations{}; //
-  std::vector<VkVertexInputBindingDescription> vertex_bindings{};
-  std::vector<VkVertexInputAttributeDescription> vertex_attributes{};
-  std::vector<VkDynamicState> dynamic_states{};
+  std::vector<VkFormat>                           color_attachments{};
+  std::vector<VkPipelineShaderStageCreateInfo>    shader_stages{};
+  std::vector<SpecializationConstant32_t>         specializations{}; //
+  std::vector<VkVertexInputBindingDescription>    vertex_bindings{};
+  std::vector<VkVertexInputAttributeDescription>  vertex_attributes{};
+  std::vector<VkDynamicState>                     dynamic_states{};
 
-  VkPipelineRenderingCreateInfo dynamic_rendering_create_info{};
-  VkPipelineVertexInputStateCreateInfo vertex_input{};
-  VkPipelineInputAssemblyStateCreateInfo input_assembly{};
-  VkPipelineTessellationStateCreateInfo tessellation{};
-  VkPipelineViewportStateCreateInfo viewport{};
-  VkPipelineRasterizationStateCreateInfo rasterization{};
-  VkPipelineMultisampleStateCreateInfo multisample{};
-  VkPipelineDepthStencilStateCreateInfo depth_stencil{};
-  VkPipelineColorBlendStateCreateInfo color_blend{};
-  VkPipelineDynamicStateCreateInfo dynamic_state_create_info{};
+  VkPipelineRenderingCreateInfo                   rendering{};
+
+  VkPipelineVertexInputStateCreateInfo            vertex_input{};
+  VkPipelineInputAssemblyStateCreateInfo          input_assembly{};
+  VkPipelineTessellationStateCreateInfo           tessellation{};
+  VkPipelineViewportStateCreateInfo               viewport{};
+  VkPipelineRasterizationStateCreateInfo          rasterization{};
+  VkPipelineMultisampleStateCreateInfo            multisample{};
+  VkPipelineDepthStencilStateCreateInfo           depth_stencil{};
+  VkPipelineColorBlendStateCreateInfo             color_blend{};
+  VkPipelineDynamicStateCreateInfo                dynamic{};
 };
 
 // Descriptor structure to create GraphicsPipeline, à la WebGPU.

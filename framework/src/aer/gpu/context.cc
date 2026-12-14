@@ -361,7 +361,8 @@ CommandEncoder Context::createTransientCommandEncoder(
 // ----------------------------------------------------------------------------
 
 void Context::finishTransientCommandEncoder(
-  CommandEncoder const& encoder
+  CommandEncoder const& encoder,
+  uint64_t const timeout
 ) const {
   encoder.end();
 
@@ -387,7 +388,7 @@ void Context::finishTransientCommandEncoder(
 
   CHECK_VK( vkQueueSubmit2(queue(target_queue).handle, 1u, &submit_info_2, fence) );
 
-  CHECK_VK( vkWaitForFences(handle_, 1u, &fence, VK_TRUE, 600000000ULL) ); // UINT64_MAX
+  CHECK_VK( vkWaitForFences(handle_, 1u, &fence, VK_TRUE, timeout) );
   vkDestroyFence(handle_, fence, nullptr); // todo: use vkResetFences
 
   VkCommandBuffer command_buffers[] = { encoder.handle() };

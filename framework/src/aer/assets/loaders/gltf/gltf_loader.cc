@@ -8,6 +8,8 @@
 #include "aer/assets/loaders/gltf/extract_mesh.h"
 #include "aer/assets/loaders/gltf/extract_animation.h"
 
+#include "aer/platform/file_reader.h"
+
 /* -------------------------------------------------------------------------- */
 
 namespace {
@@ -15,8 +17,6 @@ namespace {
 assets::Sampler ExtractSampler(cgltf_sampler const* s) {
   return s ? ConvertSampler(*s): assets::Sampler{};
 }
-
-// ---------------------------------
 
 assets::MaterialModel GetMaterialModel(cgltf_material const& mat) {
   if (mat.unlit) {
@@ -38,8 +38,6 @@ assets::MaterialStates GetMaterialStates(cgltf_material const& mat) {
   };
 }
 
-// ---------------------------------
-
 void ReadNodeTransform(cgltf_node const& node, Transform& t) {
   if (node.has_matrix) {
     auto const& m = reinterpret_cast<mat4 const&>(node.matrix);
@@ -51,52 +49,78 @@ void ReadNodeTransform(cgltf_node const& node, Transform& t) {
   }
 }
 
-// Appends `node` and its subtree (parents first). Returns the node's prefab index.
+assets::Light ConvertLight(cgltf_light const& gl) {
+  using Type = assets::LightType;
+
+  assets::Light light{};
+  switch (gl.type) {
+    case cgltf_light_type_directional: light.type = Type::Directional; break;
+    case cgltf_light_type_spot:        light.type = Type::Spot;        break;
+    case cgltf_light_type_point:       light.type = Type::Point;       break;
+    default:
+      LOGW("[GLTF] light \"{}\" has an invalid type, using a point light.",
+           gl.name ? gl.name : "");
+    break;
+  }
+
+  light.color     = vec3(gl.color[0], gl.color[1], gl.color[2]);
+  light.intensity = std::max(gl.intensity, 0.0f);
+  light.range     = std::max(gl.range, 0.0f);
+
+  if (light.type == Type::Spot) {
+    light.outer_cone = std::clamp(gl.spot_outer_cone_angle, 1e-3f, 0.5f * lina::kPi);
+    light.inner_cone = std::clamp(gl.spot_inner_cone_angle, 0.0f, light.outer_cone - 1e-3f);
+  }
+  return light;
+}
+
 uint32_t AppendPrefabNode(
   cgltf_data const* data,
   cgltf_node const* node,
   uint32_t parent_index,
   std::vector<uint32_t> const& mesh_remap,
-  assets::Prefab& prefab
+  assets::Prefab& prefab,
+  bool const load_lights
 ) {
-  uint32_t const index = static_cast<uint32_t>(prefab.nodes.size());
-
-  assets::PrefabNode pn{};
-  pn.parent_index = parent_index;
-  pn.source_node = static_cast<uint32_t>(cgltf_node_index(data, node));
-  if (node->name) {
-    pn.name = node->name;
+  if (node->has_mesh_gpu_instancing) {
+    LOGW("[GLTF] GPU instancing not supported.");
   }
-  ReadNodeTransform(*node, pn.transform);
+
+  assets::PrefabNode pn{
+    .source_node  = static_cast<uint32_t>(cgltf_node_index(data, node)),
+    .parent_index = parent_index,
+  };
 
   if (node->mesh) {
-    pn.mesh_index = mesh_remap[cgltf_mesh_index(data, node->mesh)];  // invalid if skipped
+    pn.mesh_index = mesh_remap[cgltf_mesh_index(data, node->mesh)];
     if (node->skin) {
-      // (skeletons follow the glTF skins order)
       pn.skin_index = static_cast<uint32_t>(cgltf_skin_index(data, node->skin));
     }
     // Morph target weights
-    cgltf_mesh const& gl_mesh = *node->mesh;
-    size_t const target_count = (gl_mesh.primitives_count > 0u)
-                              ? gl_mesh.primitives[0].targets_count : 0u;
+    auto const& gl_mesh = *node->mesh;
+    auto const target_count = (gl_mesh.primitives_count > 0u)
+      ? gl_mesh.primitives[0].targets_count : 0u;
     if (target_count > 0u && pn.mesh_index != kInvalidIndexU32) {
       pn.morph_weights.assign(target_count, 0.0f);
-      cgltf_float const* src = node->weights_count ? node->weights : gl_mesh.weights;
-      size_t const n = node->weights_count ? node->weights_count : gl_mesh.weights_count;
+      auto const* src = node->weights_count ? node->weights : gl_mesh.weights;
+      auto const n = node->weights_count ? node->weights_count : gl_mesh.weights_count;
       for (size_t i = 0; i < std::min(n, target_count); ++i) {
         pn.morph_weights[i] = src[i];
       }
     }
   }
-  if (node->has_mesh_gpu_instancing) {
-    LOGW("[GLTF] GPU instancing not supported.");
+  if (load_lights && node->light) {
+    pn.light_index = static_cast<uint32_t>(cgltf_light_index(data, node->light));
+  }
+  ReadNodeTransform(*node, pn.transform);
+  if (node->name) {
+    pn.name = node->name;
   }
 
-  // Push BEFORE recursing, and keep no reference into `nodes` across the calls.
+  uint32_t const index = static_cast<uint32_t>(prefab.nodes.size());
   prefab.nodes.push_back(std::move(pn));
-
   for (cgltf_size i = 0; i < node->children_count; ++i) {
-    AppendPrefabNode(data, node->children[i], index, mesh_remap, prefab);
+    AppendPrefabNode(data, node->children[i], index, mesh_remap, prefab, load_lights);
   }
   return index;
 }
@@ -109,6 +133,7 @@ namespace internal::gltf_loader {
 
 void ExtractImages(
   cgltf_data const* data,
+  std::string_view gltf_path,
   std::vector<assets::ImageData>& images
 ) {
   // One ImageData per glTF image, so image index == glTF index.
@@ -130,38 +155,57 @@ void ExtractImages(
 
     if (uri && uri[0] != '\0')
     {
-      // > Data is encoded inside the URI (not externally).
-
       std::string_view uri_view(uri);
-      if (!uri_view.starts_with("data:")) {
-        LOGW("[GLTF] image {} has external URI (unsupported): {}", uint32_t(i), uri);
-        continue;
-      }
 
-      auto const comma = uri_view.find(',');
-      if ( (comma == std::string_view::npos)
-        || !uri_view.substr(0, comma).ends_with(";base64")) {
-        LOGW("[GLTF] image {} has invalid data URI.", uint32_t(i));
-        continue;
-      }
+      if (uri_view.starts_with("data:")) [[likely]]
+      {
+        // > Data is encoded inside the URI (not externally).
 
-      auto const payload = uri_view.substr(comma + 1);
-      cgltf_size const suffix_size = payload.ends_with("==") ? 2 : payload.ends_with("=") ? 1 : 0;
-      cgltf_size const decoded_size = (payload.size() / 4) * 3 - suffix_size;
+        auto const comma = uri_view.find(',');
+        if ( (comma == std::string_view::npos)
+          || !uri_view.substr(0, comma).ends_with(";base64")) {
+          LOGW("[GLTF] image {} has invalid data URI.", uint32_t(i));
+          continue;
+        }
 
-      cgltf_options options{};
-      void* decoded = nullptr;
-      auto res = cgltf_load_buffer_base64(&options, decoded_size, payload.data(), &decoded);
-      if (res != cgltf_result_success) {
-        LOGW("[GLTF] image {} failed to decode data URI.", uint32_t(i));
-        continue;
+        auto const payload = uri_view.substr(comma + 1);
+        cgltf_size const suffix_size = payload.ends_with("==") ? 2 : payload.ends_with("=") ? 1 : 0;
+        cgltf_size const decoded_size = (payload.size() / 4) * 3 - suffix_size;
+
+        cgltf_options options{};
+        void* decoded = nullptr;
+        auto res = cgltf_load_buffer_base64(&options, decoded_size, payload.data(), &decoded);
+        if (res != cgltf_result_success) {
+          LOGW("[GLTF] image {} failed to decode data URI.", uint32_t(i));
+          continue;
+        }
+        std::vector<uint8_t> bytes(
+          static_cast<uint8_t const*>(decoded),
+          static_cast<uint8_t const*>(decoded) + decoded_size
+        );
+        image.asyncLoad(std::move(bytes));
+        free(decoded);
       }
-      std::vector<uint8_t> bytes(
-        static_cast<uint8_t const*>(decoded),
-        static_cast<uint8_t const*>(decoded) + decoded_size
-      );
-      image.asyncLoad(std::move(bytes));
-      free(decoded);
+      else
+      {
+        // > External file, URI path is relative to the glTF directory.
+
+        std::string decoded_uri(uri);
+        cgltf_decode_uri(decoded_uri.data());
+        decoded_uri.resize(std::strlen(decoded_uri.c_str()));
+
+        auto const full_path = gltf_path.empty()
+          ? decoded_uri : std::string(gltf_path) + decoded_uri;
+
+        FileReader file{};
+        if (!file.read(full_path)) {
+          LOGW("[GLTF] image {} failed to read external file: {}", uint32_t(i), full_path);
+          continue;
+        }
+
+        std::vector<uint8_t> bytes(file.buffer.begin(), file.buffer.end());
+        image.asyncLoad(std::move(bytes));
+      }
     }
     else if (auto const* bytes = view ? cgltf_buffer_view_data(view) : nullptr)
     {
@@ -288,8 +332,8 @@ void ExtractMaterials(
 [[nodiscard]]
 std::vector<uint32_t> ExtractMeshes(
   cgltf_data const* data,
-  uint32_t default_material,
   assets::LoadOptions const& opts,
+  uint32_t default_material,
   std::vector<assets::Mesh>& meshes
 ) {
   bool const restructure = !opts.keep_raw_attributes;
@@ -554,34 +598,48 @@ void ExtractAnimations(
 [[nodiscard]]
 std::shared_ptr<assets::Prefab> ExtractPrefab(
   cgltf_data const* data,
+  assets::LoadOptions const& opt,
   std::vector<uint32_t> const& mesh_remap,
   std::vector<assets::Skeleton>&& skeletons
 ) {
   auto prefab = std::make_shared<assets::Prefab>();
+
   prefab->nodes.reserve(data->nodes_count);
   prefab->skeletons = std::move(skeletons);
+  if (auto const nlights = data->lights_count; nlights > 0) {
+    prefab->lights.reserve(nlights);
+    for (cgltf_size i = 0; i < nlights; ++i) {
+      prefab->lights.push_back(ConvertLight(data->lights[i]));
+    }
+  }
 
-  if (data->scenes_count > 0) {
+  if (data->scenes_count > 0) [[likely]]
+  {
     prefab->scenes.resize(data->scenes_count);
     for (cgltf_size s = 0; s < data->scenes_count; ++s) {
-      cgltf_scene const& gl_scene = data->scenes[s];
+      auto const& gl_scene = data->scenes[s];
+      auto &scene = prefab->scenes[s];
       for (cgltf_size i = 0; i < gl_scene.nodes_count; ++i) {
-        prefab->scenes[s].push_back(AppendPrefabNode(
-          data, gl_scene.nodes[i], kInvalidIndexU32, mesh_remap, *prefab
+        auto const& node = gl_scene.nodes[i];
+        scene.push_back(AppendPrefabNode(
+          data, node, kInvalidIndexU32, mesh_remap, *prefab, opt.load_lights
         ));
       }
     }
     prefab->default_scene = data->scene
       ? static_cast<uint32_t>(cgltf_scene_index(data, data->scene))
       : 0u;
-  } else {
+  }
+  else
+  {
     // Legal glTF without scenes: every root node forms the only scene.
     LOGW("[GLTF] file contains no scene, using all root nodes.");
     auto& roots = prefab->scenes.emplace_back();
     for (cgltf_size i = 0; i < data->nodes_count; ++i) {
-      if (data->nodes[i].parent == nullptr) {
+      auto const& node = data->nodes[i];
+      if (node.parent == nullptr) {
         roots.push_back(AppendPrefabNode(
-          data, &data->nodes[i], kInvalidIndexU32, mesh_remap, *prefab
+          data, &node, kInvalidIndexU32, mesh_remap, *prefab, opt.load_lights
         ));
       }
     }

@@ -1,13 +1,13 @@
-#include "aer/renderer/scene_ray_tracing.h"
+#include "aer/renderer/scene/rt/ray_tracing_scene.h"
 
 #include <algorithm>
 #include <cstring>
 
 #include "aer/gpu/command_encoder.h"
 #include "aer/renderer/render_context.h"
-#include "aer/renderer/skinning.h"
+#include "aer/renderer/scene/skinning.h"
 #include "aer/renderer/resources/gpu_pool.h"
-#include "aer/renderer/rt/blas_builder.h"
+#include "aer/renderer/scene/rt/blas_builder.h"
 
 #include "aer/world/animation/system/animation_components.h" //
 
@@ -28,7 +28,7 @@ void ToVkTransformMatrix(mat4 const& m, VkTransformMatrixKHR& out) {
 
 /* -------------------------------------------------------------------------- */
 
-void SceneRayTracing::setup(
+void RayTracingScene::setup(
   RenderContext const& ctx,
   GpuPool& pool,
   uint32_t frames_in_flight
@@ -40,7 +40,7 @@ void SceneRayTracing::setup(
 
 // ----------------------------------------------------------------------------
 
-void SceneRayTracing::release() {
+void RayTracingScene::release() {
   if (context_ptr_ == nullptr) {
     return;
   }
@@ -50,7 +50,7 @@ void SceneRayTracing::release() {
 
 // ----------------------------------------------------------------------------
 
-void SceneRayTracing::set_enabled(bool enabled) {
+void RayTracingScene::set_enabled(bool enabled) {
   enabled_ = enabled;
   if (!enabled) {
     instances_.clear();
@@ -65,7 +65,7 @@ void SceneRayTracing::set_enabled(bool enabled) {
 
 // ----------------------------------------------------------------------------
 
-void SceneRayTracing::collect(ecs::Hierarchy& scene, Skinning const& skinning) {
+void RayTracingScene::collect(ecs::Hierarchy& scene, Skinning const& skinning) {
   if (!enabled_) {
     return;
   }
@@ -160,7 +160,7 @@ void SceneRayTracing::collect(ecs::Hierarchy& scene, Skinning const& skinning) {
 
 // ----------------------------------------------------------------------------
 
-void SceneRayTracing::record(
+void RayTracingScene::record(
   CommandEncoder const& cmd,
   Skinning const& skinning,
   uint32_t ring_slot
@@ -179,7 +179,7 @@ void SceneRayTracing::record(
     return;
   }
   if (!ensureFrame(f)) {
-    LOGE("SceneRayTracing: failed to allocate ray tracing resources.");
+    LOGE("RayTracingScene: failed to allocate ray tracing resources.");
     return;
   }
 
@@ -248,7 +248,7 @@ void SceneRayTracing::record(
 
 // ----------------------------------------------------------------------------
 
-RayTracingView SceneRayTracing::view(
+RayTracingView RayTracingScene::view(
   uint32_t ring_slot,
   VkDeviceAddress frame_data_address
 ) const {
@@ -271,7 +271,7 @@ RayTracingView SceneRayTracing::view(
 
 // ----------------------------------------------------------------------------
 
-void SceneRayTracing::releaseFrames() {
+void RayTracingScene::releaseFrames() {
   for (auto& f : frames_) {
     accel::Destroy(*context_ptr_, f.tlas);
     for (auto& [_, s] : f.dynamic.blas) {
@@ -294,7 +294,7 @@ void SceneRayTracing::releaseFrames() {
 
 // ----------------------------------------------------------------------------
 
-bool SceneRayTracing::ensureFrame(Frame& f) {
+bool RayTracingScene::ensureFrame(Frame& f) {
   auto grow = [](size_t needed, uint32_t current) {
     uint32_t capacity = std::max(current, 64u);
     while (capacity < needed) {
@@ -316,7 +316,7 @@ bool SceneRayTracing::ensureFrame(Frame& f) {
   if (geometry_capacity != f.geometry_capacity) {
     destroy(f.geometry_table);
     f.geometry_table = context_ptr_->createBuffer(
-      "SceneRayTracing::GeometryTable",
+      "RayTracingScene::GeometryTable",
       geometry_capacity * sizeof(material_shader_interop::RTGeometryData),
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
       | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
@@ -340,7 +340,7 @@ bool SceneRayTracing::ensureFrame(Frame& f) {
     f.instance_capacity = 0u;
 
     f.instances = context_ptr_->createBuffer(
-      "SceneRayTracing::Instances",
+      "RayTracingScene::Instances",
       instance_capacity * sizeof(VkAccelerationStructureInstanceKHR),
         VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR
       | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
@@ -385,14 +385,14 @@ bool SceneRayTracing::ensureFrame(Frame& f) {
 
     f.tlas.build_sizes_info = sizes;
     f.tlas.buffer = context_ptr_->createBuffer(
-      "SceneRayTracing::TLAS",
+      "RayTracingScene::TLAS",
       sizes.accelerationStructureSize,
         VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR
       | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
       VMA_MEMORY_USAGE_GPU_ONLY
     );
     f.tlas_scratch = context_ptr_->createBuffer(
-      "SceneRayTracing::TLAS::Scratch",
+      "RayTracingScene::TLAS::Scratch",
       sizes.buildScratchSize,
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
       | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
@@ -424,7 +424,7 @@ bool SceneRayTracing::ensureFrame(Frame& f) {
 
 // ----------------------------------------------------------------------------
 
-void SceneRayTracing::recordDynamicBLAS(
+void RayTracingScene::recordDynamicBLAS(
   CommandEncoder const& cmd,
   Skinning const& skinning,
   Frame& f
@@ -501,7 +501,7 @@ void SceneRayTracing::recordDynamicBLAS(
       context_ptr_->destroyBuffer(dynamic.scratch);
     }
     dynamic.scratch = context_ptr_->createBuffer(
-      "SceneRayTracing::DynamicBLAS::Scratch",
+      "RayTracingScene::DynamicBLAS::Scratch",
       scratch_needed,
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
       | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
@@ -510,7 +510,7 @@ void SceneRayTracing::recordDynamicBLAS(
     );
     dynamic.scratch_size = dynamic.scratch.valid() ? scratch_needed : 0u;
     if (!dynamic.scratch.valid()) {
-      LOGE("SceneRayTracing: failed to allocate the dynamic BLAS scratch buffer.");
+      LOGE("RayTracingScene: failed to allocate the dynamic BLAS scratch buffer.");
       return; // (instances stay on the bind pose BLAS)
     }
   }

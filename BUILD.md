@@ -149,5 +149,5 @@ Virtual and extended reality are supported on Android-based devices, specificall
 
 ### Assets
 
-A few assets are served via `git-lfs` but most will be downloaded automatically on CMake Cache generation time.
+A few assets are served via `git-lfs` but most will be downloaded automatically on CMake Cache generation time. By default large assets would not be downloaded, unless `AER_DOWNLOAD_HEAVY_ASSETS` is set to `ON`.
 

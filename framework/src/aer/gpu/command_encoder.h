@@ -622,7 +622,8 @@ class RenderPassEncoder : public GenericCommandEncoder {
     DrawDescriptor const& desc,
     gpu::Buffer const& vertex_buffer,
     gpu::Buffer const& index_buffer,
-    uint64_t vertex_base
+    uint64_t vertex_base,
+    uint32_t instance_count
   ) const;
 
  private:

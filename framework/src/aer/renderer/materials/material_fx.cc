@@ -1,4 +1,4 @@
-#include "aer/renderer/fx/material/material_fx.h"
+#include "aer/renderer/materials/material_fx.h"
 #include "aer/shaders/vertex_layout.h"
 
 /* -------------------------------------------------------------------------- */

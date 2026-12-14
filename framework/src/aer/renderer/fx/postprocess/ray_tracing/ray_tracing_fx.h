@@ -4,7 +4,7 @@
 #include "aer/renderer/fx/postprocess/post_generic_fx.h"
 
 #include "aer/gpu/types.h"
-#include "aer/renderer/rt/ray_tracing_view.h"
+#include "aer/renderer/scene/rt/ray_tracing_view.h"
 
 /* -------------------------------------------------------------------------- */
 

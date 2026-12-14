@@ -761,7 +761,7 @@ void RenderPassEncoder::bindAndDraw(
   gpu::Buffer const& vertex_buffer,
   gpu::Buffer const& index_buffer
 ) const {
-  bindAndDraw(desc, vertex_buffer, index_buffer, desc.vertexOffset);
+  bindAndDraw(desc, vertex_buffer, index_buffer, desc.vertexOffset, desc.instanceCount);
 }
 
 // ----------------------------------------------------------------------------
@@ -770,7 +770,8 @@ void RenderPassEncoder::bindAndDraw(
   DrawDescriptor const& desc,
   gpu::Buffer const& vertex_buffer,
   gpu::Buffer const& index_buffer,
-  uint64_t vertex_base
+  uint64_t vertex_base,
+  uint32_t instance_count
 ) const {
   // Vertex Input.
   {
@@ -794,9 +795,9 @@ void RenderPassEncoder::bindAndDraw(
   // Draw.
   if (desc.indexCount > 0u) [[likely]] {
     bindIndexBuffer(index_buffer, desc.indexType, desc.indexOffset);
-    drawIndexed(desc.indexCount, desc.instanceCount);
+    drawIndexed(desc.indexCount, instance_count);
   } else {
-    draw(desc.vertexCount, desc.instanceCount);
+    draw(desc.vertexCount, instance_count);
   }
 }
 

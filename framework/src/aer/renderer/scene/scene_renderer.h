@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_SCENE_RENDERER_H_
-#define AER_RENDERER_SCENE_RENDERER_H_
+#ifndef AER_RENDERER_SCENE_SCENE_RENDERER_H_
+#define AER_RENDERER_SCENE_SCENE_RENDERER_H_
 
 #include <map>
 #include <utility>
@@ -11,13 +11,13 @@
 #include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 
-#include "aer/renderer/skinning.h"
-#include "aer/renderer/scene_ray_tracing.h"
-#include "aer/renderer/rt/ray_tracing_view.h"
+#include "aer/renderer/scene/skinning.h"
+#include "aer/renderer/scene/rt/ray_tracing_scene.h"
+#include "aer/renderer/scene/rt/ray_tracing_view.h"
 #include "aer/renderer/lighting/light_manager.h"
 #include "aer/renderer/resources/gpu_pool.h"
 #include "aer/renderer/resources/retired_buffers.h"
-#include "aer/renderer/fx/material/material_fx_registry.h"
+#include "aer/renderer/materials/material_fx_registry.h"
 
 #include "aer/shaders/vertex_layout.h" //
 
@@ -33,7 +33,7 @@ enum class RendererFlags : uint32_t;
 ///
 /// Per-frame drawing
 /// owns what depends on scene content (draw lists, transforms, frame data)
-/// allocated as ring buffers, and drives the Skinning & SceneRayTracing passes.
+/// allocated as ring buffers, and drives the Skinning & RayTracingScene passes.
 ///
 class SceneRenderer {
  private:
@@ -108,9 +108,16 @@ class SceneRenderer {
 
   void writeFrameData();
 
+  [[nodiscard]]
+  bool poolChanged() const noexcept {
+    return pool_ptr_ && (pool_ptr_->generation() != pool_generation_);
+  }
+
  private:
   RenderContext const* context_ptr_{};
+
   GpuPool* pool_ptr_{};
+  uint32_t pool_generation_{};
 
   bool pending_upload_{};
   uint32_t ring_slot_{}; //
@@ -118,13 +125,13 @@ class SceneRenderer {
   uint32_t frames_in_flight_{};
   uint64_t frame_counter_{}; //
 
-  gpu::Buffer   frame_sbo_{};
+  gpu::Buffer       frame_sbo_{};
   VkDeviceSize      frame_data_stride_{};
   VkDeviceAddress   frame_data_current_address_{};
   material_shader_interop::FrameData frame_data_{}; //
 
   // -- Transforms --
-  gpu::Buffer   transforms_sbo_{};
+  gpu::Buffer       transforms_sbo_{};
   uint32_t          transforms_capacity_{};
   VkDeviceSize      transforms_slice_stride_{};
   VkDeviceAddress   transforms_current_address_{};
@@ -168,9 +175,9 @@ class SceneRenderer {
 
  private:
   bool raster_enabled_{true}; //
-  SceneRayTracing ray_tracing_{};
+  RayTracingScene ray_tracing_{};
 };
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_SCENE_RENDERER_H_
+#endif // AER_RENDERER_SCENE_SCENE_RENDERER_H_

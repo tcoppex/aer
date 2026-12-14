@@ -1,6 +1,6 @@
 /* -------------------------------------------------------------------------- */
 
-#include "aer/renderer/fx/envmap.h"
+#include "aer/renderer/effects/envmap.h"
 #include "aer/renderer/renderer.h"
 
 /* -------------------------------------------------------------------------- */

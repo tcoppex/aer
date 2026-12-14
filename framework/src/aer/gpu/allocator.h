@@ -55,6 +55,9 @@ class Allocator {
     return stats.total.statistics.blockBytes;
   }
 
+  [[nodiscard]]
+  VkDeviceSize getDeviceLocalBudgetLeft() const;
+
   // ----- Buffer -----
 
   [[nodiscard]]
@@ -82,6 +85,7 @@ class Allocator {
     }
   }
 
+  // [TODO: Better staging buffer lifecycle!]
   [[nodiscard]]
   gpu::Buffer createStagingBuffer(
     size_t const bytesize = kDefaultStagingBufferSize,

@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_SCENE_RAY_TRACING_H_
-#define AER_RENDERER_SCENE_RAY_TRACING_H_
+#ifndef AER_RENDERER_SCENE_RAY_TRACING_SCENE_H_
+#define AER_RENDERER_SCENE_RAY_TRACING_SCENE_H_
 
 #include <unordered_map>
 #include <vector>
@@ -8,7 +8,7 @@
 #include "aer/gpu/types.h"
 #include "aer/world/ecs/hierarchy.h"
 #include "aer/renderer/resources/device_asset.h"
-#include "aer/renderer/rt/ray_tracing_view.h"
+#include "aer/renderer/scene/rt/ray_tracing_view.h"
 
 #include "aer/shaders/vertex_layout.h" // for material_shader_interop::RTGeometryData
 
@@ -28,7 +28,7 @@ class Skinning;
 ///   - record() builds the TLAS of the ring slot (patching skinned instances first),
 ///   - view() exposes the result to the ray tracing fx.
 ///
-class SceneRayTracing {
+class RayTracingScene {
  private:
   static constexpr uint64_t kNoVersion = kInvalidIndexU64;
 
@@ -121,4 +121,4 @@ class SceneRayTracing {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_SCENE_RAY_TRACING_H_
+#endif // AER_RENDERER_SCENE_RAY_TRACING_SCENE_H_

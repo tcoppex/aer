@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_FX_MATERIAL_MATERIAL_FX_REGISTRY_H_
-#define AER_RENDERER_FX_MATERIAL_MATERIAL_FX_REGISTRY_H_
+#ifndef AER_RENDERER_MATERIALS_MATERIAL_FX_REGISTRY_H_
+#define AER_RENDERER_MATERIALS_MATERIAL_FX_REGISTRY_H_
 
 #include <set>
 #include <span>
@@ -8,7 +8,7 @@
 #include "aer/core/common.h"
 #include "aer/gpu/types.h"  // for DescriptorSetWriteEntry
 #include "aer/assets/types/material.h"         // for assets::MaterialRef, assets::MaterialProxy
-#include "aer/renderer/fx/material/material_fx.h"
+#include "aer/renderer/materials/material_fx.h"
 
 class RenderContext;
 
@@ -60,4 +60,4 @@ class MaterialFxRegistry {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_FX_MATERIAL_MATERIAL_FX_REGISTRY_H_
+#endif // AER_RENDERER_MATERIALS_MATERIAL_FX_REGISTRY_H_

@@ -6,7 +6,61 @@
 
 /* -------------------------------------------------------------------------- */
 
+namespace {
+
+std::string fmt_scaled(uint64_t bytes, uint64_t unit_bytes, const char* suffix) {
+  double value = static_cast<double>(bytes) / static_cast<double>(unit_bytes);
+  std::string s = fmt::format("{:.2f}", value);
+
+  const auto dot = s.find('.');
+  if (dot != std::string::npos) {
+    while (s.size() > dot + 1 && s.back() == '0') {
+      s.pop_back();
+    }
+    if (s.back() == '.') {
+      s.pop_back();
+    }
+  }
+  if (s == "-0") {
+    s = "0";
+  }
+
+  s.push_back(' ');
+  s += suffix;
+  return s;
+}
+
+std::string fmt_bytes(uint64_t bytes) {
+  return fmt_scaled(bytes, 1, "bytes");
+}
+
+constexpr double kFormatBytesThreshold = 1.0;
+
+}  // namespace
+
+/* -------------------------------------------------------------------------- */
+
 namespace utils {
+
+std::string fmt_kib(uint64_t bytes, std::string_view unit) {
+  auto const byte_scale = KiloBytes(1);
+  auto const scaled = static_cast<double>(bytes) / static_cast<double>(byte_scale);
+  if (scaled < kFormatBytesThreshold) {
+    return fmt_bytes(bytes);
+  }
+  return fmt_scaled(bytes, byte_scale, unit.data());
+}
+
+std::string fmt_mib(uint64_t bytes, std::string_view unit) {
+  auto const byte_scale = MegaBytes(1);
+  auto const scaled = static_cast<double>(bytes) / static_cast<double>(byte_scale);
+  if (scaled < kFormatBytesThreshold) {
+    return fmt_kib(bytes, unit);
+  }
+  return fmt_scaled(bytes, byte_scale, unit.data());
+}
+
+// ----------------------------------------------------------------------------
 
 // char* ReadBinaryFile(const char *filename, size_t *filesize) {
 // #if defined(ANDROID)
@@ -36,6 +90,14 @@ namespace utils {
 // }
 
 // ----------------------------------------------------------------------------
+
+std::string ExtractDirname(std::string_view filename) {
+  auto const slash = filename.find_last_of("/\\");
+  std::string full_path = (slash == std::string_view::npos)
+    ? ""
+    : std::string(filename.substr(0, slash + 1));
+  return full_path;
+}
 
 std::string ExtractBasename(std::string_view filename, bool keepExtension) {
   size_t start = filename.find_last_of("/\\");

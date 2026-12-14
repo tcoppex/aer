@@ -1,5 +1,5 @@
-#ifndef AER_RENDERER_FX_MATERIAL_MATERIAL_FX_H_
-#define AER_RENDERER_FX_MATERIAL_MATERIAL_FX_H_
+#ifndef AER_RENDERER_MATERIALS_MATERIAL_FX_H_
+#define AER_RENDERER_MATERIALS_MATERIAL_FX_H_
 
 #include "aer/core/common.h"
 #include "aer/assets/types/material.h"
@@ -204,4 +204,4 @@ class TMaterialFx : public MaterialFx {
 
 /* -------------------------------------------------------------------------- */
 
-#endif // AER_RENDERER_FX_MATERIAL_MATERIAL_FX_H_
+#endif // AER_RENDERER_MATERIALS_MATERIAL_FX_H_
