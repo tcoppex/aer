@@ -27,19 +27,19 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
 
   FileReader file{};
   if (!file.read(filename)) {
-    LOGE("GLTF: failed to read the file.");
+    LOGV("GLTF: failed to read the file.");
     return {};
   }
 
   result = cgltf_parse(&options, file.buffer.data(), file.buffer.size(), &data);
   if (cgltf_result_success != result) {
-    LOGE("GLTF: failed to parse file \"{}\" {}.\n", basename, (int)result);
+    LOGV("GLTF: failed to parse file \"{}\" {}.\n", basename, (int)result);
     return {};
   }
 
   result = cgltf_load_buffers(&options, data, filename.data());
   if (cgltf_result_success != result) {
-    LOGE("GLTF: failed to load buffers in \"{}\" {}.\n", basename, (int)result);
+    LOGV("GLTF: failed to load buffers in \"{}\" {}.\n", basename, (int)result);
     cgltf_free(data);
     return {};
   }
@@ -52,7 +52,7 @@ std::optional<Asset> LoadGLTF(std::string_view filename, LoadOptions load_option
 
     // Inflate EXT_meshopt_compression views so the loader only sees regular buffer views.
     if (!DecompressMeshoptBufferViews(data)) {
-      LOGE("GLTF: failed to decompress buffer views in \"{}\".\n", basename);
+      LOGD("GLTF: failed to decompress buffer views in \"{}\".\n", basename);
       cgltf_free(data);
       return {};
     }
