@@ -18,6 +18,7 @@ endfunction()
 
 list(APPEND hdriPolyhavenAssets
   qwantani_dusk_2_2k
+  qwantani_dusk_2_puresky_2k
   rogland_clear_night_2k
   scythian_tombs_puresky_2k
 )
@@ -46,6 +47,7 @@ endforeach()
 list(APPEND glbKhronosAssets
   DamagedHelmet                   # (already on git-lfs)
   AlphaBlendModeTest
+  RiggedFigure
 )
 
 foreach(asset IN LISTS glbKhronosAssets)
