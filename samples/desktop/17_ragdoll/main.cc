@@ -33,6 +33,8 @@ class SampleApp final : public Application {
   static constexpr float  kHitMargin      = 0.015f;
   static constexpr size_t kMaxBalls       = 24u;
 
+  static constexpr char* const kModelFilename = ASSETS_DIR "models/genan_fixed.glb";
+
   static
   assets::Mesh BuildBallMesh() {
     assets::Mesh mesh{};
@@ -382,7 +384,7 @@ class SampleApp final : public Application {
 
 
   bool createCharacter() {
-    asset_ = assets_.loadAsset(ASSETS_DIR "models/genan_fixed.glb");
+    asset_ = assets_.loadAsset(kModelFilename);
     if (!asset_.valid()) {
       return false;
     }
