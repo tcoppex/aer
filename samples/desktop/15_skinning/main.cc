@@ -261,6 +261,11 @@ class SampleApp final : public Application {
       // ---------------------
       "genan_fixed.glb"      // static + fixed root position
     );
+    // Fallback
+    if (!asset_.valid()) {
+      LOGW("Original rigged model not found, using fallback instead.");
+      asset_ = assets_.loadAsset(ASSETS_DIR "models/RiggedFigure.glb");
+    }
     if (!asset_.valid()) {
       return false;
     }
