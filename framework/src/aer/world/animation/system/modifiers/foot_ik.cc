@@ -31,6 +31,27 @@ bool IsAncestor(assets::Skeleton const& skeleton, uint32_t ancestor, uint32_t jo
   return false;
 }
 
+[[nodiscard]]
+uint32_t CommonAncestor(
+  assets::Skeleton const& skeleton,
+  std::vector<uint32_t> const& joints
+) {
+  if (joints.empty()) {
+    return kInvalidIndexU32;
+  }
+  uint32_t candidate = ParentOf(skeleton, joints.front());
+  for (size_t i = 0u; (i < skeleton.parents.size()) && (candidate != kInvalidIndexU32); ++i) {
+    bool const shared = std::ranges::all_of(joints, [&](uint32_t j) {
+      return IsAncestor(skeleton, candidate, j);
+    });
+    if (shared) {
+      return candidate;
+    }
+    candidate = ParentOf(skeleton, candidate);
+  }
+  return kInvalidIndexU32;
+}
+
 } // namespace
 
 /* -------------------------------------------------------------------------- */
@@ -53,17 +74,24 @@ std::unique_ptr<FootIK> FootIK::Create(
     }
     foot->legs.push_back(Leg{ .ik = std::move(ik) });
   }
-  auto const& first = *foot->legs.front().ik;
 
-  foot->pelvis = desc.pelvis.empty() ? ParentOf(skeleton, first.root)
+  std::vector<uint32_t> roots{};
+  roots.reserve(foot->legs.size());
+  for (auto const& leg : foot->legs) {
+    roots.push_back(leg.ik->root);
+  }
+  foot->pelvis = desc.pelvis.empty() ? CommonAncestor(skeleton, roots)
                                      : skeleton.findJoint(std::string{desc.pelvis});
+
   if ((foot->pelvis == kInvalidIndexU32) || (foot->pelvis >= skin.joints.size())) {
-    LOGW("[Animation] foot IK: invalid pelvis joint.");
+    LOGW("[Animation] foot IK: invalid pelvis joint (\"{}\"), the legs share no common ancestor.",
+         desc.pelvis);
     return nullptr;
   }
   for (auto const& leg : foot->legs) {
     if (!IsAncestor(skeleton, foot->pelvis, leg.ik->root)) {
-      LOGW("[Animation] foot IK: the pelvis is not an ancestor of every leg.");
+      LOGW("[Animation] foot IK: pelvis \"{}\" is not an ancestor of leg root \"{}\".",
+           skeleton.names[foot->pelvis], skeleton.names[leg.ik->root]);
       return nullptr;
     }
   }
