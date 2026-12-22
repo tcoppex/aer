@@ -2,11 +2,19 @@
 //
 //    Video Player
 //
-//  Stream a video in XR on a quad composition layer.
+//  Stream a video in XR on either a quad composition layer or on stereo
+//   equirectangular composition layers (one per eyes).
 //
-//  Right:  thumbstick click pause,
+//
+//  Right:  A recenter,
+//          B recenter + tilt,
+//          thumbstick click pause,
 //          trigger click change projection (quad / stereo equirectangular)
 //          stick left/right -/+ 3s, stick up/down tilt.
+//
+//  Left:   X passthrough,
+//          Y reset view,
+//          stick left/right turn, stick up/down zoom.
 //
 /* -------------------------------------------------------------------------- */
 
@@ -29,7 +37,10 @@ namespace shader_interop {
 class VideoPlayerSample final : public Application {
  private:
   static constexpr char kVideoURL[]{
-    "https://video.blender.org/object-storage/web_videos/bf1f3fb5-b119-4f9f-9930-8e20e892b898-360.mp4"
+    // stereo 180, use two equirect layer
+    "https://s3.deovr.com/videos/h265/100_1920p.mp4"
+    // non stereo, use a single quad layer
+    // "https://video.blender.org/object-storage/web_videos/bf1f3fb5-b119-4f9f-9930-8e20e892b898-360.mp4"
   };
 
   static constexpr VkFormat kVideoTargetFormat{ VK_FORMAT_R8G8B8A8_SRGB };
@@ -231,20 +242,79 @@ class VideoPlayerSample final : public Application {
   void handleControls(float dt) {
     auto const& input = xr_->frame_control_state();
 
+    if (input.button_trigger[XRSide::Right]) {
+      use_quad_projection_ = !use_quad_projection_;
+    }
     if (input.button_thumbstick[XRSide::Right]) {
       user_paused_ = !user_paused_;
     }
+    if (input.button_a) {
+      recenter(false);
+    }
+    if (input.button_b) {
+      recenter(true);
+    }
+    if (input.button_y) {
+      yaw_ = pitch_ = 0.0f;
+      zoom_ = 1.0f;
+    }
+    if (input.button_x) {
+      passthrough_ = !passthrough_;
+      renderer_.set_clear_color(vec4(0.0f, 0.0f, 0.0f, passthrough_ ? 0.0f : 1.0f));
+    }
 
+    auto const deadzone = [](float v) {
+      return (std::abs(v) < 0.2f) ? 0.0f : v;
+    };
     auto const right = input.joystick[XRSide::Right];
+    auto const left = input.joystick[XRSide::Left];
+
+    // One seek per push of the stick.
     if (seek_armed_ && std::abs(right.x) > 0.7f) {
       playback_.seek_relative(((right.x > 0.0f) ? +1 : -1) * 3'000'000);
       seek_armed_ = false;
     } else if (std::abs(right.x) < 0.3f) {
       seek_armed_ = true;
     }
+
+    // Ignore the vertical axis while seeking.
+    if (std::abs(right.x) < 0.5f) {
+      pitch_ = std::clamp(
+        pitch_ - deadzone(right.y) * dt, -lina::kHalfPi, +lina::kHalfPi
+      );
+    }
+    yaw_ -= deadzone(left.x) * dt;
+    zoom_ = std::clamp(zoom_ + deadzone(left.y) * 0.5f * dt, 0.7f, 1.6f);
+  }
+
+  void recenter(bool with_tilt) {
+    auto const& input = xr_->frame_control_state();
+    auto const location = xrutils::SpaceLocationVelocity(
+      xr_->get_space(XRSpaceId::Head),
+      xr_->get_space(XRSpaceId::Local),
+      input.state.predictedDisplayTime
+    ).first;
+    if (!xrutils::IsSpaceLocationValid(location)) {
+      return;
+    }
+    auto const q = location.pose.orientation;
+
+    yaw_ = std::atan2(2.0f * (q.x*q.z + q.w*q.y),
+                      1.0f - 2.0f * (q.x*q.x + q.y*q.y));
+    pitch_ = with_tilt
+      ? std::asin(std::clamp(2.0f * (q.w*q.x - q.y*q.z), -1.0f, 1.0f))
+      : 0.0f;
   }
 
   void pushVideoLayers() {
+    if (use_quad_projection_) {
+      pushQuadLayer();
+    } else {
+      pushEquirectLayers();
+    }
+  }
+
+  void pushQuadLayer() {
     xr_->pushCompositionLayer({.quad =
       {
         .type = XR_TYPE_COMPOSITION_LAYER_QUAD,
@@ -262,6 +332,48 @@ class VideoPlayerSample final : public Application {
         .size = {0.8f, 0.45f},
       }
     });
+  }
+
+  void pushEquirectLayers() {
+    auto const full = video_swapchain_->rect();
+    int32_t const half_width = full.extent.width / 2;
+
+    float const crop = 1.0f / std::max(zoom_, 1.0f);
+    float const span = std::min(zoom_, 1.0f);
+    auto const crop_w = static_cast<int32_t>(half_width * crop);
+    auto const crop_h = static_cast<int32_t>(full.extent.height * crop);
+
+    float const sy = std::sin(0.5f * yaw_),   cy = std::cos(0.5f * yaw_);
+    float const sp = std::sin(0.5f * pitch_), cp = std::cos(0.5f * pitch_);
+    XrQuaternionf const orientation{cy * sp, sy * cp, -sy * sp, cy * cp};
+
+    for (uint32_t eye = 0u; eye < 2u; ++eye) {
+      int32_t const eye_offset = static_cast<int32_t>(eye) * half_width;
+
+      xr_->pushCompositionLayer({.equirect = {
+        .type = XR_TYPE_COMPOSITION_LAYER_EQUIRECT2_KHR,
+        .space = xr_->get_space(XRSpaceId::Local), // world locked, not Head
+        .eyeVisibility = (eye == 0u) ? XR_EYE_VISIBILITY_LEFT
+                                     : XR_EYE_VISIBILITY_RIGHT,
+        .subImage = {
+          .swapchain = video_swapchain_->handle(),
+          .imageRect = {
+            .offset = { eye_offset + (half_width - crop_w) / 2,
+                        (full.extent.height - crop_h) / 2 },
+            .extent = { crop_w, crop_h },
+          },
+          .imageArrayIndex = 0
+        },
+        .pose = {
+          .orientation = orientation,
+          .position = {0.0f, 0.0f, 0.0f}
+        },
+        .radius = 0.0f, // infinite sphere
+        .centralHorizontalAngle = lina::kPi * span,
+        .upperVerticalAngle = + lina::kHalfPi * span,
+        .lowerVerticalAngle = - lina::kHalfPi * span,
+      }});
+    }
   }
 
   bool acquireVideoFrame() {
@@ -576,8 +688,13 @@ class VideoPlayerSample final : public Application {
 
   PlaybackControl playback_{};
 
+  bool use_quad_projection_{false};
   bool user_paused_{};
   bool seek_armed_{true};
+  bool passthrough_{};
+  float yaw_{};
+  float pitch_{};
+  float zoom_{1.0f};
 
   // --------------
 
