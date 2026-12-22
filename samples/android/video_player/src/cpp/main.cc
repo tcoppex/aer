@@ -2,13 +2,21 @@
 //
 //    Video Player
 //
-//  Stream a simple video in XR on a composition layer.
+//  Stream a video in XR on a quad composition layer.
+//
+//  Right:  thumbstick click pause,
+//          trigger click change projection (quad / stereo equirectangular)
+//          stick left/right -/+ 3s, stick up/down tilt.
 //
 /* -------------------------------------------------------------------------- */
 
 #include "aer/application.h"
 
+#include <algorithm>
 #include <chrono>
+
+#include <android/hardware_buffer.h>
+#include <media/NdkImage.h>
 
 #include "video_decoder.h"
 
@@ -20,11 +28,11 @@ namespace shader_interop {
 
 class VideoPlayerSample final : public Application {
  private:
-  static constexpr uint32_t kLayerRes{ 1024u };
-
   static constexpr char kVideoURL[]{
     "https://video.blender.org/object-storage/web_videos/bf1f3fb5-b119-4f9f-9930-8e20e892b898-360.mp4"
   };
+
+  static constexpr VkFormat kVideoTargetFormat{ VK_FORMAT_R8G8B8A8_SRGB };
 
  public:
   AppSettings settings() const noexcept final {
@@ -39,38 +47,8 @@ class VideoPlayerSample final : public Application {
 
     // --------------------------
 
-    /* Create a secondary swapchain for the UI panel. */
-    ui_swapchain_ = xr_->createCompositionSwapchain(kLayerRes, kLayerRes);
-    if (!ui_swapchain_) {
-      LOGE("failed to create ui swapchain");
-      return false;
-    }
-    ui_swapchain_ptr_ = ui_swapchain_.get();
-
-    ui_frame_handler_ = {
-      .swapchain_pptr = &ui_swapchain_ptr_,
-      .frames = context_.createFrameResources(
-        *ui_swapchain_,
-        {
-          .colors = {{
-            .format = settings().renderer.color_format,
-            .clear_value = {{ 0.15f, 0.65f, 0.85f, 0.75f }}
-          }},
-          .depth_stencil = {
-            .format = context_.default_depth_stencil_format(),
-          },
-          .size = { kLayerRes, kLayerRes },
-          .array_size = 1u,
-          .sample_count = VK_SAMPLE_COUNT_1_BIT,
-          .debug_prefix = "UI_CompositionLayer_RT",
-        }
-      ),
-    };
-
-    // --------------------------
-
     {
-      if (!video_.decoder.start(kVideoURL)) {
+      if (!video_.decoder.start(kVideoURL, &playback_)) {
         LOGE("Video decoder start failed.");
         return false;
       }
@@ -90,34 +68,46 @@ class VideoPlayerSample final : public Application {
 
     // --------------------------
 
-    /* Create buffers. */
-    {
-      uniform_buffer_ = context_.createBuffer(
-        2u * sizeof(shader_interop::UniformCameraData),
-        VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-        VMA_MEMORY_USAGE_CPU_TO_GPU
-      );
+    /* Swapchain holding the whole frame, at the video resolution. */
+    video_swapchain_ = xr_->createCompositionSwapchain(
+      video_.decoder.width(), video_.decoder.height()
+    );
+    if (!video_swapchain_) {
+      LOGE("failed to create video swapchain");
+      return false;
     }
+    video_swapchain_ptr_ = video_swapchain_.get();
+
+    video_frame_handler_ = {
+      .swapchain_pptr = &video_swapchain_ptr_,
+      .frames = context_.createFrameResources(
+        *video_swapchain_,
+        {
+          .colors = {{
+            .format = kVideoTargetFormat,
+            .clear_value = {{ 0.0f, 0.0f, 0.0f, 1.0f }}
+          }},
+          .depth_stencil = {
+            .format = context_.default_depth_stencil_format(),
+          },
+          .size = { video_.decoder.width(), video_.decoder.height() },
+          .array_size = 1u,
+          .sample_count = VK_SAMPLE_COUNT_1_BIT,
+          .debug_prefix = "Video_CompositionLayer_RT",
+        }
+      ),
+    };
+
+    // --------------------------
 
     /* Create the descriptor set with its binding. */
     {
       LOG_CHECK(video_.sampler != VK_NULL_HANDLE);
 
-      uint32_t const kDescSetUniformBinding = 0u;
       uint32_t const kDescSetVideoBinding = 1u;
 
       descriptor_set_layout_ = context_.createDescriptorSetLayout(
         {
-          {
-            .binding = kDescSetUniformBinding,
-            .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-            .descriptorCount = 1u,
-            .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-            .bindingFlags =
-                VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT
-              | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT
-              | VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT,
-          },
           {
             .binding = kDescSetVideoBinding,
             .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -133,14 +123,7 @@ class VideoPlayerSample final : public Application {
         VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT
       );
 
-      descriptor_set_ = context_.createDescriptorSet(
-        descriptor_set_layout_,
-        {{
-          .binding = kDescSetUniformBinding,
-          .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-          .buffers = {{ uniform_buffer_.buffer }}
-        }}
-      );
+      descriptor_set_ = context_.createDescriptorSet(descriptor_set_layout_);
     }
 
     auto const shader = context_.createShaderModule(SAMPLE_SPIRV_DIR, "main.slang");
@@ -157,6 +140,7 @@ class VideoPlayerSample final : public Application {
     graphics_pipeline_ = context_.createGraphicsPipeline(
       pipeline_layout_,
       {
+        .offscreenSingleView = true,
         .vertex = {
           .module = shader.handle,
           .entryPoint = "vertexMain",
@@ -166,6 +150,7 @@ class VideoPlayerSample final : public Application {
           .entryPoint = "fragmentMain",
           .targets = {
             {
+              .format = kVideoTargetFormat,
               .writeMask = VK_COLOR_COMPONENT_R_BIT
                          | VK_COLOR_COMPONENT_G_BIT
                          | VK_COLOR_COMPONENT_B_BIT
@@ -194,84 +179,80 @@ class VideoPlayerSample final : public Application {
   }
 
   void release() final {
-    video_.decoder.stop();
+    // Images must be given back before their AImageReader is deleted.
     releaseVideoFrame(true);
+    video_.decoder.stop();
 
     context_.destroyResources(
       descriptor_set_layout_,
       pipeline_layout_,
-      graphics_pipeline_,
-      uniform_buffer_
+      graphics_pipeline_
     );
 
-    context_.releaseFrameResources(ui_frame_handler_.frames);
-    ui_swapchain_.reset();
+    context_.releaseFrameResources(video_frame_handler_.frames);
+    video_swapchain_.reset();
   }
 
   void update(float dt) final {
-    auto const& frame = xr_->frame_data();
-    auto const& input = xr_->frame_control_state();
+    handleControls(dt);
 
-    if (input.button_thumbstick[XRSide::Right]) {
-      video_.decoder.set_pause(!video_.decoder.is_paused());
+    // Also pause when the headset is removed or the system menu is open.
+    playback_.set_paused(user_paused_ || !xr_->isSessionFocused());
+
+    // Only redraw the swapchain when the video has a new frame: the compositor
+    // keeps displaying the last released image at the headset refresh rate.
+    if (acquireVideoFrame()) {
+      renderVideoFrame();
     }
 
-    // Update uniform buffer for both eyes.
-    std::vector<shader_interop::UniformCameraData> camera_data{
-      {
-        .projectionMatrix = frame.projMatrices[0],
-        .viewMatrix = frame.viewMatrices[0]
-      },
-      {
-        .projectionMatrix = frame.projMatrices[1],
-        .viewMatrix = frame.viewMatrices[1]
-      },
-    };
-    context_.writeBuffer(uniform_buffer_, camera_data);
-
-    // ---------------------
-
-    updateUILayer(); //
-  }
-
-  void draw(CommandEncoder const& cmd) final {
-    auto pass = cmd.beginRendering();
-    {
+    if (has_video_content_) {
+      pushVideoLayers();
     }
-    cmd.endRendering();
   }
 
  private:
-  void updateUILayer() {
-    if (!ui_swapchain_) {
-      LOGW("UI swapchain not setup!");
-      return;
-    }
-
-    acquireVideoFrame();
-
-    auto &cmd = renderer_.beginFrame(&ui_frame_handler_);
+  void renderVideoFrame() {
+    auto &cmd = renderer_.beginFrame(&video_frame_handler_);
     {
       auto pass = cmd.beginRendering();
       {
         pass.bindPipeline(graphics_pipeline_);
         pass.bindDescriptorSet(descriptor_set_,
-            VK_SHADER_STAGE_VERTEX_BIT
-          | VK_SHADER_STAGE_FRAGMENT_BIT
+          VK_SHADER_STAGE_FRAGMENT_BIT
         );
         pass.pushConstant(push_constant_, VK_SHADER_STAGE_VERTEX_BIT);
         pass.draw(3);
       }
       cmd.endRendering();
     }
-    if (renderer_.endFrame()) {
-      xr_->pushCompositionLayer({.quad = {
+    has_video_content_ |= renderer_.endFrame();
+  }
+
+  void handleControls(float dt) {
+    auto const& input = xr_->frame_control_state();
+
+    if (input.button_thumbstick[XRSide::Right]) {
+      user_paused_ = !user_paused_;
+    }
+
+    auto const right = input.joystick[XRSide::Right];
+    if (seek_armed_ && std::abs(right.x) > 0.7f) {
+      playback_.seek_relative(((right.x > 0.0f) ? +1 : -1) * 3'000'000);
+      seek_armed_ = false;
+    } else if (std::abs(right.x) < 0.3f) {
+      seek_armed_ = true;
+    }
+  }
+
+  void pushVideoLayers() {
+    xr_->pushCompositionLayer({.quad =
+      {
         .type = XR_TYPE_COMPOSITION_LAYER_QUAD,
         .layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT,
         .space = xr_->get_space(XRSpaceId::Head),
         .subImage = {
-          .swapchain = ui_swapchain_->handle(),
-          .imageRect = ui_swapchain_->rect(),
+          .swapchain = video_swapchain_->handle(),
+          .imageRect = video_swapchain_->rect(),
           .imageArrayIndex = 0
         },
         .pose = {
@@ -279,8 +260,8 @@ class VideoPlayerSample final : public Application {
           .position = {0.0f, 0.0f, -1.0f}
         },
         .size = {0.8f, 0.45f},
-      }});
-    }
+      }
+    });
   }
 
   bool acquireVideoFrame() {
@@ -292,6 +273,7 @@ class VideoPlayerSample final : public Application {
       return false;
     }
 
+    context_.deviceWaitIdle();
     releaseVideoFrame();
     frame.android_image = img;
 
@@ -319,15 +301,6 @@ class VideoPlayerSample final : public Application {
   void releaseVideoFrame(bool releaseAll = false) {
     auto const device = context_.device();
 
-    if (releaseAll) {
-      if (video_.ycbcr_conversion != VK_NULL_HANDLE) {
-        vkDestroySamplerYcbcrConversion(device, video_.ycbcr_conversion, nullptr);
-      }
-      if (video_.sampler != VK_NULL_HANDLE) {
-        vkDestroySampler(device, video_.sampler, nullptr);
-      }
-    }
-
     auto &frame = video_.frame;
     if (frame.android_image != nullptr) {
       vkDestroyImageView(device, frame.view, nullptr);
@@ -336,13 +309,19 @@ class VideoPlayerSample final : public Application {
       video_.decoder.releaseImage(frame.android_image);
       frame = {};
     }
+
+    if (releaseAll) {
+      if (video_.sampler != VK_NULL_HANDLE) {
+        vkDestroySampler(device, video_.sampler, nullptr);
+      }
+      if (video_.ycbcr_conversion != VK_NULL_HANDLE) {
+        vkDestroySamplerYcbcrConversion(device, video_.ycbcr_conversion, nullptr);
+      }
+    }
   }
 
   bool importHardwareBufferToVulkan(AHardwareBuffer* hw_buffer) {
     VkDevice const device = context_.device();
-    uint32_t const width  = video_.decoder.width();
-    uint32_t const height = video_.decoder.height();
-
     auto &frame = video_.frame;
 
     if (!hw_buffer) {
@@ -359,6 +338,31 @@ class VideoPlayerSample final : public Application {
         return false;
       }
     }
+
+    // Buffer size & visible area.
+    AHardwareBuffer_Desc buffer_desc{};
+    AHardwareBuffer_describe(hw_buffer, &buffer_desc);
+    uint32_t const width  = buffer_desc.width;
+    uint32_t const height = buffer_desc.height;
+
+    // ----------------------------
+    AImageCropRect crop{};
+    if ( (AImage_getCropRect(frame.android_image, &crop) != AMEDIA_OK)
+      || (crop.right <= crop.left) || (crop.bottom <= crop.top))
+    {
+      crop = {
+        0, 0,
+        static_cast<int32_t>(video_.decoder.width()),
+        static_cast<int32_t>(video_.decoder.height())
+      };
+    }
+    push_constant_.uvTransform = vec4(
+      static_cast<float>(crop.right - crop.left) / static_cast<float>(width),
+      static_cast<float>(crop.bottom - crop.top) / static_cast<float>(height),
+      static_cast<float>(crop.left) / static_cast<float>(width),
+      static_cast<float>(crop.top) / static_cast<float>(height)
+    );
+    // ----------------------------
 
     // Retrieve the video format.
     auto fmt_properties = VkAndroidHardwareBufferFormatPropertiesANDROID{
@@ -565,9 +569,15 @@ class VideoPlayerSample final : public Application {
   }
 
  private:
-  std::shared_ptr<OpenXRSwapchain> ui_swapchain_{};
-  SwapchainInterface *ui_swapchain_ptr_{};
-  Renderer::FrameHandler ui_frame_handler_{};
+  std::shared_ptr<OpenXRSwapchain> video_swapchain_{};
+  SwapchainInterface *video_swapchain_ptr_{};
+  Renderer::FrameHandler video_frame_handler_{};
+  bool has_video_content_{};
+
+  PlaybackControl playback_{};
+
+  bool user_paused_{};
+  bool seek_armed_{true};
 
   // --------------
 
@@ -594,7 +604,6 @@ class VideoPlayerSample final : public Application {
 
   // --------------
 
-  gpu::Buffer uniform_buffer_{};
   VkDescriptorSetLayout descriptor_set_layout_{VK_NULL_HANDLE};
   VkDescriptorSet descriptor_set_{VK_NULL_HANDLE};
 

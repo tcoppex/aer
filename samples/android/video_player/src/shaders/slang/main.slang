@@ -1,14 +1,8 @@
 #include "../interop.h"
 
+import shared.tonemapping;
+
 // ----------------------------------------------------------------------------
-
-struct CameraUBO
-{
-  UniformCameraData uCameras[2];
-};
-
-[[vk::binding(0, 0)]]
-ConstantBuffer<CameraUBO> uBO;
 
 [[vk::binding(1, 0)]]
 Sampler2D videoTexture;
@@ -28,8 +22,7 @@ struct VSOutput
 
 [shader("vertex")]
 VSOutput vertexMain(
-  uint vertexID : SV_VertexID,
-  uint viewIndex : SV_ViewID
+  uint vertexID : SV_VertexID
 )
 {
   float2 positions[3] = {
@@ -44,11 +37,9 @@ VSOutput vertexMain(
     float2(0.0, -1.0)
   };
 
-  UniformCameraData view = uBO.uCameras[viewIndex];
-
   VSOutput output;
   output.position = float4(positions[vertexID], 0.0, 1.0);
-  output.uv = uvs[vertexID];
+  output.uv = uvs[vertexID] * pushConstant.uvTransform.xy + pushConstant.uvTransform.zw;
 
   return output;
 }
@@ -57,8 +48,14 @@ VSOutput vertexMain(
 // Fragment Shader
 // ----------------------------------------------------------------------------
 
+float3 srgbToLinear(float3 c)
+{
+  return tonemapping::to_linear(c, 1.0, tonemapping::Mode.Linear);
+}
+
 [shader("fragment")]
 float4 fragmentMain(VSOutput input) : SV_Target0
 {
-  return videoTexture.Sample(input.uv);
+  let rgb = videoTexture.Sample(input.uv).rgb;
+  return float4(srgbToLinear(rgb), 1.0);
 }

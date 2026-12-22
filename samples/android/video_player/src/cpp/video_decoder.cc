@@ -19,7 +19,8 @@ VideoDecoder::~VideoDecoder() {
 
 // ----------------------------------------------------------------------------
 
-bool VideoDecoder::start(std::string const& url) {
+bool VideoDecoder::start(std::string const& url, PlaybackControl* control) {
+  control_ = control;
   extractor_ = AMediaExtractor_new();
 
   if ( !extractor_
@@ -48,6 +49,10 @@ bool VideoDecoder::start(std::string const& url) {
       AMediaFormat_getInt32(format, AMEDIAFORMAT_KEY_WIDTH, reinterpret_cast<int32_t*>(&width_));
       AMediaFormat_getInt32(format, AMEDIAFORMAT_KEY_HEIGHT, reinterpret_cast<int32_t*>(&height_));
       video_format_ = format;
+      int64_t duration_us{};
+      if (AMediaFormat_getInt64(format, AMEDIAFORMAT_KEY_DURATION, &duration_us)) {
+        control_->duration_us = duration_us;
+      }
       break;
     }
     if (format) {
@@ -145,35 +150,43 @@ void VideoDecoder::stop() {
 
 // ----------------------------------------------------------------------------
 
-void VideoDecoder::set_pause(bool paused) {
-  is_paused_ = paused;
-  if (!paused) {
-    playback_clock_started_ = false;
+bool VideoDecoder::waitForPresentation(int64_t pts_us, uint32_t serial) {
+  while (is_running_ && control_->serial == serial) {
+    if (!control_->paused) {
+      auto const now_us = control_->clock.get(serial);
+      if (now_us && pts_us <= *now_us) {
+        return true;
+      }
+      // Without audio the first frame starts the clock.
+      if (!now_us && !control_->has_audio) {
+        control_->clock.set(pts_us, serial);
+        return true;
+      }
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
   }
-}
-
-// ----------------------------------------------------------------------------
-
-void VideoDecoder::seek(double time_seconds) {
-  if (!extractor_ || video_stream_idx_ < 0) {
-    return;
-  }
-  int64_t timestamp_us = static_cast<int64_t>(time_seconds * 1000000.0);
-  AMediaExtractor_seekTo(
-    extractor_, timestamp_us, AMEDIAEXTRACTOR_SEEK_CLOSEST_SYNC
-  );
-  if (media_codec_) {
-    AMediaCodec_flush(media_codec_);
-  }
+  return false;
 }
 
 // ----------------------------------------------------------------------------
 
 void VideoDecoder::decodeTask() {
   bool input_eos = false;
+  bool preroll = true; // show one frame right away, even when paused
+  uint32_t serial = control_->serial;
+  int64_t target_us = 0;
 
   while (is_running_) {
-    if (is_paused_) {
+    if (control_->serial != serial) {
+      serial = control_->serial;
+      target_us = control_->seek_target_us;
+      AMediaExtractor_seekTo(extractor_, target_us, AMEDIAEXTRACTOR_SEEK_PREVIOUS_SYNC);
+      AMediaCodec_flush(media_codec_);
+      input_eos = false;
+      preroll = true;
+    }
+
+    if (control_->paused && !preroll) {
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
       continue;
     }
@@ -219,31 +232,23 @@ void VideoDecoder::decodeTask() {
     ssize_t output_idx = AMediaCodec_dequeueOutputBuffer(media_codec_, &info, 10000);
 
     if (output_idx >= 0) {
-      bool render = (info.size > 0);
+      // Frames between the previous keyframe and the target are only decoded.
+      bool render = (info.size > 0) && (info.presentationTimeUs >= target_us);
 
-      if (render) {
-        // Establish the playback clock on the first frame.
-        if (!playback_clock_started_) {
-          playback_start_time_ = std::chrono::steady_clock::now();
-          playback_start_pts_us_ = info.presentationTimeUs;
-          playback_clock_started_ = true;
-        }
-
-        // Calculate when this frame should be displayed.
-        auto target_time = playback_start_time_ +
-          std::chrono::microseconds(info.presentationTimeUs - playback_start_pts_us_);
-
-        auto now = std::chrono::steady_clock::now();
-
-        if (target_time > now) {
-          std::this_thread::sleep_until(target_time);
-        }
+      if (render && !preroll) {
+        render = waitForPresentation(info.presentationTimeUs, serial);
       }
 
       AMediaCodec_releaseOutputBuffer(media_codec_, output_idx, render);
+      if (render) {
+        preroll = false;
+      }
 
-      if (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM) {
-        break;
+      // With audio, the audio thread drives the loop.
+      if ((info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM)
+       && !control_->has_audio && (control_->serial == serial))
+      {
+        control_->seek(0);
       }
     }
   }

@@ -7,6 +7,8 @@
 #include <string>
 #include <thread>
 
+#include "playback_control.h"
+
 struct AHardwareBuffer;
 struct AImageReader;
 struct AImage;
@@ -21,11 +23,9 @@ class VideoDecoder {
   VideoDecoder() = default;
   ~VideoDecoder();
 
-  bool start(std::string const& url);
+  bool start(std::string const& url, PlaybackControl* control);
 
   void stop();
-
-  void seek(double time_seconds);
 
   [[nodiscard]]
   AHardwareBuffer* acquireLatestFrame(AImage** out_image);
@@ -48,15 +48,11 @@ class VideoDecoder {
     return is_running_;
   }
 
-  [[nodiscard]]
-  bool is_paused() const noexcept {
-    return is_paused_;
-  }
-
-  void set_pause(bool paused);
-
  private:
   void decodeTask();
+
+  // Block until the frame is due. False when a seek or a stop cancels it.
+  bool waitForPresentation(int64_t pts_us, uint32_t serial);
 
  private:
   AMediaExtractor *extractor_{nullptr};
@@ -72,11 +68,8 @@ class VideoDecoder {
 
   std::thread decoder_thread_;
   std::atomic<bool> is_running_{false};
-  std::atomic<bool> is_paused_{false};
 
-  std::chrono::steady_clock::time_point playback_start_time_;
-  int64_t playback_start_pts_us_{0};
-  bool playback_clock_started_{false};
+  PlaybackControl *control_{};
 };
 
 /* -------------------------------------------------------------------------- */
