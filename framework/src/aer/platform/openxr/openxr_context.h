@@ -39,7 +39,7 @@ class OpenXRContext {
     XrCompositionLayerQuad quad;
     XrCompositionLayerCylinderKHR cylinder;
     XrCompositionLayerCubeKHR cube;
-    XrCompositionLayerEquirectKHR equirect;
+    XrCompositionLayerEquirect2KHR equirect;
     XrCompositionLayerPassthroughFB passthrough;
   };
 
