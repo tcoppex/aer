@@ -103,7 +103,7 @@ struct XRControlState_t {
     XRSidedBuffer_t<bool> button_thumbstick{};
     XRSidedBuffer_t<bool> touch_thumbstick{};
 
-    // TODO Joystick XY
+    XRSidedBuffer_t<XrVector2f> joystick{};
 
     bool button_x{};
     bool button_y{};

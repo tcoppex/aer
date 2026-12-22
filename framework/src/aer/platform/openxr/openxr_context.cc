@@ -1080,6 +1080,15 @@ void OpenXRContext::handleControls() {
     // Thumbstick.
     frame.button_thumbstick[side] = xrutils::HasButtonSwitched(session_, touch.click_joystick);
     frame.touch_thumbstick[side]  = xrutils::GetBoolean(session_, touch.touch_joystick);
+
+    XrActionStateGetInfo const stick_info{
+      .type = XR_TYPE_ACTION_STATE_GET_INFO,
+      .action = touch.joystick,
+      .subactionPath = path,
+    };
+    XrActionStateVector2f stick{XR_TYPE_ACTION_STATE_VECTOR2F};
+    CHECK_XR(xrGetActionStateVector2f(session_, &stick_info, &stick));
+    frame.joystick[side] = stick.isActive ? stick.currentState : XrVector2f{0.0f, 0.0f};
   }
 
   frame.button_x      = xrutils::HasButtonSwitched(session_, touch.button_x);
