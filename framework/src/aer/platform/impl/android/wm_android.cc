@@ -307,6 +307,14 @@ bool WMAndroid::handleInputEvent(AInputEvent *event) {
       } else if (AKEY_EVENT_ACTION_UP == action) {
         E.onKeyReleased(keycode); //
       }
+
+      // Leave the volume keys to the system.
+      if ( keycode == AKEYCODE_VOLUME_UP
+        || keycode == AKEYCODE_VOLUME_DOWN
+        || keycode == AKEYCODE_VOLUME_MUTE)
+      {
+        return false;
+      }
     }
     return true;
 
