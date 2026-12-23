@@ -56,34 +56,57 @@ class VideoPlayerSample final : public Application {
   bool setup() final {
     renderer_.set_clear_color(vec4(0.85f, 0.55f, 0.65f, 0.25f));
     renderer_.set_foveated_rendering_enabled(false);
+    return openVideo(kVideoURL);
+  }
 
-    // --------------------------
+  void release() final {
+    audio_.stop();
+    releaseVideoFrame(true);
+    video_.decoder.stop();
+    context_.destroyResources(
+      descriptor_set_layout_,
+      pipeline_layout_,
+      graphics_pipeline_
+    );
+    context_.releaseFrameResources(video_frame_handler_.frames);
+    video_swapchain_.reset();
+  }
 
-    {
-      // Audio first: the video thread needs to know if it has a clock.
-      audio_.start(kVideoURL, &playback_);
+  void update(float dt) final {
+    handleControls(dt);
 
-      if (!video_.decoder.start(kVideoURL, &playback_)) {
-        LOGE("Video decoder start failed.");
-        return false;
-      }
+    // Pause until the first frame is shown, when the headset is removed
+    // or when the system menu is open.
+    playback_.set_paused(
+        !has_video_content_
+      || user_paused_
+      || !xr_->isSessionFocused()
+    );
 
-      bool got = false;
-      for (int i = 0; i < 300 && !got; ++i) {
-        got = acquireVideoFrame();
-        if (!got) {
-          std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        }
-      }
-      if (!got || video_.sampler == VK_NULL_HANDLE) {
-        LOGE("Video decode found no first frame.");
-        return false;
-      }
+    // Only redraw the swapchain when the video has a new frame.
+    if (acquireVideoFrame()) {
+      renderVideoFrame();
     }
 
-    // --------------------------
+    if (has_video_content_) {
+      pushVideoLayers();
+    }
+  }
 
-    /* Swapchain holding the whole SBS frame, at the video resolution. */
+ private:
+  // ------------------------------------------------
+  // -- Setup --
+  // ------------------------------------------------
+
+  [[nodiscard]]
+  bool openVideo(std::string const& url) {
+    audio_.start(url, &playback_);
+
+    if (!video_.decoder.start(url, &playback_)) {
+      LOGE("Video decoder start failed.");
+      return false;
+    }
+
     video_swapchain_ = xr_->createCompositionSwapchain(
       video_.decoder.width(), video_.decoder.height()
     );
@@ -113,35 +136,31 @@ class VideoPlayerSample final : public Application {
       ),
     };
 
-    // --------------------------
+    return true;
+  }
 
-    /* Create the descriptor set with its binding. */
-    {
-      LOG_CHECK(video_.sampler != VK_NULL_HANDLE);
+  void createVideoPipeline() {
+    LOG_CHECK(video_.sampler != VK_NULL_HANDLE);
 
-      uint32_t const kDescSetVideoBinding = 1u;
-
-      descriptor_set_layout_ = context_.createDescriptorSetLayout(
+    uint32_t const kDescSetVideoBinding = 1u;
+    descriptor_set_layout_ = context_.createDescriptorSetLayout(
+      {
         {
-          {
-            .binding = kDescSetVideoBinding,
-            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = 1u,
-            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-            .pImmutableSamplers = &video_.sampler,
-            .bindingFlags =
-                VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT
-              | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT
-              | VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT,
-          }
-        },
-        VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT
-      );
+          .binding = kDescSetVideoBinding,
+          .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+          .descriptorCount = 1u,
+          .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+          .pImmutableSamplers = &video_.sampler,
+          .bindingFlags =
+              VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT
+            | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT
+            | VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT,
+        }
+      },
+      VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT
+    );
 
-      descriptor_set_ = context_.createDescriptorSet(descriptor_set_layout_);
-    }
-
-    auto const shader = context_.createShaderModule(SAMPLE_SPIRV_DIR, "main.slang");
+    descriptor_set_ = context_.createDescriptorSet(descriptor_set_layout_);
 
     pipeline_layout_ = context_.createPipelineLayout({
       .setLayouts = { descriptor_set_layout_ },
@@ -152,6 +171,9 @@ class VideoPlayerSample final : public Application {
         }
       },
     });
+
+    auto const shader = context_.createShaderModule(SAMPLE_SPIRV_DIR, "main.slang");
+
     graphics_pipeline_ = context_.createGraphicsPipeline(
       pipeline_layout_,
       {
@@ -174,12 +196,6 @@ class VideoPlayerSample final : public Application {
             }
           },
         },
-        // [issue when setup... incorrect values ?]
-        // .depthStencil = {
-        //   .depthTestEnable = VK_TRUE,
-        //   .depthWriteEnable = VK_TRUE,
-        //   .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
-        // },
         .primitive = {
           .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
         }
@@ -187,200 +203,9 @@ class VideoPlayerSample final : public Application {
     );
 
     context_.releaseShaderModule(shader);
-
-    // ----------------------------
-
-    return true;
   }
 
-  void release() final {
-    audio_.stop();
-    // Images must be given back before their AImageReader is deleted.
-    releaseVideoFrame(true);
-    video_.decoder.stop();
-
-    context_.destroyResources(
-      descriptor_set_layout_,
-      pipeline_layout_,
-      graphics_pipeline_
-    );
-
-    context_.releaseFrameResources(video_frame_handler_.frames);
-    video_swapchain_.reset();
-  }
-
-  void update(float dt) final {
-    handleControls(dt);
-
-    // Also pause when the headset is removed or the system menu is open.
-    playback_.set_paused(user_paused_ || !xr_->isSessionFocused());
-
-    // Only redraw the swapchain when the video has a new frame: the compositor
-    // keeps displaying the last released image at the headset refresh rate.
-    if (acquireVideoFrame()) {
-      renderVideoFrame();
-    }
-
-    if (has_video_content_) {
-      pushVideoLayers();
-    }
-  }
-
- private:
-  void renderVideoFrame() {
-    auto &cmd = renderer_.beginFrame(&video_frame_handler_);
-    {
-      auto pass = cmd.beginRendering();
-      {
-        pass.bindPipeline(graphics_pipeline_);
-        pass.bindDescriptorSet(descriptor_set_,
-          VK_SHADER_STAGE_FRAGMENT_BIT
-        );
-        pass.pushConstant(push_constant_, VK_SHADER_STAGE_VERTEX_BIT);
-        pass.draw(3);
-      }
-      cmd.endRendering();
-    }
-    has_video_content_ |= renderer_.endFrame();
-  }
-
-  void handleControls(float dt) {
-    auto const& input = xr_->frame_control_state();
-
-    if (input.button_trigger[XRSide::Right]) {
-      use_quad_projection_ = !use_quad_projection_;
-    }
-    if (input.button_thumbstick[XRSide::Right]) {
-      user_paused_ = !user_paused_;
-    }
-    if (input.button_a) {
-      recenter(false);
-    }
-    if (input.button_b) {
-      recenter(true);
-    }
-    if (input.button_y) {
-      yaw_ = pitch_ = 0.0f;
-      zoom_ = 1.0f;
-    }
-    if (input.button_x) {
-      passthrough_ = !passthrough_;
-      renderer_.set_clear_color(vec4(0.0f, 0.0f, 0.0f, passthrough_ ? 0.0f : 1.0f));
-    }
-
-    auto const deadzone = [](float v) {
-      return (std::abs(v) < 0.2f) ? 0.0f : v;
-    };
-    auto const right = input.joystick[XRSide::Right];
-    auto const left = input.joystick[XRSide::Left];
-
-    // One seek per push of the stick.
-    if (seek_armed_ && std::abs(right.x) > 0.7f) {
-      playback_.seek_relative(((right.x > 0.0f) ? +1 : -1) * 3'000'000);
-      seek_armed_ = false;
-    } else if (std::abs(right.x) < 0.3f) {
-      seek_armed_ = true;
-    }
-
-    // Ignore the vertical axis while seeking.
-    if (std::abs(right.x) < 0.5f) {
-      pitch_ = std::clamp(
-        pitch_ - deadzone(right.y) * dt, -lina::kHalfPi, +lina::kHalfPi
-      );
-    }
-    yaw_ -= deadzone(left.x) * dt;
-    zoom_ = std::clamp(zoom_ + deadzone(left.y) * 0.5f * dt, 0.7f, 1.6f);
-  }
-
-  void recenter(bool with_tilt) {
-    auto const& input = xr_->frame_control_state();
-    auto const location = xrutils::SpaceLocationVelocity(
-      xr_->get_space(XRSpaceId::Head),
-      xr_->get_space(XRSpaceId::Local),
-      input.state.predictedDisplayTime
-    ).first;
-    if (!xrutils::IsSpaceLocationValid(location)) {
-      return;
-    }
-    auto const q = location.pose.orientation;
-
-    yaw_ = std::atan2(2.0f * (q.x*q.z + q.w*q.y),
-                      1.0f - 2.0f * (q.x*q.x + q.y*q.y));
-    pitch_ = with_tilt
-      ? std::asin(std::clamp(2.0f * (q.w*q.x - q.y*q.z), -1.0f, 1.0f))
-      : 0.0f;
-  }
-
-  void pushVideoLayers() {
-    if (use_quad_projection_) {
-      pushQuadLayer();
-    } else {
-      pushEquirectLayers();
-    }
-  }
-
-  void pushQuadLayer() {
-    xr_->pushCompositionLayer({.quad =
-      {
-        .type = XR_TYPE_COMPOSITION_LAYER_QUAD,
-        .layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT,
-        .space = xr_->get_space(XRSpaceId::Head),
-        .subImage = {
-          .swapchain = video_swapchain_->handle(),
-          .imageRect = video_swapchain_->rect(),
-          .imageArrayIndex = 0
-        },
-        .pose = {
-          .orientation = {0.0f, 0.0f, 0.0f, 1.0f},
-          .position = {0.0f, 0.0f, -1.0f}
-        },
-        .size = {0.8f, 0.45f},
-      }
-    });
-  }
-
-  void pushEquirectLayers() {
-    auto const full = video_swapchain_->rect();
-    int32_t const half_width = full.extent.width / 2;
-
-    float const crop = 1.0f / std::max(zoom_, 1.0f);
-    float const span = std::min(zoom_, 1.0f);
-    auto const crop_w = static_cast<int32_t>(half_width * crop);
-    auto const crop_h = static_cast<int32_t>(full.extent.height * crop);
-
-    float const sy = std::sin(0.5f * yaw_),   cy = std::cos(0.5f * yaw_);
-    float const sp = std::sin(0.5f * pitch_), cp = std::cos(0.5f * pitch_);
-    XrQuaternionf const orientation{cy * sp, sy * cp, -sy * sp, cy * cp};
-
-    for (uint32_t eye = 0u; eye < 2u; ++eye) {
-      int32_t const eye_offset = static_cast<int32_t>(eye) * half_width;
-
-      xr_->pushCompositionLayer({.equirect = {
-        .type = XR_TYPE_COMPOSITION_LAYER_EQUIRECT2_KHR,
-        .space = xr_->get_space(XRSpaceId::Local), // world locked, not Head
-        .eyeVisibility = (eye == 0u) ? XR_EYE_VISIBILITY_LEFT
-                                     : XR_EYE_VISIBILITY_RIGHT,
-        .subImage = {
-          .swapchain = video_swapchain_->handle(),
-          .imageRect = {
-            .offset = { eye_offset + (half_width - crop_w) / 2,
-                        (full.extent.height - crop_h) / 2 },
-            .extent = { crop_w, crop_h },
-          },
-          .imageArrayIndex = 0
-        },
-        .pose = {
-          .orientation = orientation,
-          .position = {0.0f, 0.0f, 0.0f}
-        },
-        .radius = 0.0f, // infinite sphere
-        .centralHorizontalAngle = lina::kPi * span,
-        .upperVerticalAngle = + lina::kHalfPi * span,
-        .lowerVerticalAngle = - lina::kHalfPi * span,
-      }});
-    }
-  }
-
+  [[nodiscard]]
   bool acquireVideoFrame() {
     auto &frame = video_.frame;
 
@@ -399,18 +224,20 @@ class VideoPlayerSample final : public Application {
       return false;
     }
 
-    if (descriptor_set_ != VK_NULL_HANDLE) {
-      context_.updateDescriptorSet(descriptor_set_, {{
-        .binding = 1u,
-        .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .images = {
-          {
-            .imageView = frame.view,
-            .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-          }
-        }
-      }});
+    if (descriptor_set_ == VK_NULL_HANDLE) {
+      createVideoPipeline();
     }
+
+    context_.updateDescriptorSet(descriptor_set_, {{
+      .binding = 1u,
+      .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+      .images = {
+        {
+          .imageView = frame.view,
+          .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        }
+      }
+    }});
 
     return true;
   }
@@ -437,6 +264,7 @@ class VideoPlayerSample final : public Application {
     }
   }
 
+  [[nodiscard]]
   bool importHardwareBufferToVulkan(AHardwareBuffer* hw_buffer) {
     VkDevice const device = context_.device();
     auto &frame = video_.frame;
@@ -683,6 +511,168 @@ class VideoPlayerSample final : public Application {
     );
 
     return (VK_SUCCESS == image_view_result);
+  }
+
+  // ------------------------------------------------
+  // -- Rendering --
+  // ------------------------------------------------
+
+  void renderVideoFrame() {
+    auto &cmd = renderer_.beginFrame(&video_frame_handler_);
+    {
+      auto pass = cmd.beginRendering();
+      {
+        pass.bindPipeline(graphics_pipeline_);
+        pass.bindDescriptorSet(descriptor_set_,
+          VK_SHADER_STAGE_FRAGMENT_BIT
+        );
+        pass.pushConstant(push_constant_, VK_SHADER_STAGE_VERTEX_BIT);
+        pass.draw(3);
+      }
+      cmd.endRendering();
+    }
+    has_video_content_ |= renderer_.endFrame();
+  }
+
+  void pushVideoLayers() {
+    if (use_quad_projection_) {
+      pushQuadLayer();
+    } else {
+      pushEquirectLayers();
+    }
+  }
+
+  void pushQuadLayer() {
+    xr_->pushCompositionLayer({.quad =
+      {
+        .type = XR_TYPE_COMPOSITION_LAYER_QUAD,
+        .layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT,
+        .space = xr_->get_space(XRSpaceId::Head),
+        .subImage = {
+          .swapchain = video_swapchain_->handle(),
+          .imageRect = video_swapchain_->rect(),
+          .imageArrayIndex = 0
+        },
+        .pose = {
+          .orientation = {0.0f, 0.0f, 0.0f, 1.0f},
+          .position = {0.0f, 0.0f, -1.0f}
+        },
+        .size = {0.8f, 0.45f},
+      }
+    });
+  }
+
+  void pushEquirectLayers() {
+    auto const full = video_swapchain_->rect();
+    int32_t const half_width = full.extent.width / 2;
+
+    float const crop = 1.0f / std::max(zoom_, 1.0f);
+    float const span = std::min(zoom_, 1.0f);
+    auto const crop_w = static_cast<int32_t>(half_width * crop);
+    auto const crop_h = static_cast<int32_t>(full.extent.height * crop);
+
+    float const sy = std::sin(0.5f * yaw_),   cy = std::cos(0.5f * yaw_);
+    float const sp = std::sin(0.5f * pitch_), cp = std::cos(0.5f * pitch_);
+    XrQuaternionf const orientation{cy * sp, sy * cp, -sy * sp, cy * cp};
+
+    for (uint32_t eye = 0u; eye < 2u; ++eye) {
+      int32_t const eye_offset = static_cast<int32_t>(eye) * half_width;
+
+      xr_->pushCompositionLayer({.equirect = {
+        .type = XR_TYPE_COMPOSITION_LAYER_EQUIRECT2_KHR,
+        .space = xr_->get_space(XRSpaceId::Local), // world locked, not Head
+        .eyeVisibility = (eye == 0u) ? XR_EYE_VISIBILITY_LEFT
+                                     : XR_EYE_VISIBILITY_RIGHT,
+        .subImage = {
+          .swapchain = video_swapchain_->handle(),
+          .imageRect = {
+            .offset = { eye_offset + (half_width - crop_w) / 2,
+                        (full.extent.height - crop_h) / 2 },
+            .extent = { crop_w, crop_h },
+          },
+          .imageArrayIndex = 0
+        },
+        .pose = {
+          .orientation = orientation,
+          .position = {0.0f, 0.0f, 0.0f}
+        },
+        .radius = 0.0f, // infinite sphere
+        .centralHorizontalAngle = lina::kPi * span,
+        .upperVerticalAngle = + lina::kHalfPi * span,
+        .lowerVerticalAngle = - lina::kHalfPi * span,
+      }});
+    }
+  }
+
+  // ------------------------------------------------
+  // -- Controls --
+  // ------------------------------------------------
+
+  void handleControls(float dt) {
+    auto const& input = xr_->frame_control_state();
+
+    if (input.button_trigger[XRSide::Right]) {
+      use_quad_projection_ = !use_quad_projection_;
+    }
+    if (input.button_thumbstick[XRSide::Right]) {
+      user_paused_ = !user_paused_;
+    }
+    if (input.button_a) {
+      recenter(false);
+    }
+    if (input.button_b) {
+      recenter(true);
+    }
+    if (input.button_y) {
+      yaw_ = pitch_ = 0.0f;
+      zoom_ = 1.0f;
+    }
+    if (input.button_x) {
+      passthrough_ = !passthrough_;
+      renderer_.set_clear_color(vec4(0.0f, 0.0f, 0.0f, passthrough_ ? 0.0f : 1.0f));
+    }
+
+    auto const deadzone = [](float v) {
+      return (std::abs(v) < 0.2f) ? 0.0f : v;
+    };
+    auto const right = input.joystick[XRSide::Right];
+    auto const left = input.joystick[XRSide::Left];
+
+    // One seek per push of the stick.
+    if (seek_armed_ && std::abs(right.x) > 0.7f) {
+      playback_.seek_relative(((right.x > 0.0f) ? +1 : -1) * 3'000'000);
+      seek_armed_ = false;
+    } else if (std::abs(right.x) < 0.3f) {
+      seek_armed_ = true;
+    }
+
+    // Ignore the vertical axis while seeking.
+    if (std::abs(right.x) < 0.5f) {
+      pitch_ = std::clamp(
+        pitch_ - deadzone(right.y) * dt, -lina::kHalfPi, +lina::kHalfPi
+      );
+    }
+    yaw_ -= deadzone(left.x) * dt;
+    zoom_ = std::clamp(zoom_ + deadzone(left.y) * 0.5f * dt, 0.7f, 1.6f);
+  }
+
+  void recenter(bool with_tilt) {
+    auto const& input = xr_->frame_control_state();
+    auto const location = xrutils::SpaceLocationVelocity(
+      xr_->get_space(XRSpaceId::Head),
+      xr_->get_space(XRSpaceId::Local),
+      input.state.predictedDisplayTime
+    ).first;
+    if (!xrutils::IsSpaceLocationValid(location)) {
+      return;
+    }
+    auto const q = location.pose.orientation;
+
+    yaw_ = std::atan2(2.0f * (q.x*q.z + q.w*q.y),
+                      1.0f - 2.0f * (q.x*q.x + q.y*q.y));
+    pitch_ = with_tilt
+      ? std::asin(std::clamp(2.0f * (q.w*q.x - q.y*q.z), -1.0f, 1.0f))
+      : 0.0f;
   }
 
  private:
