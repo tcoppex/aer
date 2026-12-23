@@ -101,6 +101,7 @@ bool OpenXRContext::init(
     std::unordered_set<std::string> requestedExts{
       XR_KHR_VULKAN_ENABLE2_EXTENSION_NAME,
       XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME,
+      XR_KHR_COMPOSITION_LAYER_EQUIRECT2_EXTENSION_NAME,
       // XR_KHR_COMPOSITION_LAYER_COLOR_SCALE_BIAS_EXTENSION_NAME,
       // XR_KHR_COMPOSITION_LAYER_CUBE_EXTENSION_NAME,
     };
@@ -745,6 +746,8 @@ bool OpenXRContext::initControllers() {
     createAction(touch.click_joystick,XR_ACTION_TYPE_BOOLEAN_INPUT,     "click_thumbstick");
     createAction(touch.touch_trigger, XR_ACTION_TYPE_BOOLEAN_INPUT,     "touch_trigger");
     createAction(touch.touch_joystick,XR_ACTION_TYPE_BOOLEAN_INPUT,     "touch_stick");
+    createAction(touch.click_trigger, XR_ACTION_TYPE_BOOLEAN_INPUT,     "click_trigger");
+
     // Sided inputs.
     createAction(touch.button_x,      XR_ACTION_TYPE_BOOLEAN_INPUT,     "button_x", false);
     createAction(touch.button_y,      XR_ACTION_TYPE_BOOLEAN_INPUT,     "button_y", false);
@@ -817,6 +820,7 @@ bool OpenXRContext::initControllers() {
         left(touch.grip_pose,       "/grip/pose"),
         left(touch.grip_squeeze,    "/squeeze/value"),
         left(touch.index_trigger,   "/trigger/value"),
+        left(touch.click_trigger,   "/trigger/value"),
         left(touch.touch_trigger,   "/trigger/touch"),
         left(touch.joystick,        "/thumbstick"),
         left(touch.touch_joystick,  "/thumbstick/touch"),
@@ -832,6 +836,7 @@ bool OpenXRContext::initControllers() {
         right(touch.grip_pose,      "/grip/pose"),
         right(touch.grip_squeeze,   "/squeeze/value"),
         right(touch.index_trigger,  "/trigger/value"),
+        right(touch.click_trigger,  "/trigger/value"),
         right(touch.touch_trigger,  "/trigger/touch"),
         right(touch.joystick,       "/thumbstick"),
         right(touch.touch_joystick, "/thumbstick/touch"),
@@ -1076,10 +1081,21 @@ void OpenXRContext::handleControls() {
     // Trigger.
     frame.index_trigger[side] = xrutils::GetFloat(session_, touch.index_trigger);
     frame.touch_trigger[side] = xrutils::GetBoolean(session_, touch.touch_trigger);
+    frame.button_trigger[side] = xrutils::HasButtonSwitched(session_, touch.click_trigger);
+
 
     // Thumbstick.
     frame.button_thumbstick[side] = xrutils::HasButtonSwitched(session_, touch.click_joystick);
     frame.touch_thumbstick[side]  = xrutils::GetBoolean(session_, touch.touch_joystick);
+
+    XrActionStateGetInfo const stick_info{
+      .type = XR_TYPE_ACTION_STATE_GET_INFO,
+      .action = touch.joystick,
+      .subactionPath = path,
+    };
+    XrActionStateVector2f stick{XR_TYPE_ACTION_STATE_VECTOR2F};
+    CHECK_XR(xrGetActionStateVector2f(session_, &stick_info, &stick));
+    frame.joystick[side] = stick.isActive ? stick.currentState : XrVector2f{0.0f, 0.0f};
   }
 
   frame.button_x      = xrutils::HasButtonSwitched(session_, touch.button_x);

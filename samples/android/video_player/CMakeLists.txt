@@ -2,14 +2,24 @@
 # Android Sample
 # -----------------------------------------------------------------------------
 
-set(SAMPLE_ROOT_PATH        ${CMAKE_CURRENT_SOURCE_DIR})
-set(SAMPLE_SOURCE_DIR       ${SAMPLE_ROOT_PATH}/src/cpp)
+set(SAMPLE_ROOT_PATH        ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-get_filename_component(target ${SAMPLE_ROOT_PATH} NAME)
+set(SAMPLE_MAIN_DIR         ${SAMPLE_ROOT_PATH}/main)
+set(SAMPLE_CPP_DIR          ${SAMPLE_MAIN_DIR}/cpp)
+set(SAMPLE_ASSETS_DIR       ${SAMPLE_MAIN_DIR}/assets)
+
+set(SAMPLE_SHADERS_DIR      ${SAMPLE_ROOT_PATH}/shaders)
+set(SAMPLE_SPIRV_DIR        ${SAMPLE_ASSETS_DIR}/shaders)
+
+# -----------------------------------------------------------------------------
+# Sample Target
+# -----------------------------------------------------------------------------
+
+get_filename_component(target ${CMAKE_CURRENT_SOURCE_DIR} NAME)
 
 file(GLOB_RECURSE Sources
-  ${SAMPLE_SOURCE_DIR}/*.cc
-  ${SAMPLE_SOURCE_DIR}/*.h
+  ${SAMPLE_CPP_DIR}/*.cc
+  ${SAMPLE_CPP_DIR}/*.h
 )
 
 add_library(${target} MODULE ${Sources})
@@ -18,11 +28,9 @@ add_library(${target} MODULE ${Sources})
 # Shaders Compilation (Slang -> Android Assets)
 # -----------------------------------------------------------------------------
 
-set(ANDROID_ASSETS_SHADERS_DIR "${SAMPLE_ROOT_PATH}/src/main/assets/shaders")
-
 compile_sample_shaders(
-  ${SAMPLE_ROOT_PATH}/src/shaders
-  ${ANDROID_ASSETS_SHADERS_DIR}
+  ${SAMPLE_SHADERS_DIR}
+  ${SAMPLE_SPIRV_DIR}
   shaders_bin
   shaders_src
   ${FRAMEWORK_SHADERS_DIR}
@@ -55,15 +63,13 @@ helpers_setupTarget(
     ${target}
 
   INCLUDE_DIRECTORIES
-    ${SAMPLE_SOURCE_DIR}
+    ${SAMPLE_CPP_DIR}
+    ${SAMPLE_MAIN_DIR}
 
   LIBRARIES
     aer::framework
-    # android_native_app_glue
-    # avformat
-    # avcodec
-    # avutil
     mediandk
+    aaudio
 
   DEFINITIONS
     SAMPLE_SPIRV_DIR="shaders/"

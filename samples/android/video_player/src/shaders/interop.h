@@ -9,7 +9,7 @@ struct UniformCameraData {
 };
 
 struct PushConstant {
-  float4x4 modelMatrix;
+  float4 uvTransform; // xy: scale, zw: offset (decoder crop)
 };
 
 // ---------------------------------------------------------------------------

@@ -80,6 +80,8 @@ struct XRControlState_t {
     XrAction touch_a{};
     XrAction touch_b{};
 
+    XrAction click_trigger{};
+
     // output
     XrAction vibrate{};
   } action;
@@ -99,11 +101,12 @@ struct XRControlState_t {
 
     XRSidedBuffer_t<float> index_trigger{};
     XRSidedBuffer_t<bool> touch_trigger{};
+    XRSidedBuffer_t<bool> button_trigger{};
 
     XRSidedBuffer_t<bool> button_thumbstick{};
     XRSidedBuffer_t<bool> touch_thumbstick{};
 
-    // TODO Joystick XY
+    XRSidedBuffer_t<XrVector2f> joystick{};
 
     bool button_x{};
     bool button_y{};

@@ -80,7 +80,7 @@ cmake --build build --config Release
 |  <div align="center">**Android XR**</div> |   |
 |  **[aloha_xr](samples/android/aloha_xr/src)** | Display a triangle in XR with passthrough, foveation, and controller inputs. |
 |  **[composition_layer](samples/android/composition_layer/src)** | Display a quad composition layer on top of the right controller. |
-|  **[video_player](samples/android/video_player/src)** | Stream a video on a quad composition layer.  |
+|  **[video_player](samples/android/video_player/src)** | Play a video on stereo equirectangular composition layers.  |
 |  **[audio_visualizer](samples/android/audio_visualizer/src)** | Visuals reacting to a live webradio audio stream.  |
 
 <!--

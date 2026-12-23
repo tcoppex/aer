@@ -64,8 +64,16 @@ bool RenderTarget::resize(uint32_t w, uint32_t h) {
          ? VkImageUsageFlags(VK_IMAGE_USAGE_TRANSFER_SRC_BIT)
          : VkImageUsageFlags(VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT))
     : kDefaultColorImageUsageFlags;
+  colorUsages |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 
   for (size_t i = 0; i < colors_.size(); ++i) {
+
+    bool const is_srgb = desc_.colors[i].format == VK_FORMAT_R8G8B8A8_SRGB
+                      || desc_.colors[i].format == VK_FORMAT_B8G8R8A8_SRGB;
+    auto const usages = is_srgb
+      ? (colorUsages & ~VkImageUsageFlags(VK_IMAGE_USAGE_STORAGE_BIT))
+      : colorUsages;
+
     colors_[i] = context_ptr_->createImage2D(
       surface_size_.width,
       surface_size_.height,
@@ -73,7 +81,7 @@ bool RenderTarget::resize(uint32_t w, uint32_t h) {
       levels,
       desc_.colors[i].format,
       desc_.sample_count,
-      VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | colorUsages,
+      usages,
       desc_.debug_prefix + "::Color" + std::to_string(i),
       create_flags
     );

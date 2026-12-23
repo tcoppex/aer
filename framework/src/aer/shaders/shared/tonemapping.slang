@@ -147,4 +147,16 @@ public float3 to_linear(float3 hdr, float exposure, Mode mode) {
   return apply(mode, hdr * exposure, 1.0, 1.0);
 }
 
+// ----------------------------------------------------------------------------
+
+/* Decode an sRGB encoded color to linear, without any tonemapping. */
+public float3 srgb_to_linear(float3 srgb) {
+  let c = saturate(srgb);
+  return select(
+    c <= 0.04045,
+    c / 12.92,
+    pow((c + 0.055) / 1.055, float3(2.4))
+  );
+}
+
 } // namespace tonemapping

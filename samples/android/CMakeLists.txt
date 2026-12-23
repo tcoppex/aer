@@ -51,6 +51,8 @@ function(add_activity_target suffix)
       add_custom_target(${targetPrefix}_${suffix}
         COMMAND
           ./gradlew :${suffix}:installDebug#${targetPrefix}
+        DEPENDS
+          build_${suffix}
         WORKING_DIRECTORY
           ${ANDROID_BUILD_DIR}
         COMMENT
@@ -62,7 +64,7 @@ function(add_activity_target suffix)
         COMMAND
           ${CMAKE_COMMAND} -E env bash -c "${ADB_RESOLVE_AND_LAUNCH_CMD}"
         DEPENDS
-          ${targetPrefix}_${suffix}
+          install_${suffix}
         WORKING_DIRECTORY
           ${ANDROID_BUILD_DIR}
         COMMENT

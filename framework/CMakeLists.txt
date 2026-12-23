@@ -436,6 +436,8 @@ endif()
 
 add_library(aer_framework_private INTERFACE)
 
+target_link_libraries(aer_framework_private INTERFACE Jolt::Jolt)
+
 target_include_directories(aer_framework_private
   INTERFACE
     ${FRAMEWORK_SHADERS_DIR}
@@ -509,7 +511,11 @@ function(aer_add_module name)
   endif()
 
   if(AER_FRAMEWORK_PCH)
-    target_precompile_headers(${module} PRIVATE ${AER_FRAMEWORK_PCH_HEADERS})
+    if(name STREQUAL "core")
+      target_precompile_headers(${module} PRIVATE ${AER_FRAMEWORK_PCH_HEADERS})
+    else()
+      target_precompile_headers(${module} REUSE_FROM ${target}_core)
+    endif()
   endif()
 
   add_dependencies(${module} BuildFrameworkShaders)
