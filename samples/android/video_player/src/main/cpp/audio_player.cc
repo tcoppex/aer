@@ -88,6 +88,7 @@ bool AudioPlayer::openStream() {
   AAudioStreamBuilder_setSampleRate(builder, sample_rate_);
   AAudioStreamBuilder_setChannelCount(builder, channels_);
   AAudioStreamBuilder_setUsage(builder, AAUDIO_USAGE_MEDIA);
+  AAudioStreamBuilder_setContentType(builder, AAUDIO_CONTENT_TYPE_MOVIE);
 
   auto const result = AAudioStreamBuilder_openStream(builder, &stream_);
   AAudioStreamBuilder_delete(builder);

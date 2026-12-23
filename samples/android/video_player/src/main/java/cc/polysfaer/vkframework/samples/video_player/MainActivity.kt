@@ -3,6 +3,9 @@ package cc.polysfaer.vkframework.samples.video_player
 import android.Manifest
 import android.app.NativeActivity
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -17,6 +20,15 @@ class MainActivity : NativeActivity() {
       System.loadLibrary("video_player")
     }
   }
+
+  private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+    .setAudioAttributes(
+      AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+        .build()
+    )
+    .build()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -33,6 +45,16 @@ class MainActivity : NativeActivity() {
     } else {
       sendSource(intent.data)
     }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    getSystemService(AudioManager::class.java).requestAudioFocus(focusRequest)
+  }
+
+  override fun onDestroy() {
+    getSystemService(AudioManager::class.java).abandonAudioFocusRequest(focusRequest)
+    super.onDestroy()
   }
 
   override fun onRequestPermissionsResult(
