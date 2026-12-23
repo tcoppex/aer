@@ -59,11 +59,8 @@ helpers_setupTarget(
 
   LIBRARIES
     aer::framework
-    # android_native_app_glue
-    # avformat
-    # avcodec
-    # avutil
     mediandk
+    aaudio
 
   DEFINITIONS
     SAMPLE_SPIRV_DIR="shaders/"

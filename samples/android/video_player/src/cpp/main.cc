@@ -26,6 +26,7 @@
 #include <android/hardware_buffer.h>
 #include <media/NdkImage.h>
 
+#include "audio_player.h"
 #include "video_decoder.h"
 
 namespace shader_interop {
@@ -59,6 +60,9 @@ class VideoPlayerSample final : public Application {
     // --------------------------
 
     {
+      // Audio first: the video thread needs to know if it has a clock.
+      audio_.start(kVideoURL, &playback_);
+
       if (!video_.decoder.start(kVideoURL, &playback_)) {
         LOGE("Video decoder start failed.");
         return false;
@@ -79,7 +83,7 @@ class VideoPlayerSample final : public Application {
 
     // --------------------------
 
-    /* Swapchain holding the whole frame, at the video resolution. */
+    /* Swapchain holding the whole SBS frame, at the video resolution. */
     video_swapchain_ = xr_->createCompositionSwapchain(
       video_.decoder.width(), video_.decoder.height()
     );
@@ -190,6 +194,7 @@ class VideoPlayerSample final : public Application {
   }
 
   void release() final {
+    audio_.stop();
     // Images must be given back before their AImageReader is deleted.
     releaseVideoFrame(true);
     video_.decoder.stop();
@@ -687,6 +692,7 @@ class VideoPlayerSample final : public Application {
   bool has_video_content_{};
 
   PlaybackControl playback_{};
+  AudioPlayer audio_{};
 
   bool use_quad_projection_{false};
   bool user_paused_{};
