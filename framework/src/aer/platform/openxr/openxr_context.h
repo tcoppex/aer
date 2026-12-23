@@ -3,8 +3,10 @@
 
 /* -------------------------------------------------------------------------- */
 
+#include <memory>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 #include "aer/core/common.h"
 #include "aer/core/camera/view_controller_interface.h"
