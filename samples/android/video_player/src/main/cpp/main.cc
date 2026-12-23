@@ -22,9 +22,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <optional>
+#include <mutex>
 
 #include <android/hardware_buffer.h>
 #include <media/NdkImage.h>
+#include <jni.h>
 
 #include "audio_player.h"
 #include "video_decoder.h"
@@ -35,14 +38,45 @@ namespace shader_interop {
 
 /* -------------------------------------------------------------------------- */
 
+// Native code interop
+
+// Note
+// content:// URIs can only be opened from Java, which hands us a file descriptor
+// rather than a path. Video and audio need one each as they are read on
+// separate threads and a single descriptor would share its read offset.
+struct VideoRequest {
+  MediaSource video{};
+  MediaSource audio{};
+};
+
+static std::mutex g_request_mutex;
+static std::optional<VideoRequest> g_request;
+
+extern "C" JNIEXPORT void JNICALL
+Java_cc_polysfaer_vkframework_samples_video_1player_MainActivity_nativeSetSource(
+  JNIEnv* env, jobject, jstring url, jint video_fd, jint audio_fd
+) {
+  char const* chars = env->GetStringUTFChars(url, nullptr);
+  std::string const str{ chars };
+  env->ReleaseStringUTFChars(url, chars);
+
+  std::lock_guard lock(g_request_mutex);
+  g_request = VideoRequest{ { str, video_fd }, { str, audio_fd } };
+}
+
+/* -------------------------------------------------------------------------- */
+
 class VideoPlayerSample final : public Application {
  private:
   static constexpr char kVideoURL[]{
     // stereo 180, use two equirect layer
     "https://s3.deovr.com/videos/h265/100_1920p.mp4"
+
     // non stereo, use a single quad layer
     // "https://video.blender.org/object-storage/web_videos/bf1f3fb5-b119-4f9f-9930-8e20e892b898-360.mp4"
   };
+
+  static constexpr int64_t kSkipTimeMs{ 10'000'000 };
 
   static constexpr VkFormat kVideoTargetFormat{ VK_FORMAT_R8G8B8A8_SRGB };
 
@@ -56,7 +90,7 @@ class VideoPlayerSample final : public Application {
   bool setup() final {
     renderer_.set_clear_color(vec4(0.85f, 0.55f, 0.65f, 0.25f));
     renderer_.set_foveated_rendering_enabled(false);
-    return openVideo(kVideoURL);
+    return true;
   }
 
   void release() final {
@@ -73,6 +107,8 @@ class VideoPlayerSample final : public Application {
   }
 
   void update(float dt) final {
+    openRequestedVideo();
+
     handleControls(dt);
 
     // Pause until the first frame is shown, when the headset is removed
@@ -98,11 +134,32 @@ class VideoPlayerSample final : public Application {
   // -- Setup --
   // ------------------------------------------------
 
-  [[nodiscard]]
-  bool openVideo(std::string const& url) {
-    audio_.start(url, &playback_);
+  void openRequestedVideo() {
+    std::optional<VideoRequest> request;
+    {
+      std::lock_guard lock(g_request_mutex);
+      request.swap(g_request);
+    }
+    if (!request) {
+      return;
+    }
 
-    if (!video_.decoder.start(url, &playback_)) {
+    auto &[video, audio] = *request;
+    if (video.fd < 0 && video.url.empty()) {
+      video.url = audio.url = kVideoURL;
+    }
+
+    if (!openVideo(video, audio)) {
+      audio_.stop();
+      video_.decoder.stop();
+    }
+  }
+
+  [[nodiscard]]
+  bool openVideo(MediaSource const& video, MediaSource const& audio) {
+    audio_.start(audio, &playback_);
+
+    if (!video_.decoder.start(video, &playback_)) {
       LOGE("Video decoder start failed.");
       return false;
     }
@@ -640,7 +697,7 @@ class VideoPlayerSample final : public Application {
 
     // One seek per push of the stick.
     if (seek_armed_ && std::abs(right.x) > 0.7f) {
-      playback_.seek_relative(((right.x > 0.0f) ? +1 : -1) * 3'000'000);
+      playback_.seek_relative(((right.x > 0.0f) ? +1 : -1) * kSkipTimeMs);
       seek_armed_ = false;
     } else if (std::abs(right.x) < 0.3f) {
       seek_armed_ = true;

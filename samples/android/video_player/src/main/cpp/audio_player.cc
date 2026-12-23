@@ -15,11 +15,11 @@ using namespace std::chrono_literals;
 
 /* -------------------------------------------------------------------------- */
 
-bool AudioPlayer::start(std::string const& url, PlaybackControl* control) {
+bool AudioPlayer::start(MediaSource const& source, PlaybackControl* control) {
   control_ = control;
 
   extractor_ = AMediaExtractor_new();
-  if (!extractor_ || AMediaExtractor_setDataSource(extractor_, url.c_str()) != AMEDIA_OK) {
+  if (!extractor_ || !SetDataSource(extractor_, source)) {
     stop();
     return false;
   }

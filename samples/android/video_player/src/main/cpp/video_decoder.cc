@@ -19,14 +19,13 @@ VideoDecoder::~VideoDecoder() {
 
 // ----------------------------------------------------------------------------
 
-bool VideoDecoder::start(std::string const& url, PlaybackControl* control) {
+bool VideoDecoder::start(MediaSource const& source, PlaybackControl* control) {
   control_ = control;
   extractor_ = AMediaExtractor_new();
 
-  if ( !extractor_
-    || (AMediaExtractor_setDataSource(extractor_, url.c_str()) != AMEDIA_OK))
+  if ( !extractor_ || !SetDataSource(extractor_, source))
   {
-    LOGE("Failed to open video: {}", url);
+    LOGE("Failed to open video: {}", source.url);
     if (extractor_) {
       AMediaExtractor_delete(extractor_);
     }

@@ -5,6 +5,7 @@
 #include <string>
 #include <thread>
 
+#include "media_source.h"
 #include "playback_control.h"
 
 struct AAudioStreamStruct;
@@ -18,7 +19,7 @@ class AudioPlayer {
   ~AudioPlayer() { stop(); }
 
   // Return false when there is no playable audio track.
-  bool start(std::string const& url, PlaybackControl* control);
+  bool start(MediaSource const& source, PlaybackControl* control);
 
   void stop();
 

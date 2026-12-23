@@ -7,6 +7,7 @@
 #include <string>
 #include <thread>
 
+#include "media_source.h"
 #include "playback_control.h"
 
 struct AHardwareBuffer;
@@ -23,7 +24,7 @@ class VideoDecoder {
   VideoDecoder() = default;
   ~VideoDecoder();
 
-  bool start(std::string const& url, PlaybackControl* control);
+  bool start(MediaSource const& source, PlaybackControl* control);
 
   void stop();
 
