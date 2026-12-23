@@ -48,14 +48,9 @@ VSOutput vertexMain(
 // Fragment Shader
 // ----------------------------------------------------------------------------
 
-float3 srgbToLinear(float3 c)
-{
-  return tonemapping::to_linear(c, 1.0, tonemapping::Mode.Linear);
-}
-
 [shader("fragment")]
 float4 fragmentMain(VSOutput input) : SV_Target0
 {
   let rgb = videoTexture.Sample(input.uv).rgb;
-  return float4(srgbToLinear(rgb), 1.0);
+  return float4(tonemapping::srgb_to_linear(rgb), 1.0);
 }
