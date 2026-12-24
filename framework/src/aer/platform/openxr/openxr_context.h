@@ -202,7 +202,7 @@ class OpenXRContext {
 
   // -----
 
-  uint32_t base_space_index_{XRSpaceId::Head};
+  uint32_t base_space_index_{XRSpaceId::Local};
   std::array<XrSpace, XRSpaceId::kNumSpaceId> spaces_{};
   std::array<mat4f, XRSpaceId::kNumSpaceId> spaceMatrices_{};
 
