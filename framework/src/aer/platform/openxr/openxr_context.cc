@@ -1076,17 +1076,17 @@ void OpenXRContext::handleControls() {
     if (xrutils::IsPoseActive(session_, touch.grip_pose, path)) {
       frame.grip_pose[side] = spaceLocation(hand.grip_space[side], time).pose; //
     }
-    frame.grip_squeeze[side] = xrutils::GetFloat(session_, touch.grip_squeeze);
+    frame.grip_squeeze[side] = xrutils::GetFloat(session_, touch.grip_squeeze, path);
 
     // Trigger.
-    frame.index_trigger[side] = xrutils::GetFloat(session_, touch.index_trigger);
-    frame.touch_trigger[side] = xrutils::GetBoolean(session_, touch.touch_trigger);
-    frame.button_trigger[side] = xrutils::HasButtonSwitched(session_, touch.click_trigger);
+    frame.index_trigger[side] = xrutils::GetFloat(session_, touch.index_trigger, path);
+    frame.touch_trigger[side] = xrutils::GetBoolean(session_, touch.touch_trigger, path);
+    frame.button_trigger[side] = xrutils::HasButtonSwitched(session_, touch.click_trigger, path);
 
 
     // Thumbstick.
-    frame.button_thumbstick[side] = xrutils::HasButtonSwitched(session_, touch.click_joystick);
-    frame.touch_thumbstick[side]  = xrutils::GetBoolean(session_, touch.touch_joystick);
+    frame.button_thumbstick[side] = xrutils::HasButtonSwitched(session_, touch.click_joystick, path);
+    frame.touch_thumbstick[side]  = xrutils::GetBoolean(session_, touch.touch_joystick, path);
 
     XrActionStateGetInfo const stick_info{
       .type = XR_TYPE_ACTION_STATE_GET_INFO,
