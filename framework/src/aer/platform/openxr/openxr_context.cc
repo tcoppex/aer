@@ -1039,6 +1039,30 @@ void OpenXRContext::handleSessionStateChangedEvent(XrEventDataSessionStateChange
 
 // -----------------------------------------------------------------------------
 
+void OpenXRContext::applyVibration(
+  XRSide side, float amplitude, XrDuration duration
+) const {
+  if (!session_focused_ || side >= XRSide::kNumSide) {
+    return;
+  }
+  XrHapticVibration const vibration{
+    .type = XR_TYPE_HAPTIC_VIBRATION,
+    .duration = duration,
+    .frequency = XR_FREQUENCY_UNSPECIFIED,
+    .amplitude = std::clamp(amplitude, 0.0f, 1.0f),
+  };
+  XrHapticActionInfo const info{
+    .type = XR_TYPE_HAPTIC_ACTION_INFO,
+    .action = controls_.action.vibrate,
+    .subactionPath = controls_.hand.path[side],
+  };
+  CHECK_XR(xrApplyHapticFeedback(
+    session_, &info, reinterpret_cast<XrHapticBaseHeader const*>(&vibration)
+  ));
+}
+
+// ----------------------------------------------------------------------------
+
 void OpenXRContext::handleControls() {
   auto& touch{ controls_.action };
 

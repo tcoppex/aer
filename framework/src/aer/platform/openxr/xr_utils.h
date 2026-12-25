@@ -54,8 +54,6 @@ SpaceLocationVelocity_t SpaceLocationVelocity(XrSpace space, XrSpace base_space,
 
 bool IsSpaceLocationValid(XrSpaceLocation spaceLocation);
 
-// void ApplyVibration(Side side, float amplitude, XrDuration duration = XR_MIN_HAPTIC_DURATION, float frequency = XR_FREQUENCY_UNSPECIFIED);
-
 } // namespace "xrutils"
 
 

@@ -164,6 +164,14 @@ class OpenXRContext {
     return controls_.frame;
   }
 
+  // -- Haptics --
+
+  void applyVibration(
+    XRSide side,
+    float amplitude,
+    XrDuration duration = XR_MIN_HAPTIC_DURATION
+  ) const;
+
  private:
   [[nodiscard]]
   bool initControllers();

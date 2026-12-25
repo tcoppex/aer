@@ -99,21 +99,6 @@ bool IsSpaceLocationValid(XrSpaceLocation spaceLocation) {
         ;
 }
 
-// void OpenXRContext::ApplyVibration(XRSide side, float amplitude, XrDuration duration, float frequency) {
-//   XrHapticVibration vibration{
-//     .type = XR_TYPE_HAPTIC_VIBRATION,
-//     .duration = duration,
-//     .frequency = frequency,
-//     .amplitude = amplitude,
-//   };
-//   XrHapticActionInfo hapticActionInfo{
-//     .type = XR_TYPE_HAPTIC_ACTION_INFO,
-//     .action = controls_.action.vibrate,
-//     .subactionPath = controls_.hand.path[side],
-//   };
-//   CHECK_XR(xrApplyHapticFeedback(session_, &hapticActionInfo, reinterpret_cast<XrHapticBaseHeader*>(&vibration)));
-// }
-
 /* -------------------------------------------------------------------------- */
 
 } // namespace "xrutils"
