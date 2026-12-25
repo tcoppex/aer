@@ -9,6 +9,7 @@
 /* -------------------------------------------------------------------------- */
 
 #include <algorithm>
+#include <string_view>
 
 #include "aer/application.h"
 #include "aer/core/camera/arcball_controller.h"
@@ -33,7 +34,7 @@ class SampleApp final : public Application {
   static constexpr float  kHitMargin      = 0.015f;
   static constexpr size_t kMaxBalls       = 24u;
 
-  static constexpr char* const kModelFilename = ASSETS_DIR "models/genan_fixed.glb";
+  static constexpr std::string_view kModelFilename = ASSETS_DIR "models/genan_fixed.glb";
 
   static
   assets::Mesh BuildBallMesh() {
