@@ -77,7 +77,7 @@ cmake --build build --config Release
 | **[15_skinning](samples/desktop/15_skinning/)** | Animate skinned glTF character instances. |
 | **[16_physics](samples/desktop/16_physics/)** | Dynamic rigid body simulation. |
 | **[17_ragdoll](samples/desktop/17_ragdoll/)** | Physics on an animated character. |
-|  <div align="center">**Android XR**</div> |   |
+|  <div align="center">**Android + OpenXR**</div> |   |
 |  **[aloha_xr](samples/android/aloha_xr/src)** | Display a triangle in XR with passthrough, foveation, and controller inputs. |
 |  **[composition_layer](samples/android/composition_layer/src)** | Display a quad composition layer on top of the right controller. |
 |  **[video_player](samples/android/video_player/src)** | Play a video on stereo equirectangular composition layers.  |
