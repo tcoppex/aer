@@ -78,9 +78,10 @@ class OpenXRContext {
     XRRenderFunc_t const& render_view_cb
   );
 
-  void pushCompositionLayer(CompositorLayerUnion_t const& layer) {
-    if (user_layers_.size() < kMaxNumCompositionLayers - 1u) {
-      user_layers_.push_back(layer);
+  void pushCompositionLayer(CompositorLayerUnion_t const& layer, bool underlay = false) {
+    auto const nlayer = underlay_layers_.size() + user_layers_.size();
+    if (nlayer < kMaxNumCompositionLayers - 1u) {
+      (underlay ? underlay_layers_ : user_layers_).push_back(layer);
     } else {
       LOGW("kMaxNumCompositionLayers exceeded.");
     }
@@ -231,6 +232,7 @@ class OpenXRContext {
 
   std::vector<std::shared_ptr<OpenXRSwapchain>> composition_swapchains_{}; // (use a map instead?)
   std::vector<CompositorLayerUnion_t> user_layers_{};
+  std::vector<CompositorLayerUnion_t> underlay_layers_{};
 
   std::array<CompositorLayerUnion_t, kMaxNumCompositionLayers> layers_{};
   uint32_t num_layers_{};

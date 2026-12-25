@@ -462,7 +462,8 @@ std::shared_ptr<OpenXRSwapchain> OpenXRContext::createCompositionSwapchain(
     auto const info = XrSwapchainCreateInfo{
       .type = XR_TYPE_SWAPCHAIN_CREATE_INFO,
       .usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT
-                  | XR_SWAPCHAIN_USAGE_SAMPLED_BIT,
+                  | XR_SWAPCHAIN_USAGE_SAMPLED_BIT
+                  | XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT,
       .format = VK_FORMAT_R8G8B8A8_SRGB,
       .sampleCount = 1,
       .width = w,
@@ -566,6 +567,7 @@ void OpenXRContext::endFrame() {
   end_render_loop_ = CHECK_XR(xrEndFrame(session_, &frameEndInfo)) < 0;
 
   user_layers_.clear();
+  underlay_layers_.clear();
   // composition_layers_.clear();
 }
 
@@ -631,6 +633,13 @@ void OpenXRContext::processFrame(
       composition_layers_.push_back(
         reinterpret_cast<XrCompositionLayerBaseHeader const*>(&pt_layer_)
       );
+
+      // Underlays: user layers the scene can draw over.
+      for (auto const& user_layer : underlay_layers_) {
+        if (num_layers_ < kMaxNumCompositionLayers) {
+          layers_[num_layers_++] = user_layer;
+        }
+      }
 
       // Top layer: scene.
       if (should_render_) {
